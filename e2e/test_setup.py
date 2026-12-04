@@ -21,6 +21,8 @@ import xml.etree.ElementTree as ET
 
 import pytest
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "pc"))
+
 APP_APK = os.environ.get("APP_APK")
 TESTAPP_URL = os.environ.get("TESTAPP_URL")
 CATALOG_URL = os.environ.get("CATALOG_URL")
@@ -100,21 +102,17 @@ def current_focus():
 
 # ================================================================== scénario
 
-def test_01_install_and_own():
+def test_01_provision_with_pc_installer():
     assert adb("get-state").strip() == "device"
     sh("svc", "power", "stayon", "true")
-    out = adb("install", "-r", "-t", APP_APK, timeout=300)
-    assert "Success" in out, out
-    out = sh("dpm", "set-device-owner", ADMIN)
-    assert "Success" in out or "already" in out.lower(), out
-    assert status()["owner"] is True
-
-
-def test_02_set_pin():
-    code, _ = broadcast("SET_PIN", "1234")
-    assert code == 1
-    assert status()["pin"] is True
-    assert status()["setup_done"] is False
+    import provision
+    provision.provision(APP_APK, "1234", launch_setup=False)
+    st = status()
+    assert st["owner"] is True and st["pin"] is True and st["setup_done"] is False
+    # l'installeur a activé les services
+    acc = sh("settings", "get", "secure", "enabled_accessibility_services")
+    assert "ContentGuardService" in acc and "CallKeysService" in acc
+    assert "NotifHider" in sh("settings", "get", "secure", "enabled_notification_listeners")
 
 
 def test_03_launch_setup_screen():

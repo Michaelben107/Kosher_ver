@@ -98,17 +98,35 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: apks
           path: apks
+      - name: Préparer l'installeur PC (Windows)
+        run: |
+          mkdir -p KosherInstaller/platform-tools
+          curl -sL https://dl.google.com/android/repository/platform-tools-latest-windows.zip -o pt.zip
+          unzip -q pt.zip
+          cp platform-tools/adb.exe platform-tools/AdbWinApi.dll platform-tools/AdbWinUsbApi.dll KosherInstaller/platform-tools/
+          cp apks/kosher.apk KosherInstaller/
+          cp pc/provision.bat pc/provision.py pc/LISEZMOI.txt KosherInstaller/
+          cd KosherInstaller && zip -qr ../KosherInstaller.zip . && cd ..
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KosherInstaller
+          path: KosherInstaller.zip
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: Version cachère – build ${{ github.run_number }}
           body: |
-            Base testée : configuration sur le téléphone (choix des applis + Wi-Fi/4G), installation
-            silencieuse depuis le catalogue, verrouillage, puis l'écran de configuration disparaît.
-            Géré ensuite par l'appli PC du Gardien (même famille). Prochaine étape : le filtrage local.
+            **KosherInstaller.zip** : décompresser, puis lancer **provision.bat** sur le PC
+            (téléphone réinitialisé, débogage USB autorisé). L'installeur fait tout, puis l'écran
+            de configuration s'ouvre sur le téléphone (applis + Wi-Fi/4G).
+
+            Testé de bout en bout sur émulateur Android 12 et 13 : installation par l'installeur,
+            configuration, installation silencieuse, verrouillage, filtre anti-pub, filtre de contenu.
           files: |
+            KosherInstaller.zip
             apks/kosher.apk

@@ -1,0 +1,20 @@
+INSTALLEUR DU TÉLÉPHONE CACHÈRE
+================================
+
+Sur le téléphone, d'abord :
+  1. Réinitialiser (paramètres d'usine). Ne PAS ajouter de compte Google.
+  2. Paramètres > À propos > appuyer 7 fois sur « Numéro de version ».
+  3. Options pour les développeurs > activer « Débogage USB ».
+  4. Brancher au PC et accepter l'autorisation sur l'écran.
+
+Sur le PC :
+  - Lancer « provision.bat » (double-clic). Choisir un code PIN.
+  - L'installeur fait tout : installation, verrouillage, filtres, puis il ouvre
+    l'écran de configuration sur le téléphone.
+
+Sur le téléphone, pour finir :
+  - Choisir les applis et le Wi-Fi / 4G, puis « Terminer ».
+  - Le téléphone se verrouille et l'écran de configuration disparaît.
+
+Pour changer quelque chose plus tard : il faut le code PIN et l'appli PC du Gardien.
+Ne pas déplacer le dossier platform-tools (c'est adb).
