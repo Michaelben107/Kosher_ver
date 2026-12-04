@@ -1,0 +1,164 @@
+"""Test de bout en bout du nouveau projet « version cachère » sur émulateur.
+
+Déroulé vérifié :
+  1. On installe l'appli et on la rend propriétaire de l'appareil (ce que fait le PC).
+  2. On lance l'écran de configuration avec un catalogue de test (une appli servie
+     localement).
+  3. On coche l'appli, on appuie sur « Terminer ».
+  4. On vérifie : l'appli est installée en silence, le téléphone se verrouille,
+     la configuration est marquée finie, et l'écran de configuration a disparu.
+
+Variables : APP_APK (debug), TESTAPP_APK, TESTAPP_URL, CATALOG_URL.
+"""
+
+import base64
+import json
+import os
+import re
+import subprocess
+import time
+import xml.etree.ElementTree as ET
+
+import pytest
+
+APP_APK = os.environ.get("APP_APK")
+TESTAPP_URL = os.environ.get("TESTAPP_URL")
+CATALOG_URL = os.environ.get("CATALOG_URL")
+PKG = "com.qin.gardien"
+ADMIN = f"{PKG}/.AdminReceiver"
+TESTAPP = "com.qin.testapp"
+
+pytestmark = pytest.mark.skipif(not (APP_APK and TESTAPP_URL and CATALOG_URL),
+                                reason="pas d'émulateur")
+
+
+def adb(*args, timeout=120):
+    r = subprocess.run(["adb", *args], capture_output=True, text=True, timeout=timeout)
+    return (r.stdout + r.stderr).strip()
+
+
+def sh(*args, timeout=120):
+    return adb("shell", *args, timeout=timeout)
+
+
+def broadcast(cmd, arg=None):
+    a = ["shell", "am", "broadcast", "-n", f"{PKG}/.CommandReceiver", "-a", f"{PKG}.CMD", "--es", "cmd", cmd]
+    if arg is not None:
+        a += ["--es", "arg", arg]
+    out = adb(*a)
+    m = re.search(r'result=(-?\d+)(?:, data="(.*)")?', out, re.S)
+    return (int(m.group(1)), m.group(2) or "") if m else (None, out)
+
+
+def status():
+    code, data = broadcast("STATUS")
+    if code != 1:
+        return None
+    return json.loads(base64.b64decode(data).decode())
+
+
+def wait_for(cond, timeout=40, every=1.5, what="condition"):
+    end = time.time() + timeout
+    last = None
+    while time.time() < end:
+        try:
+            last = cond()
+            if last:
+                return last
+        except Exception as e:  # noqa: BLE001
+            last = e
+        time.sleep(every)
+    raise AssertionError(f"{what} : délai dépassé (dernier : {last!r})")
+
+
+def ui_nodes():
+    for _ in range(5):
+        sh("uiautomator", "dump", "/sdcard/ui.xml")
+        xml = sh("cat", "/sdcard/ui.xml")
+        if "<hierarchy" in xml:
+            start = xml.index("<?xml") if "<?xml" in xml else xml.index("<hierarchy")
+            return list(ET.fromstring(xml[start:]).iter("node"))
+        time.sleep(1)
+    raise AssertionError("écran illisible")
+
+
+def tap_text(substr):
+    for n in ui_nodes():
+        if substr.lower() in (n.get("text", "") + n.get("content-desc", "")).lower():
+            x1, y1, x2, y2 = map(int, re.findall(r"\d+", n.get("bounds")))
+            sh("input", "tap", str((x1 + x2) // 2), str((y1 + y2) // 2))
+            return True
+    return False
+
+
+def current_focus():
+    for line in sh("dumpsys", "window").splitlines():
+        if "mCurrentFocus" in line:
+            return line
+    return ""
+
+
+# ================================================================== scénario
+
+def test_01_install_and_own():
+    assert adb("get-state").strip() == "device"
+    sh("svc", "power", "stayon", "true")
+    out = adb("install", "-r", "-t", APP_APK, timeout=300)
+    assert "Success" in out, out
+    out = sh("dpm", "set-device-owner", ADMIN)
+    assert "Success" in out or "already" in out.lower(), out
+    assert status()["owner"] is True
+
+
+def test_02_set_pin():
+    code, _ = broadcast("SET_PIN", "1234")
+    assert code == 1
+    assert status()["pin"] is True
+    assert status()["setup_done"] is False
+
+
+def test_03_launch_setup_screen():
+    sh("input", "keyevent", "224")  # réveil
+    sh("am", "start", "-n", f"{PKG}/.SetupActivity", "--es", "catalog_url", CATALOG_URL)
+    # l'écran de configuration doit apparaître avec notre appli de test
+    wait_for(lambda: tap_text("Appli de test") or any("Appli de test" in n.get("text", "")
+             for n in ui_nodes()), what="catalogue affiché")
+    # Wi-Fi et données mobiles sont proposés
+    texts = " ".join(n.get("text", "") for n in ui_nodes())
+    assert "Wi-Fi" in texts
+
+
+def test_04_choose_and_finish_installs_app():
+    # coche l'appli de test si elle ne l'est pas déjà
+    nodes = ui_nodes()
+    box = next((n for n in nodes if "Appli de test" in n.get("text", "")), None)
+    assert box is not None
+    if box.get("checked") == "false":
+        tap_text("Appli de test")
+    assert tap_text("Installer et terminer") or tap_text("Install and finish"), "bouton Terminer introuvable"
+    # l'appli de test doit s'installer en silence
+    wait_for(lambda: TESTAPP in sh("pm", "list", "packages"), timeout=90, what="appli installée")
+
+
+def test_05_phone_locked_and_setup_hidden():
+    st = wait_for(lambda: (s := status()) and s["setup_done"] and s, timeout=30, what="configuration finie")
+    assert st["locked"] is True       # le téléphone s'est verrouillé
+    assert st["setup_done"] is True
+    # l'écran de configuration n'est plus au premier plan
+    time.sleep(2)
+    assert "SetupActivity" not in current_focus()
+
+
+def test_06_setup_does_not_come_back():
+    sh("am", "start", "-n", f"{PKG}/.MainActivity")
+    time.sleep(2)
+    assert "SetupActivity" not in current_focus()
+
+
+def test_07_locked_phone_refuses_changes():
+    # Une fois verrouillé, toute modification (y compris réseau) est refusée sans le PIN.
+    code, data = broadcast("NETWORK", "0,1")
+    assert code == 0 and "verrouille" in data.lower(), data
+    code, data = broadcast("ALLOW", "com.android.settings")
+    assert code == 0
+    assert status() is not None  # STATUS reste toujours possible

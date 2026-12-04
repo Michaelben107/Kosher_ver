@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Builds de test uniquement : autorise le téléchargement HTTP en clair (serveur local 10.0.2.2
+     pendant les tests sur émulateur). La version publiée (release) n'a pas ce fichier et n'accepte
+     que le HTTPS, donc uniquement les sources officielles chiffrées. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:usesCleartextTraffic="true" />
+</manifest>

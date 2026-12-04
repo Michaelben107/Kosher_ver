@@ -1,0 +1,13 @@
+{
+  "_note": "Liste des applis proposées pendant la configuration. 'url' = lien direct vers l'APK officiel. Tant qu'une url est vide, l'appli est affichée mais marquée 'source à configurer' (on n'héberge jamais soi-même les applis des autres : mettre le lien officiel de l'éditeur, ou son propre miroir pour l'open-source).",
+  "apps": [
+    { "package": "com.whatsapp",               "label": "WhatsApp",        "category": "Communication", "default": true,  "url": "" },
+    { "package": "com.google.android.gm",       "label": "Gmail",           "category": "Communication", "default": true,  "url": "" },
+    { "package": "com.waze",                    "label": "Waze",            "category": "Navigation",    "default": true,  "url": "" },
+    { "package": "com.tranzmate",               "label": "Moovit",          "category": "Navigation",    "default": false, "url": "" },
+    { "package": "com.bnhp.payments.paymentsapp","label": "Bit",            "category": "Argent",        "default": false, "url": "" },
+    { "package": "org.sefaria.sefaria",         "label": "Sefaria",         "category": "Torah",         "default": false, "url": "" },
+    { "package": "com.ichhabad.siddur",         "label": "Siddour / Tehillim","category": "Torah",       "default": false, "url": "" },
+    { "package": "net.sourceforge.opencamera",  "label": "Open Camera",     "category": "Utilitaires",   "default": false, "url": "" }
+  ]
+}

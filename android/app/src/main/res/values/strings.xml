@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Guardian</string>
+    <string name="pin_hint">PIN</string>
+    <string name="unlock_minutes">Unlock for %1$d minutes</string>
+    <string name="enable_usb_debugging">Turn on USB debugging</string>
+    <string name="open_dev_options">Open Settings > Developer options</string>
+    <string name="lock_now">Lock now</string>
+    <string name="phone_locked">Phone locked</string>
+    <string name="too_many_tries_wait">Too many tries. Try again in %1$d s</string>
+    <string name="unlocked">Unlocked</string>
+    <string name="blocked_5_min">Too many tries: blocked for 5 minutes</string>
+    <string name="wrong_pin">Wrong PIN</string>
+    <string name="not_installed">Not set up yet.\nUse the PC app “Install the Guardian”.</string>
+    <string name="setup_mode">Setup mode: the phone isn\'t locked yet.\nFinish the setup with the PC app.</string>
+    <string name="maintenance_left">Unlocked for %1$d:%2$02d more\n\n1. Turn on USB debugging\n2. Connect the phone to the PC</string>
+    <string name="protected_">Phone protected ✓</string>
+    <string name="call_keys_label">Keys during calls</string>
+    <string name="call_keys_description">Keypad during calls: keys 0 to 9, * and # work on the call screen (voice menus, codes).</string>
+    <string name="discreet_channel">Discreet messages</string>
+    <string name="discreet_new_message">New message</string>
+    <string name="discreet_tap_to_open">Tap to open</string>
+    <string name="discreet_service_label">Discreet notifications</string>
+    <string name="private_apps">Private apps</string>
+    <string name="setup_title">Set up your phone</string>
+    <string name="setup_subtitle">Choose what you want. You can change it later with the code.</string>
+    <string name="setup_network">NETWORK</string>
+    <string name="setup_wifi">Wi-Fi</string>
+    <string name="setup_data">Mobile data (4G)</string>
+    <string name="setup_source_todo">source to set up</string>
+    <string name="setup_finish">Install and finish</string>
+    <string name="setup_installing">Installing %1$s (%2$d/%3$d)…</string>
+    <string name="setup_locking">Locking the phone…</string>
+    <string name="setup_catalog_error">Catalog unreadable: %1$s</string>
+</resources>
