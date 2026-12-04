@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Color;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -107,13 +109,28 @@ public class SetupActivity extends Activity {
 
     private void loadCatalog() {
         String override = BuildConfig.DEBUG ? getIntent().getStringExtra("catalog_url") : null;
-        List<Catalog.Entry> all;
-        try {
-            all = Catalog.load(this, override);
-        } catch (Exception e) {
-            status.setVisibility(View.VISIBLE);
-            status.setText(getString(R.string.setup_catalog_error, String.valueOf(e.getMessage())));
-            all = new ArrayList<>();
+        status.setVisibility(View.VISIBLE);
+        status.setText(getString(R.string.setup_loading));
+        new Thread(() -> {
+            List<Catalog.Entry> all;
+            String error = null;
+            try {
+                all = Catalog.load(this, override);
+            } catch (Exception e) {
+                all = new ArrayList<>();
+                error = String.valueOf(e.getMessage());
+            }
+            final List<Catalog.Entry> result = all;
+            final String err = error;
+            new Handler(Looper.getMainLooper()).post(() -> showCatalog(result, err));
+        }, "catalog").start();
+    }
+
+    private void showCatalog(List<Catalog.Entry> all, String error) {
+        if (error != null) {
+            status.setText(getString(R.string.setup_catalog_error, error));
+        } else {
+            status.setVisibility(View.GONE);
         }
         Map<String, List<Catalog.Entry>> byCat = new LinkedHashMap<>();
         for (Catalog.Entry e : all) {

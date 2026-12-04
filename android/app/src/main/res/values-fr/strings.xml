@@ -32,4 +32,5 @@
     <string name="setup_installing">Installation de %1$s (%2$d/%3$d)…</string>
     <string name="setup_locking">Verrouillage du téléphone…</string>
     <string name="setup_catalog_error">Catalogue illisible : %1$s</string>
+    <string name="setup_loading">Chargement…</string>
 </resources>
