@@ -39,6 +39,12 @@ du téléphone ; le filtrage reste le vrai garde-fou.
   (AccessibilityService) — **sans** envoyer le contenu de personne vers un serveur.
 - Empaquetage de l'installeur PC dédié.
 
+## Crédits
+
+La liste de mots de base provient de « List of Dirty, Naughty, Obscene and Otherwise Bad Words »
+(Shutterstock), sous licence **Creative Commons Attribution 4.0** — anglais, français, arabe, russe,
+espagnol. L'hébreu n'y figure pas : l'administrateur ajoute les termes hébreux (liste add-only).
+
 ## Sécurité / principe
 
 Filtre **consenti et local**. On ne construit pas d'interception du trafic chiffré (HTTPS) ni de

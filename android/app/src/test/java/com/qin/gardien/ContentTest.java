@@ -27,6 +27,28 @@ public class ContentTest {
     }
 
     @Test
+    public void matchesWholeWordsOnlyNotSubstrings() {
+        Set<String> w = new HashSet<>(Arrays.asList("ass"));
+        assertEquals("ass", ContentGuardService.scan("the ass sat down", w));
+        assertEquals("ass", ContentGuardService.scan("ASS!", w));
+        assertNull(ContentGuardService.scan("classified document", w));   // sous-chaîne ignorée
+        assertNull(ContentGuardService.scan("passer la balle", w));
+    }
+
+    @Test
+    public void matchesHebrewWholeWord() {
+        Set<String> w = new HashSet<>(Arrays.asList("מילהרעה"));
+        assertEquals("מילהרעה", ContentGuardService.scan("יש כאן מילהרעה בתוך משפט", w));
+        assertNull(ContentGuardService.scan("משפט נקי לגמרי", w));
+    }
+
+    @Test
+    public void matchesMultiWordPhraseAsSubstring() {
+        Set<String> w = new HashSet<>(Arrays.asList("mauvais contenu"));
+        assertEquals("mauvais contenu", ContentGuardService.scan("voici du mauvais contenu caché", w));
+    }
+
+    @Test
     public void emptyWordListMatchesNothing() {
         assertNull(ContentGuardService.scan("n'importe quoi interditxyz", new HashSet<>()));
     }

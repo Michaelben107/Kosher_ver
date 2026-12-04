@@ -98,9 +98,28 @@ public class ContentGuardService extends AccessibilityService {
         if (text == null || text.isEmpty()) return null;
         String t = text.toLowerCase(Locale.ROOT);
         for (String w : words) {
-            if (!w.isEmpty() && t.contains(w)) return w;
+            if (w.isEmpty()) continue;
+            if (w.indexOf(' ') >= 0) {           // expression : sous-chaîne
+                if (t.contains(w)) return w;
+            } else if (containsWord(t, w)) {      // mot seul : mot entier (évite les faux positifs)
+                return w;
+            }
         }
         return null;
+    }
+
+    /** Vrai si w apparaît comme mot entier dans t (bornes = caractères non alphanumériques). */
+    static boolean containsWord(String t, String w) {
+        int from = 0;
+        while (true) {
+            int i = t.indexOf(w, from);
+            if (i < 0) return false;
+            boolean leftOk = i == 0 || !Character.isLetterOrDigit(t.charAt(i - 1));
+            int end = i + w.length();
+            boolean rightOk = end >= t.length() || !Character.isLetterOrDigit(t.charAt(end));
+            if (leftOk && rightOk) return true;
+            from = i + 1;
+        }
     }
 
     private static String scanTree(AccessibilityNodeInfo node, Set<String> words, int[] budget) {

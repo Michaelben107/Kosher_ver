@@ -91,6 +91,12 @@ public class CommandReceiver extends BroadcastReceiver {
                     break;
                 }
 
+                case "ADD_WORDS":
+                    // Ajout de mots interdits (jamais de retrait).
+                    Policy.addWords(c, java.util.Arrays.asList((arg == null ? "" : arg).split(",")));
+                    ContentGuardService.DIRTY = true;
+                    break;
+
                 case "FILTER": {
                     // arg = "on" / "off" / "whitelist" / "blocklist"
                     String v = arg == null ? "" : arg.trim().toLowerCase();
