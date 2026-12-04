@@ -33,4 +33,7 @@
     <string name="setup_locking">נועל את הטלפון…</string>
     <string name="setup_catalog_error">הקטלוג לא קריא: %1$s</string>
     <string name="setup_loading">טוען…</string>
+    <string name="content_blocked">תוכן חסום</string>
+    <string name="content_guard_label">מסנן תוכן</string>
+    <string name="content_guard_description">חוסם תוכן אסור בתוך אפליקציות, במכשיר בלבד. לא קורא שום דבר החוצה ולא שומר דבר.</string>
 </resources>

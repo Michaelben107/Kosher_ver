@@ -178,3 +178,36 @@ def test_08_filter_blocks_ads_allows_sites():
     assert ("unknown host" in blocked or "bad address" in blocked or "100% packet loss" in blocked
             or "0.0.0.0" in blocked), f"domaine de pub non bloqué : {blocked}"
     assert "unknown host" not in allowed and "bad address" not in allowed, f"site autorisé bloqué : {allowed}"
+
+
+CONTENT_SVC = f"{PKG}/{PKG}.ContentGuardService"
+
+
+def enable_accessibility(service):
+    cur = sh("settings", "get", "secure", "enabled_accessibility_services").strip()
+    svcs = [x for x in cur.split(":") if x and x != "null"]
+    if service not in svcs:
+        svcs.append(service)
+        sh("settings", "put", "secure", "enabled_accessibility_services", ":".join(svcs))
+    sh("settings", "put", "secure", "accessibility_enabled", "1")
+
+
+def test_09_content_guard_blocks_forbidden_text():
+    enable_accessibility(CONTENT_SVC)
+    wait_for(lambda: CONTENT_SVC in sh("dumpsys", "accessibility"), timeout=20, what="service d'écran actif")
+    code, _ = broadcast("TEST_WORD", "interditxyz")
+    assert code == 1
+    time.sleep(1)
+    # Texte interdit → le téléphone doit quitter l'appli (retour à l'accueil).
+    sh("input", "keyevent", "224")
+    sh("am", "start", "-n", f"{TESTAPP}/.MainActivity", "--es", "showtext",
+       "ce texte contient interditxyz au milieu")
+    wait_for(lambda: TESTAPP not in current_focus(), timeout=15, what="retour à l'accueil sur contenu interdit")
+
+
+def test_10_content_guard_leaves_normal_text():
+    sh("input", "keyevent", "224")
+    sh("am", "start", "-n", f"{TESTAPP}/.MainActivity", "--es", "showtext", "texte tout a fait normal et permis")
+    time.sleep(4)
+    assert TESTAPP in current_focus(), "une appli au contenu normal a été bloquée à tort"
+    sh("input", "keyevent", "3")

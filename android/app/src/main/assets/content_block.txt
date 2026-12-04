@@ -1,0 +1,4 @@
+# Mots/expressions interdits, comparés localement au texte affiché à l'écran.
+# Un par ligne, en minuscules. Cette liste de base est volontairement vide :
+# l'administrateur y met les termes qu'il veut bloquer. Rien n'est envoyé ni
+# reçu d'un serveur — la comparaison est 100 % locale.

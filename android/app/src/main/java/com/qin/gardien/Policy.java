@@ -403,6 +403,40 @@ final class Policy {
         }
     }
 
+    // ------------------------------------------------------ inspection d'écran (couche 2)
+
+    static boolean contentGuardEnabled(Context c) {
+        return prefs(c).getBoolean("content_guard", true);
+    }
+
+    /** Mots interdits = liste livrée (assets/content_block.txt) + ajouts enregistrés. */
+    static Set<String> contentWords(Context c) {
+        Set<String> out = new HashSet<>();
+        for (String w : getSet(c, "words")) {
+            w = w.trim().toLowerCase(java.util.Locale.ROOT);
+            if (!w.isEmpty()) out.add(w);
+        }
+        try (java.io.BufferedReader r = new java.io.BufferedReader(
+                new java.io.InputStreamReader(c.getAssets().open("content_block.txt")))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                line = line.trim().toLowerCase(java.util.Locale.ROOT);
+                if (!line.isEmpty() && !line.startsWith("#")) out.add(line);
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    static void addWords(Context c, java.util.Collection<String> newWords) {
+        Set<String> w = getSet(c, "words");
+        for (String x : newWords) {
+            x = x.trim().toLowerCase(java.util.Locale.ROOT);
+            if (!x.isEmpty()) w.add(x);
+        }
+        putSet(c, "words", w);
+    }
+
     // ------------------------------------------------------ filtre réseau (couche 1)
 
     static boolean filterEnabled(Context c) {

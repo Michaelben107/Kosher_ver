@@ -28,6 +28,12 @@ public class CommandReceiver extends BroadcastReceiver {
             reply(1, Policy.statusBase64(c));
             return;
         }
+        if (cmd.equals("TEST_WORD") && BuildConfig.DEBUG) {
+            Policy.addWords(c, java.util.Arrays.asList((arg == null ? "" : arg).split(",")));
+            ContentGuardService.DIRTY = true;
+            reply(1, "OK");
+            return;
+        }
         if (!Policy.acceptsCommands(c)) {
             reply(0, "REFUSE: telephone verrouille, entrez le PIN dans l'appli Gardien");
             return;

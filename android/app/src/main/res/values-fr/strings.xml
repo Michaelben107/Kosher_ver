@@ -33,4 +33,7 @@
     <string name="setup_locking">Verrouillage du téléphone…</string>
     <string name="setup_catalog_error">Catalogue illisible : %1$s</string>
     <string name="setup_loading">Chargement…</string>
+    <string name="content_blocked">Contenu bloqué</string>
+    <string name="content_guard_label">Filtre de contenu</string>
+    <string name="content_guard_description">Bloque le contenu interdit dans les applis, sur le téléphone uniquement. Ne lit rien vers l\'extérieur et n\'enregistre rien.</string>
 </resources>

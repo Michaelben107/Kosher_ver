@@ -37,6 +37,16 @@ public class MainActivity extends Activity {
                     .build();
             nm.notify(42, n);
         }
+        // Affiche un texte à l'écran (pour tester l'inspection d'écran) et reste au premier plan.
+        String show = getIntent().getStringExtra("showtext");
+        if (show != null) {
+            android.widget.TextView tv = new android.widget.TextView(this);
+            tv.setText(show);
+            tv.setTextSize(28);
+            tv.setPadding(40, 120, 40, 40);
+            setContentView(tv);
+            return;
+        }
         finish();
     }
 }
