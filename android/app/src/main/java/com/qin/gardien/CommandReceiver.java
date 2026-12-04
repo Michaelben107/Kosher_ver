@@ -85,6 +85,17 @@ public class CommandReceiver extends BroadcastReceiver {
                     break;
                 }
 
+                case "FILTER": {
+                    // arg = "on" / "off" / "whitelist" / "blocklist"
+                    String v = arg == null ? "" : arg.trim().toLowerCase();
+                    if (v.equals("on")) Policy.setFilter(c, true, Policy.filterWhitelist(c));
+                    else if (v.equals("off")) Policy.setFilter(c, false, Policy.filterWhitelist(c));
+                    else if (v.equals("whitelist")) Policy.setFilter(c, true, true);
+                    else if (v.equals("blocklist")) Policy.setFilter(c, Policy.filterEnabled(c), false);
+                    else { reply(0, "arg: on/off/whitelist/blocklist"); return; }
+                    break;
+                }
+
                 case "START_SETUP":
                     Policy.prefs(c).edit().putBoolean("setup_done", false).commit();
                     Intent setup = new Intent(c, SetupActivity.class)

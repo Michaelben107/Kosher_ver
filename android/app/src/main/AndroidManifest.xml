@@ -46,6 +46,16 @@
             </intent-filter>
         </activity>
 
+        <!-- Filtre réseau local (bloque les pubs et les mauvais domaines) -->
+        <service
+            android:name=".FilterVpnService"
+            android:exported="false"
+            android:permission="android.permission.BIND_VPN_SERVICE">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
+
         <!-- Notifications neutres pour les applis discrètes -->
         <service
             android:name=".NotifHider"

@@ -162,3 +162,19 @@ def test_07_locked_phone_refuses_changes():
     code, data = broadcast("ALLOW", "com.android.settings")
     assert code == 0
     assert status() is not None  # STATUS reste toujours possible
+
+
+def always_on_vpn():
+    return sh("settings", "get", "secure", "always_on_vpn_app")
+
+
+def test_08_filter_blocks_ads_allows_sites():
+    # Le filtre est actif par défaut après la configuration.
+    assert status()["filter"] is True
+    wait_for(lambda: PKG in always_on_vpn(), timeout=30, what="VPN always-on réglé")
+    time.sleep(8)  # laisser le service VPN démarrer
+    blocked = sh("ping", "-c", "1", "-W", "3", "doubleclick.net").lower()
+    allowed = sh("ping", "-c", "1", "-W", "3", "google.com").lower()
+    assert ("unknown host" in blocked or "bad address" in blocked or "100% packet loss" in blocked
+            or "0.0.0.0" in blocked), f"domaine de pub non bloqué : {blocked}"
+    assert "unknown host" not in allowed and "bad address" not in allowed, f"site autorisé bloqué : {allowed}"

@@ -321,6 +321,7 @@ final class Policy {
         enforceLauncher(c);
         grantSelfNotifications(c);
         enforceNetwork(c);
+        enforceFilter(c);
     }
 
     // ------------------------------------------------------ configuration (téléphone)
@@ -338,7 +339,9 @@ final class Policy {
 
     /** Fin de l'écran de configuration : on fige la liste, on verrouille, l'écran disparaît. */
     static void finishSetup(Context c) {
-        prefs(c).edit().putBoolean("setup_done", true).putBoolean("launcher", true).commit();
+        // Filtre anti-pub/mauvais sites actif par défaut sur le téléphone livré.
+        prefs(c).edit().putBoolean("setup_done", true).putBoolean("launcher", true)
+                .putBoolean("filter", true).commit();
         if (isOwner(c)) {
             if (hasPin(c)) lock(c);
             else applyVisibility(c);
@@ -397,6 +400,55 @@ final class Policy {
             if (on) d.addUserRestriction(a, key);
             else d.clearUserRestriction(a, key);
         } catch (RuntimeException ignored) {
+        }
+    }
+
+    // ------------------------------------------------------ filtre réseau (couche 1)
+
+    static boolean filterEnabled(Context c) {
+        return prefs(c).getBoolean("filter", false);
+    }
+
+    static boolean filterWhitelist(Context c) {
+        return prefs(c).getBoolean("filter_whitelist", false);
+    }
+
+    static Set<String> filterAllowlist(Context c) {
+        return getSet(c, "domains");
+    }
+
+    /** Domaines bloqués = liste livrée (assets/filter_block.txt) + ajouts enregistrés. */
+    static Set<String> filterBlocklist(Context c) {
+        Set<String> out = new HashSet<>(getSet(c, "block"));
+        try (java.io.BufferedReader r = new java.io.BufferedReader(
+                new java.io.InputStreamReader(c.getAssets().open("filter_block.txt")))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                line = line.trim().toLowerCase(java.util.Locale.ROOT);
+                if (!line.isEmpty() && !line.startsWith("#")) out.add(line);
+            }
+        } catch (Exception ignored) {
+        }
+        return out;
+    }
+
+    static void setFilter(Context c, boolean enabled, boolean whitelist) {
+        prefs(c).edit().putBoolean("filter", enabled).putBoolean("filter_whitelist", whitelist).commit();
+        enforceFilter(c);
+    }
+
+    /** Démarre ou arrête le filtre en « always-on » (sans action de l'utilisateur, via le propriétaire). */
+    static void enforceFilter(Context c) {
+        if (!isOwner(c)) return;
+        try {
+            if (filterEnabled(c)) {
+                // lockdown=false : on ne route QUE le DNS ; le reste du trafic doit passer hors VPN.
+                dpm(c).setAlwaysOnVpnPackage(admin(c), c.getPackageName(), false);
+            } else {
+                dpm(c).setAlwaysOnVpnPackage(admin(c), null, false);
+            }
+        } catch (Exception ignored) {
+            // Selon le téléphone, l'always-on VPN peut ne pas être réglable ; on n'échoue pas pour autant.
         }
     }
 
@@ -460,6 +512,8 @@ final class Policy {
             o.put("setup_done", setupDone(c));
             o.put("wifi", wifiAllowed(c));
             o.put("data", dataAllowed(c));
+            o.put("filter", filterEnabled(c));
+            o.put("filter_whitelist", filterWhitelist(c));
             PackageManager pm = c.getPackageManager();
             try {
                 o.put("version", pm.getPackageInfo(c.getPackageName(), 0).versionName);
