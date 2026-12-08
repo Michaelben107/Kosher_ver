@@ -64,6 +64,13 @@ public class CallKeysService extends AccessibilityService {
         if (e.getAction() == KeyEvent.ACTION_UP) return consumed.remove(e.getKeyCode());
         if (!call || e.getAction() != KeyEvent.ACTION_DOWN) return false;
         if (e.getRepeatCount() > 0) return consumed.contains(e.getKeyCode());
+        // 1) le plus sûr : tonalité envoyée directement dans l'appel
+        if (CallDtmfService.send(digit.charAt(0))) {
+            log("tonalité : " + digit);
+            consumed.add(e.getKeyCode());
+            return true;
+        }
+        // 2) sinon : appui sur le pavé de l'écran d'appel
         if (press(digit)) {
             log("pavé : " + digit);
             consumed.add(e.getKeyCode());
@@ -172,7 +179,15 @@ public class CallKeysService extends AccessibilityService {
                 }
             }
             if (toggle == null) toggle = findDialpadToggle(root);
-            if (toggle == null) continue;
+            if (toggle == null) {
+                // Qin : le pavé est dans le menu « … » de l'écran d'appel
+                AccessibilityNodeInfo more = findMore(root);
+                if (more != null && click(more)) {
+                    handler.postDelayed(this::clickDialpadEntry, 300);
+                    return true;
+                }
+                continue;
+            }
             if ((toggle.isCheckable() && toggle.isChecked()) || toggle.isSelected()) {
                 return true;  // déjà ouvert : surtout ne pas le refermer
             }
@@ -214,6 +229,38 @@ public class CallKeysService extends AccessibilityService {
         android.graphics.Rect b = new android.graphics.Rect();
         w.getBoundsInScreen(b);
         return b.width() * b.height();
+    }
+
+    private static final String[] MORE_WORDS = {"more", "…", "...", "עוד", "אפשרויות", "plus", "options", "更多"};
+
+    private static AccessibilityNodeInfo findMore(AccessibilityNodeInfo n) {
+        if (n == null) return null;
+        String id = n.getViewIdResourceName() == null ? "" : n.getViewIdResourceName().toLowerCase(Locale.ROOT);
+        String desc = n.getContentDescription() == null ? "" : n.getContentDescription().toString().toLowerCase(Locale.ROOT);
+        String text = n.getText() == null ? "" : n.getText().toString().trim().toLowerCase(Locale.ROOT);
+        if (n.isVisibleToUser()) {
+            if (id.contains("overflow") || id.contains("more")) return n;
+            for (String w : MORE_WORDS) {
+                if (desc.contains(w) || text.equals(w)) return n;
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo r = findMore(n.getChild(i));
+            if (r != null) return r;
+        }
+        return null;
+    }
+
+    /** Après « … » : clique l'entrée « Clavier / מקלדת » du menu ouvert (toutes fenêtres confondues). */
+    private void clickDialpadEntry() {
+        List<AccessibilityWindowInfo> windows = getWindows();
+        if (windows == null) return;
+        for (AccessibilityWindowInfo w : windows) {
+            AccessibilityNodeInfo r = w.getRoot();
+            if (r == null) continue;
+            AccessibilityNodeInfo t = findDialpadToggle(r);
+            if (t != null && click(t)) return;
+        }
     }
 
     private static AccessibilityNodeInfo findDialpadToggle(AccessibilityNodeInfo n) {

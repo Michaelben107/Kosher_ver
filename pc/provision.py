@@ -130,6 +130,8 @@ def provision(apk: str, pin: str, launch_setup: bool = True) -> None:
     step("Écran toujours vertical (pas de rotation automatique)…")
     # Le Gardien a le droit de modifier ce réglage, pour le garder bloqué ensuite.
     sh("appops", "set", PKG, "WRITE_SETTINGS", "allow")
+    # touches pendant un appel (serveur vocal) : tonalités envoyées directement
+    sh("appops", "set", PKG, "MANAGE_ONGOING_CALLS", "allow")
     sh("settings", "put", "system", "accelerometer_rotation", "0")
     sh("settings", "put", "system", "user_rotation", "0")
 
