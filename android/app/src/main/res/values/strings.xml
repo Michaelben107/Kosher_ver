@@ -68,6 +68,7 @@
     <string name="adv_save">Save</string>
     <string name="adv_internet_closed">Internet closed (only what allowed apps need)</string>
     <string name="adv_close_apps">Close apps when returning to the home screen</string>
+    <string name="adv_portrait">Screen always upright (no auto-rotate)</string>
     <string name="notifications">Notifications</string>
     <string name="notif_empty">No notifications</string>
 </resources>

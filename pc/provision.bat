@@ -1,13 +1,12 @@
 @echo off
 setlocal
-chcp 65001 >nul
 cd /d "%~dp0"
 set "ADB=adb"
 if exist "%~dp0platform-tools\adb.exe" set "ADB=%~dp0platform-tools\adb.exe"
 set "PKG=com.qin.gardien"
 
 echo === Installeur du telephone cachere ===
-echo Le telephone doit etre reinitialise (sans compte Google) et le debogage USB autorise.
+echo Le telephone doit etre reinitialise (sans compte) et le debogage USB autorise.
 echo.
 :askpin
 set "PIN="
@@ -15,22 +14,26 @@ set /p "PIN=Choisis un code PIN (4 a 12 chiffres): "
 echo %PIN%| findstr /r "^[0-9][0-9][0-9][0-9]*$" >nul || (echo PIN invalide. & goto askpin)
 
 echo.
-echo [1/6] Attente du telephone...
+echo [1/7] Attente du telephone...
 "%ADB%" wait-for-device
-echo [2/6] Installation de l'application...
+echo [2/7] Installation de l'application...
 "%ADB%" install -r -t "%~dp0kosher.apk" || (echo Echec de l'installation. & pause & exit /b 1)
-echo [3/6] Le telephone devient proprietaire de l'appareil...
+echo [3/7] Le telephone devient proprietaire de l'appareil...
 "%ADB%" shell dpm set-device-owner %PKG%/.AdminReceiver
-echo [4/6] Enregistrement du code PIN...
+echo [4/7] Enregistrement du code PIN...
 "%ADB%" shell am broadcast -n %PKG%/.CommandReceiver -a %PKG%.CMD --es cmd SET_PIN --es arg "%PIN%" >nul
-echo [5/6] Activation des filtres et services...
+echo [5/7] Activation des filtres et services...
 "%ADB%" shell settings put secure enabled_accessibility_services %PKG%/%PKG%.ContentGuardService:%PKG%/%PKG%.CallKeysService
 "%ADB%" shell settings put secure accessibility_enabled 1
 "%ADB%" shell settings put secure enabled_notification_listeners %PKG%/%PKG%.NotifHider
 "%ADB%" shell cmd notification allow_listener %PKG%/%PKG%.NotifHider >nul
 "%ADB%" shell pm grant %PKG% android.permission.POST_NOTIFICATIONS
-echo [6/6] Ouverture de l'ecran de configuration sur le telephone...
+echo [6/7] Ecran toujours vertical (pas de rotation)...
+"%ADB%" shell appops set %PKG% WRITE_SETTINGS allow
+"%ADB%" shell settings put system accelerometer_rotation 0
+"%ADB%" shell settings put system user_rotation 0
+echo [7/7] Ouverture de l'ecran de configuration sur le telephone...
 "%ADB%" shell am start -n %PKG%/.SetupActivity >nul
 echo.
-echo ✅ Pret. Sur le telephone: choisis les applis et le Wi-Fi/4G, puis "Terminer".
+echo [OK] Pret. Sur le telephone: choisis les applis et le Wi-Fi/4G, puis "Terminer".
 pause

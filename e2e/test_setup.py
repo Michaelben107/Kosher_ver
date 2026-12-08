@@ -114,6 +114,8 @@ def test_01_provision_with_pc_installer():
     acc = sh("settings", "get", "secure", "enabled_accessibility_services")
     assert "ContentGuardService" in acc and "CallKeysService" in acc
     assert "NotifHider" in sh("settings", "get", "secure", "enabled_notification_listeners")
+    # écran toujours vertical : rotation automatique coupée
+    assert sh("settings", "get", "system", "accelerometer_rotation").strip() == "0"
 
 
 def test_03_launch_setup_screen():

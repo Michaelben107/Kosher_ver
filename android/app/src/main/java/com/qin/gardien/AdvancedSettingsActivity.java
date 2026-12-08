@@ -85,6 +85,7 @@ public class AdvancedSettingsActivity extends Activity {
         prefCheck(root, R.string.adv_lock_msg, "lock_msg", Policy.lockMessageOn(this));
         prefCheck(root, R.string.adv_badge, "badge", Policy.badgeOn(this));
         prefCheck(root, R.string.adv_close_apps, "close_on_home", Policy.closeOnHome(this));
+        prefCheck(root, R.string.adv_portrait, "portrait_lock", Policy.portraitLock(this));
 
         TextView textLabel = new TextView(this);
         textLabel.setText(R.string.adv_kosher_text);

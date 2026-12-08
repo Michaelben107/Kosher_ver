@@ -226,6 +226,7 @@ public class Launcher extends Activity {
         final android.content.Context app = getApplicationContext();
         new Thread(() -> {
             Policy.closeBackgroundApps(app);
+            Policy.enforceRotation(app);
             Policy.enforceNow(app);
         }, "home-cleanup").start();
     }

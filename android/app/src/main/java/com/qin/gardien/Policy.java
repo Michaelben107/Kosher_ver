@@ -542,8 +542,28 @@ final class Policy {
         enforceKosherLook(c);
     }
 
+    /** 6. Écran toujours vertical, sans rotation automatique (réglable). */
+    static boolean portraitLock(Context c) { return pref(c, "portrait_lock", true); }
+
+    /** Coupe la rotation automatique et remet l'écran droit (si le droit WRITE_SETTINGS a été donné par le PC). */
+    static void enforceRotation(Context c) {
+        if (!portraitLock(c)) return;
+        try {
+            if (!Settings.System.canWrite(c)) return;
+            android.content.ContentResolver r = c.getContentResolver();
+            if (Settings.System.getInt(r, Settings.System.ACCELEROMETER_ROTATION, 1) != 0) {
+                Settings.System.putInt(r, Settings.System.ACCELEROMETER_ROTATION, 0);
+            }
+            if (Settings.System.getInt(r, Settings.System.USER_ROTATION, 0) != 0) {
+                Settings.System.putInt(r, Settings.System.USER_ROTATION, 0);
+            }
+        } catch (RuntimeException ignored) {
+        }
+    }
+
     /** Applique le volet bloqué (une fois la configuration finie) et le message d'écran verrouillé. */
     static void enforceKosherLook(Context c) {
+        enforceRotation(c);
         if (!isOwner(c)) return;
         DevicePolicyManager d = dpm(c);
         ComponentName a = admin(c);

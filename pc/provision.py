@@ -127,6 +127,12 @@ def provision(apk: str, pin: str, launch_setup: bool = True) -> None:
     step("Activation des notifications discrètes…")
     enable_notifications()
 
+    step("Écran toujours vertical (pas de rotation automatique)…")
+    # Le Gardien a le droit de modifier ce réglage, pour le garder bloqué ensuite.
+    sh("appops", "set", PKG, "WRITE_SETTINGS", "allow")
+    sh("settings", "put", "system", "accelerometer_rotation", "0")
+    sh("settings", "put", "system", "user_rotation", "0")
+
     if launch_setup:
         step("Ouverture de l'écran de configuration sur le téléphone…")
         sh("am", "start", "-n", f"{PKG}/.SetupActivity")
