@@ -66,6 +66,8 @@
     <string name="adv_badge">Kosher badge on the home screen</string>
     <string name="adv_kosher_text">Text shown</string>
     <string name="adv_save">Save</string>
+    <string name="adv_internet_closed">Internet closed (only what allowed apps need)</string>
+    <string name="adv_close_apps">Close apps when returning to the home screen</string>
     <string name="notifications">Notifications</string>
     <string name="notif_empty">No notifications</string>
 </resources>

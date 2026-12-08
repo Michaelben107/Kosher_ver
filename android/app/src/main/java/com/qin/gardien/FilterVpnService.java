@@ -32,6 +32,8 @@ public class FilterVpnService extends VpnService {
 
     private static final String TAG = "QinFilter";
     static final String ACTION_STOP = "com.qin.gardien.FILTER_STOP";
+    /** Relit les réglages (mode fermé / listes) sans couper le tunnel. */
+    static final String ACTION_RELOAD = "com.qin.gardien.FILTER_RELOAD";
 
     // Adresses internes du tunnel (ne servent qu'à capter le DNS).
     private static final String TUN_ADDR = "10.111.0.1";
@@ -43,9 +45,15 @@ public class FilterVpnService extends VpnService {
     private ParcelFileDescriptor iface;
     private Thread worker;
 
-    private boolean whitelistMode;
-    private Set<String> blocklist;
-    private Set<String> allowlist;
+    private volatile boolean whitelistMode;
+    private volatile Set<String> blocklist;
+    private volatile Set<String> allowlist;
+
+    private void loadRules() {
+        whitelistMode = Policy.filterWhitelist(this);
+        blocklist = Policy.filterBlocklist(this);
+        allowlist = Policy.filterAllowlist(this);
+    }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -53,15 +61,18 @@ public class FilterVpnService extends VpnService {
             stop();
             return START_NOT_STICKY;
         }
+        if (intent != null && ACTION_RELOAD.equals(intent.getAction()) && running) {
+            loadRules();
+            Log.i(TAG, "règles rechargées (whitelist=" + whitelistMode + ")");
+            return START_STICKY;
+        }
         start();
         return START_STICKY;
     }
 
     private void start() {
         if (running) return;
-        whitelistMode = Policy.filterWhitelist(this);
-        blocklist = Policy.filterBlocklist(this);
-        allowlist = Policy.filterAllowlist(this);
+        loadRules();
         try {
             Builder b = new Builder()
                     .setSession("Filtre")

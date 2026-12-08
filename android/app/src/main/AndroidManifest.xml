@@ -8,6 +8,8 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
+    <!-- Fermer les applis quittées quand on revient à l'accueil -->
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
     <!-- Reverrouillage à la seconde près après les 10 minutes de maintenance -->
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"

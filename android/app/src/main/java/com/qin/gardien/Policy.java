@@ -102,6 +102,61 @@ final class Policy {
         return pkg != null && FORBIDDEN.contains(pkg);
     }
 
+    /**
+     * Applis qu'on ne ferme JAMAIS en revenant à l'accueil : elles doivent rester
+     * en vie pour recevoir appels et messages (ou afficher le calendrier hébraïque).
+     */
+    static final Set<String> KEEP_RUNNING = new HashSet<>(Arrays.asList(
+            "com.whatsapp",
+            "com.google.android.gm",
+            "net.thunderbird.android",
+            "org.fossify.messages",
+            "org.fossify.phone",
+            "com.hebrewcal",
+            "com.waze",                 // navigation en cours
+            "app.organicmaps"
+    ));
+
+    /** Fermer cette appli quand on revient à l'accueil ? (pur, testable) */
+    static boolean closable(String pkg, String ownPkg, Set<String> protectedPkgs) {
+        if (pkg == null || pkg.equals(ownPkg)) return false;
+        if (KEEP_RUNNING.contains(pkg)) return false;
+        return protectedPkgs == null || !protectedPkgs.contains(pkg);
+    }
+
+    /** 5. Fermer les applis quittées en revenant à l'accueil (réglable). */
+    static boolean closeOnHome(Context c) { return pref(c, "close_on_home", true); }
+
+    /** Ferme en arrière-plan les applis quittées (pas celles des messages, du téléphone, de l'accueil). */
+    static void closeBackgroundApps(Context c) {
+        if (!closeOnHome(c)) return;
+        android.app.ActivityManager am =
+                (android.app.ActivityManager) c.getSystemService(Context.ACTIVITY_SERVICE);
+        if (am == null) return;
+        Set<String> keep = alwaysVisible(c);
+        String sms = Telephony.Sms.getDefaultSmsPackage(c);
+        if (sms != null) keep.add(sms);
+        Set<String> targets = getSet(c, "allow");
+        targets.addAll(launchable(c));
+        for (String p : targets) {
+            if (!closable(p, c.getPackageName(), keep)) continue;
+            try {
+                am.killBackgroundProcesses(p);
+            } catch (RuntimeException ignored) {
+            }
+        }
+    }
+
+    private static long lastEnforce = 0;
+
+    /** Réapplique les interdictions (Chrome, Play…) au plus une fois toutes les 5 minutes. */
+    static void enforceNow(Context c) {
+        long now = System.currentTimeMillis();
+        if (now - lastEnforce < 5 * 60_000L) return;
+        lastEnforce = now;
+        if (isOwner(c) && setupDone(c)) applyVisibility(c);
+    }
+
     /** Interdit = dans la liste fixe OU navigateur détecté sur ce téléphone. */
     static boolean isBlocked(Context c, String pkg) {
         return isForbidden(pkg) || browsers(c).contains(pkg);
@@ -597,12 +652,43 @@ final class Policy {
         return prefs(c).getBoolean("filter", false);
     }
 
+    /** Internet fermé par défaut : seuls les domaines nécessaires aux applis autorisées répondent. */
     static boolean filterWhitelist(Context c) {
-        return prefs(c).getBoolean("filter_whitelist", false);
+        return prefs(c).getBoolean("filter_whitelist", true);
     }
 
+    /**
+     * Domaines toujours ouverts en mode fermé : ce dont ont besoin les applis du
+     * téléphone cachère (WhatsApp, Gmail et ses notifications, Waze, cartes
+     * hors-ligne, installation d'applis F-Droid, textes du Loua'h, heure).
+     * Tout le reste (Wikipedia, YouTube, sites…) est bloqué instantanément.
+     */
+    static final Set<String> KOSHER_DOMAINS = new HashSet<>(Arrays.asList(
+            "whatsapp.net", "whatsapp.com",
+            "gmail.com", "mail.google.com", "inbox.google.com", "accounts.google.com",
+            "android.clients.google.com", "mtalk.google.com",
+            "clients1.google.com", "clients2.google.com", "clients3.google.com",
+            "clients4.google.com", "clients6.google.com",
+            "googleapis.com", "gstatic.com", "googleusercontent.com", "ggpht.com",
+            "waze.com",
+            "organicmaps.app", "omaps.app",
+            "f-droid.org",
+            "sefaria.org",
+            "time.android.com", "ntp.org", "connectivitycheck.android.com"
+    ));
+
     static Set<String> filterAllowlist(Context c) {
-        return getSet(c, "domains");
+        Set<String> out = new HashSet<>(KOSHER_DOMAINS);
+        out.addAll(getSet(c, "domains"));
+        return out;
+    }
+
+    /** Demande au filtre de relire ses règles tout de suite. */
+    static void reloadFilter(Context c) {
+        try {
+            c.startService(new Intent(c, FilterVpnService.class).setAction(FilterVpnService.ACTION_RELOAD));
+        } catch (RuntimeException ignored) {
+        }
     }
 
     /** Domaines bloqués = liste livrée (assets/filter_block.txt) + ajouts enregistrés. */
@@ -623,6 +709,7 @@ final class Policy {
     static void setFilter(Context c, boolean enabled, boolean whitelist) {
         prefs(c).edit().putBoolean("filter", enabled).putBoolean("filter_whitelist", whitelist).commit();
         enforceFilter(c);
+        reloadFilter(c);
     }
 
     /** Démarre ou arrête le filtre en « always-on » (sans action de l'utilisateur, via le propriétaire). */

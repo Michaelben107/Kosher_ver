@@ -66,6 +66,8 @@
     <string name="adv_badge">Badge cachère sur l\'accueil</string>
     <string name="adv_kosher_text">Texte affiché</string>
     <string name="adv_save">Enregistrer</string>
+    <string name="adv_internet_closed">Internet fermé (seulement ce dont les applis ont besoin)</string>
+    <string name="adv_close_apps">Fermer les applis en revenant à l\'accueil</string>
     <string name="notifications">Notifications</string>
     <string name="notif_empty">Aucune notification</string>
 </resources>

@@ -69,7 +69,12 @@ public class AdvancedSettingsActivity extends Activity {
         header(root, getString(R.string.adv_filter));
         final CheckBox filter = check(root, getString(R.string.adv_filter_on), Policy.filterEnabled(this));
         filter.setOnClickListener(v -> {
-            Policy.setFilter(this, filter.isChecked(), false);
+            Policy.setFilter(this, filter.isChecked(), Policy.filterWhitelist(this));
+            saved();
+        });
+        final CheckBox closed = check(root, getString(R.string.adv_internet_closed), Policy.filterWhitelist(this));
+        closed.setOnClickListener(v -> {
+            Policy.setFilter(this, Policy.filterEnabled(this), closed.isChecked());
             saved();
         });
 
@@ -79,6 +84,7 @@ public class AdvancedSettingsActivity extends Activity {
         prefCheck(root, R.string.adv_notif_menu, "notif_menu", Policy.notifInMenu(this));
         prefCheck(root, R.string.adv_lock_msg, "lock_msg", Policy.lockMessageOn(this));
         prefCheck(root, R.string.adv_badge, "badge", Policy.badgeOn(this));
+        prefCheck(root, R.string.adv_close_apps, "close_on_home", Policy.closeOnHome(this));
 
         TextView textLabel = new TextView(this);
         textLabel.setText(R.string.adv_kosher_text);

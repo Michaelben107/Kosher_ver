@@ -154,7 +154,9 @@ public class Launcher extends Activity {
         grid = new GridView(this);
         grid.setVerticalSpacing(dp(20));
         grid.setPadding(dp(4), dp(4), dp(4), dp(6));
-        grid.setSelector(new GradientDrawable());
+        grid.setSelector(selector());          // cadre lumineux = appli sélectionnée (touches)
+        grid.setDrawSelectorOnTop(false);
+        grid.setFocusable(true);
         grid.setVerticalScrollBarEnabled(false);
         grid.setOnItemClickListener((p, v, pos, id) -> open(apps.get(pos)));
         menuView.addView(grid, new LinearLayout.LayoutParams(
@@ -220,6 +222,12 @@ public class Launcher extends Activity {
         if (showBadge) badge.setText(Policy.kosherText(this));
         loadApps();
         showMenu(false);
+        // En arrière-plan : fermer les applis quittées, et réappliquer les interdictions.
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            Policy.closeBackgroundApps(app);
+            Policy.enforceNow(app);
+        }, "home-cleanup").start();
     }
 
     @Override
@@ -231,6 +239,20 @@ public class Launcher extends Activity {
     private GradientDrawable bg() {
         return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{Color.parseColor("#23408E"), Color.parseColor("#16233F")});
+    }
+
+    /** Surbrillance de l'appli sélectionnée : carré arrondi lumineux (focus / appui). */
+    private android.graphics.drawable.StateListDrawable selector() {
+        GradientDrawable on = new GradientDrawable();
+        on.setColor(Color.parseColor("#40FFFFFF"));
+        on.setCornerRadius(dp(18));
+        on.setStroke(dp(2), Color.parseColor("#CCFFFFFF"));
+        android.graphics.drawable.StateListDrawable s = new android.graphics.drawable.StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_pressed}, on);
+        s.addState(new int[]{android.R.attr.state_focused}, on);
+        s.addState(new int[]{android.R.attr.state_selected}, on);
+        s.addState(new int[]{}, new GradientDrawable());
+        return s;
     }
 
     private GradientDrawable pill() {

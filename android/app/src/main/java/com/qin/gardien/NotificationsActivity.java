@@ -44,13 +44,7 @@ public class NotificationsActivity extends Activity {
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(0, 0, 0, dp(14));
-        TextView close = new TextView(this);
-        close.setText("✕");
-        close.setTextColor(Color.WHITE);
-        close.setTextSize(22);
-        close.setPadding(dp(6), dp(6), dp(16), dp(6));
-        close.setOnClickListener(v -> finish());
-        header.addView(close);
+        // Pas de bouton ✕ : on sort avec la touche Retour, comme un téléphone à touches.
         TextView title = new TextView(this);
         title.setText(R.string.notifications);
         title.setTextColor(Color.WHITE);

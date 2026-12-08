@@ -66,6 +66,8 @@
     <string name="adv_badge">תג כשר במסך הבית</string>
     <string name="adv_kosher_text">הטקסט המוצג</string>
     <string name="adv_save">שמירה</string>
+    <string name="adv_internet_closed">אינטרנט סגור (רק מה שהאפליקציות המותרות צריכות)</string>
+    <string name="adv_close_apps">סגירת אפליקציות בחזרה למסך הבית</string>
     <string name="notifications">התראות</string>
     <string name="notif_empty">אין התראות</string>
 </resources>

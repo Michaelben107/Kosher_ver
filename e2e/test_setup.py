@@ -172,11 +172,17 @@ def test_08_filter_blocks_ads_allows_sites():
     assert status()["filter"] is True
     wait_for(lambda: PKG in always_on_vpn(), timeout=30, what="VPN always-on réglé")
     time.sleep(8)  # laisser le service VPN démarrer
+    # Mode « Internet fermé » (par défaut) : pubs ET sites ordinaires bloqués,
+    # seuls les domaines des applis autorisées (Gmail, WhatsApp…) répondent.
+    def is_blocked(out):
+        return ("unknown host" in out or "bad address" in out or "100% packet loss" in out
+                or "0.0.0.0" in out)
     blocked = sh("ping", "-c", "1", "-W", "3", "doubleclick.net").lower()
-    allowed = sh("ping", "-c", "1", "-W", "3", "google.com").lower()
-    assert ("unknown host" in blocked or "bad address" in blocked or "100% packet loss" in blocked
-            or "0.0.0.0" in blocked), f"domaine de pub non bloqué : {blocked}"
-    assert "unknown host" not in allowed and "bad address" not in allowed, f"site autorisé bloqué : {allowed}"
+    site = sh("ping", "-c", "1", "-W", "3", "en.wikipedia.org").lower()
+    allowed = sh("ping", "-c", "1", "-W", "3", "mail.google.com").lower()
+    assert is_blocked(blocked), f"domaine de pub non bloqué : {blocked}"
+    assert "unknown host" in site or "bad address" in site, f"site ordinaire non bloqué : {site}"
+    assert "unknown host" not in allowed and "bad address" not in allowed, f"domaine autorisé bloqué : {allowed}"
 
 
 CONTENT_SVC = f"{PKG}/{PKG}.ContentGuardService"
