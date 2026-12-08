@@ -13,7 +13,8 @@
     { "package": "com.waze",                      "label": "Waze (contient des pubs)", "category": "Navigation", "default": false, "url": "" },
     { "package": "com.tranzmate",                 "label": "Moovit",                "category": "Navigation",    "default": false, "url": "" },
     { "package": "com.bnhp.payments.paymentsapp", "label": "Bit",                   "category": "Argent",        "default": false, "url": "" },
-    { "package": "org.sefaria.sefaria",           "label": "Sefaria",               "category": "Torah",         "default": false, "url": "" },
-    { "package": "com.ichhabad.siddur",           "label": "Siddour / Tehillim",    "category": "Torah",         "default": false, "url": "" }
+    { "package": "com.hebrewcal",                 "label": "Loua'h - Calendrier, Zmanim, Siddour, Tehillim (sans pub)", "category": "Torah", "default": true, "url": "https://f-droid.org/repo/com.hebrewcal_32.apk" },
+    { "package": "org.sefaria.sefaria",           "label": "Sefaria (Play Store)",  "category": "Torah",         "default": false, "url": "" },
+    { "package": "com.ichhabad.siddur",           "label": "Siddour / Tehillim (autre)", "category": "Torah",    "default": false, "url": "" }
   ]
 }
