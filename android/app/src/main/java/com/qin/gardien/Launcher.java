@@ -81,7 +81,8 @@ public class Launcher extends Activity {
         super.onCreate(b);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(bg());
+        // Accueil = le fond d'écran du téléphone (le même que l'écran verrouillé) ; le menu a son propre fond.
+        root.setBackgroundColor(Color.TRANSPARENT);
 
         buildHome(root);
         buildMenu(root);
@@ -114,12 +115,14 @@ public class Launcher extends Activity {
         clock.setTextColor(Color.WHITE);
         clock.setTextSize(62);
         clock.setGravity(Gravity.CENTER);
+        clock.setShadowLayer(8, 0, 2, 0x99000000);
         homeView.addView(clock);
 
         date = new TextView(this);
-        date.setTextColor(Color.parseColor("#B9C4E0"));
+        date.setTextColor(Color.WHITE);
         date.setTextSize(16);
         date.setGravity(Gravity.CENTER);
+        date.setShadowLayer(6, 0, 1, 0x99000000);
         homeView.addView(date);
 
         badge = new TextView(this);
@@ -158,6 +161,7 @@ public class Launcher extends Activity {
         t.setTextColor(Color.WHITE);
         t.setTextSize(16);
         t.setGravity(gravity);
+        t.setShadowLayer(6, 0, 1, 0x99000000);
         t.setPadding(dp(4), dp(10), dp(4), dp(4));
         return t;
     }
@@ -168,6 +172,7 @@ public class Launcher extends Activity {
         menuView = new LinearLayout(this);
         menuView.setOrientation(LinearLayout.VERTICAL);
         menuView.setVisibility(View.GONE);
+        menuView.setBackground(bg());
         menuView.setPadding(dp(12), dp(36), dp(12), dp(10));
         parent.addView(menuView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));

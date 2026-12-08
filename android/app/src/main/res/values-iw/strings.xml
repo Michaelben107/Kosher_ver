@@ -76,4 +76,5 @@
     <string name="need_pin">צריך קודם להגדיר קוד (בתוכנת המחשב).</string>
     <string name="soft_contacts">אנשי קשר</string>
     <string name="adv_soft_labels">שמות המקשים בתחתית מסך הבית</string>
+    <string name="adv_no_keyguard">בלי מסך נעילה (ישר למסך הבית)</string>
 </resources>

@@ -76,4 +76,5 @@
     <string name="need_pin">Il faut d\'abord un code (installeur PC).</string>
     <string name="soft_contacts">Contacts</string>
     <string name="adv_soft_labels">Noms des touches en bas de l\'accueil</string>
+    <string name="adv_no_keyguard">Pas d\'écran verrouillé (accueil direct)</string>
 </resources>

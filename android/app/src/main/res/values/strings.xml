@@ -76,4 +76,5 @@
     <string name="need_pin">A code must be set first (with the PC installer).</string>
     <string name="soft_contacts">Contacts</string>
     <string name="adv_soft_labels">Key labels at the bottom of the home screen</string>
+    <string name="adv_no_keyguard">Skip the lock screen (straight to home)</string>
 </resources>

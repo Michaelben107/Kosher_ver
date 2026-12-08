@@ -587,6 +587,15 @@ final class Policy {
             d.setDeviceOwnerLockScreenInfo(a, lockMessageOn(c) && !msg.isEmpty() ? msg : null);
         } catch (RuntimeException ignored) {
         }
+        // Sans écran verrouillé : plus de « appartient à votre organisation », on arrive direct sur l'accueil.
+        try {
+            d.setKeyguardDisabled(a, setupDone(c) && noKeyguard(c));
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    static boolean noKeyguard(Context c) {
+        return pref(c, "no_keyguard", true);
     }
 
     // ------------------------------------------------------ Wi-Fi et données mobiles
