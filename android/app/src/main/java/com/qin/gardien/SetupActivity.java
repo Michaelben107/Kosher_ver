@@ -2,6 +2,7 @@ package com.qin.gardien;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
@@ -161,16 +162,39 @@ public class SetupActivity extends Activity {
     }
 
     private void addRow(Catalog.Entry e) {
+        boolean installed = isInstalled(e.pkg);
+        boolean selectable = selectable(e, installed);
+        String suffix = installed ? "  —  " + getString(R.string.setup_already_installed)
+                : e.installable() ? "" : "  —  " + getString(R.string.setup_source_todo);
         CheckBox cb = new CheckBox(this);
-        cb.setText(e.installable() ? e.label : e.label + "  —  " + getString(R.string.setup_source_todo));
-        cb.setTextColor(Color.parseColor(e.installable() ? "#16203A" : "#A3AABD"));
+        cb.setText(e.label + suffix);
+        cb.setTextColor(Color.parseColor(selectable ? "#16203A" : "#A3AABD"));
         cb.setTextSize(16);
         cb.setPadding(dp(8), dp(12), 0, dp(12));
-        cb.setEnabled(e.installable());
-        cb.setChecked(e.installable() && e.byDefault);
+        cb.setEnabled(selectable);
+        cb.setChecked(preselected(e, installed));
         list.addView(cb);
         boxes.add(cb);
         entries.add(e);
+    }
+
+    private boolean isInstalled(String pkg) {
+        try {
+            getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    /** Une appli est proposable si on sait la télécharger OU si elle est déjà sur le téléphone. */
+    static boolean selectable(Catalog.Entry e, boolean installed) {
+        return e.installable() || installed;
+    }
+
+    /** Cochée au départ si elle est « par défaut » et proposable. */
+    static boolean preselected(Catalog.Entry e, boolean installed) {
+        return e.byDefault && selectable(e, installed);
     }
 
     private void finishSetup() {
@@ -178,7 +202,7 @@ public class SetupActivity extends Activity {
         working = true;
         List<Catalog.Entry> chosen = new ArrayList<>();
         for (int i = 0; i < boxes.size(); i++) {
-            if (boxes.get(i).isChecked() && entries.get(i).installable()) chosen.add(entries.get(i));
+            if (boxes.get(i).isChecked()) chosen.add(entries.get(i));
         }
         // On mémorise le choix réseau, mais on l'applique seulement à la fin
         // (le réseau doit rester actif pour télécharger les applis).
@@ -199,6 +223,15 @@ public class SetupActivity extends Activity {
             return;
         }
         Catalog.Entry app = apps.get(i);
+        if (isInstalled(app.pkg)) {            // déjà présent (ex. Gmail) : on autorise sans télécharger
+            Policy.allowOne(this, app.pkg);
+            installNext(apps, i + 1, failed);
+            return;
+        }
+        if (!app.installable()) {              // ni présent ni téléchargeable : on passe
+            installNext(apps, i + 1, failed);
+            return;
+        }
         status.setText(getString(R.string.setup_installing, app.label, i + 1, apps.size()));
         new Installer(this).install(app, (pkg, ok, msg) -> {
             if (ok) Policy.allowOne(this, pkg);

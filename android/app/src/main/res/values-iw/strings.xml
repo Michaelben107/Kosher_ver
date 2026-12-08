@@ -28,6 +28,7 @@
     <string name="setup_wifi">Wi-Fi</string>
     <string name="setup_data">נתונים סלולריים (4G)</string>
     <string name="setup_source_todo">מקור להגדרה</string>
+    <string name="setup_already_installed">כבר בטלפון</string>
     <string name="setup_finish">התקן וסיים</string>
     <string name="setup_installing">מתקין את %1$s (%2$d/%3$d)…</string>
     <string name="setup_locking">נועל את הטלפון…</string>

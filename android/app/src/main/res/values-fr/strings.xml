@@ -28,6 +28,7 @@
     <string name="setup_wifi">Wi-Fi</string>
     <string name="setup_data">Données mobiles (4G)</string>
     <string name="setup_source_todo">source à configurer</string>
+    <string name="setup_already_installed">déjà sur le téléphone</string>
     <string name="setup_finish">Installer et terminer</string>
     <string name="setup_installing">Installation de %1$s (%2$d/%3$d)…</string>
     <string name="setup_locking">Verrouillage du téléphone…</string>
