@@ -35,31 +35,36 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Écran d'accueil façon « téléphone à touches » (Nokia).
+ * Écran d'accueil façon téléphone à touches (Nokia), look cachère.
  *
- * Accueil : seulement l'horloge et la date, SANS bouton. Le menu s'ouvre en
- * plein écran dès qu'on appuie sur la touche OK (centre) ou qu'on glisse vers le
- * haut. Dans le menu : les applis autorisées + un « מנהל » (Manager) protégé par
- * le code pour tout régler. Les applis discrètes n'apparaissent pas dans le menu.
+ * Accueil : horloge, date et (si activé) le badge « טלפון כשר ». Aucun bouton,
+ * aucun texte d'aide. Touche OK (centre) ou glisser vers le haut : le menu
+ * s'ouvre en plein écran. Dans la grille : les applis autorisées, puis « מנהל »
+ * (Manager) comme une appli, protégé par le code. Les applis interdites (Chrome,
+ * Play, YouTube…) n'apparaissent jamais.
  */
 public class Launcher extends Activity {
+
+    /** Entrées spéciales de la grille (pas de vraies applis). */
+    static final String ITEM_MANAGER = "@manager";
+    static final String ITEM_NOTIFS = "@notifs";
 
     private static final class App {
         final String pkg;
         final CharSequence label;
         final Drawable icon;
         App(String p, CharSequence l, Drawable i) { pkg = p; label = l; icon = i; }
+        boolean special() { return pkg.startsWith("@"); }
     }
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView clock;
     private TextView date;
+    private TextView badge;
     private GridView grid;
     private LinearLayout homeView;
     private LinearLayout menuView;
     private GestureDetector gestures;
-    private TextView badge;
-    private TextView notifButton;
     private List<App> apps = new ArrayList<>();
 
     private final Runnable tick = new Runnable() {
@@ -81,7 +86,6 @@ public class Launcher extends Activity {
         buildMenu(root);
         setContentView(root);
 
-        // Glisser vers le haut => ouvrir le menu (comme on relève un volet).
         gestures = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override
             public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy) {
@@ -117,7 +121,6 @@ public class Launcher extends Activity {
         date.setGravity(Gravity.CENTER);
         homeView.addView(date);
 
-        // Badge cachère (texte réglable dans le Manager).
         badge = new TextView(this);
         badge.setTextColor(Color.WHITE);
         badge.setTextSize(15);
@@ -128,17 +131,6 @@ public class Launcher extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bl.topMargin = dp(18);
         homeView.addView(badge, bl);
-
-        View spacer = new View(this);
-        homeView.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
-
-        // Indice discret (pas un bouton) : OK ou glisser vers le haut.
-        TextView hint = new TextView(this);
-        hint.setText("∧\n" + getString(R.string.menu_hint));   // ∧
-        hint.setTextColor(Color.parseColor("#88A0C0"));
-        hint.setTextSize(13);
-        hint.setGravity(Gravity.CENTER);
-        homeView.addView(hint);
     }
 
     // ------------------------------------------------------------ menu plein écran
@@ -147,53 +139,24 @@ public class Launcher extends Activity {
         menuView = new LinearLayout(this);
         menuView.setOrientation(LinearLayout.VERTICAL);
         menuView.setVisibility(View.GONE);
-        menuView.setPadding(dp(14), dp(40), dp(14), dp(10));
+        menuView.setPadding(dp(12), dp(36), dp(12), dp(10));
         parent.addView(menuView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(6), 0, dp(6), dp(12));
-
-        TextView close = new TextView(this);
-        close.setText("✕");                 // ✕
-        close.setTextColor(Color.WHITE);
-        close.setTextSize(22);
-        close.setPadding(dp(6), dp(6), dp(16), dp(6));
-        close.setOnClickListener(v -> showMenu(false));
-        header.addView(close);
 
         TextView title = new TextView(this);
         title.setText(R.string.menu_open);
         title.setTextColor(Color.WHITE);
         title.setTextSize(22);
-        header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        menuView.addView(header);
-
-        // Ligne d'actions : Notifications (réglable) + Manager (code PIN).
-        LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        actions.setPadding(dp(4), 0, dp(4), dp(12));
-
-        notifButton = actionPill(getString(R.string.notifications));
-        notifButton.setOnClickListener(v -> startActivity(new Intent(this, NotificationsActivity.class)));
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        nl.rightMargin = dp(8);
-        actions.addView(notifButton, nl);
-
-        TextView manager = actionPill(getString(R.string.manager));
-        manager.setOnClickListener(v -> askPinThenSettings());
-        actions.addView(manager, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        menuView.addView(actions);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, 0, 0, dp(16));
+        menuView.addView(title);
 
         grid = new GridView(this);
         grid.setVerticalSpacing(dp(20));
-        grid.setPadding(dp(4), dp(8), dp(4), dp(6));
+        grid.setPadding(dp(4), dp(4), dp(4), dp(6));
         grid.setSelector(new GradientDrawable());
         grid.setVerticalScrollBarEnabled(false);
-        grid.setOnItemClickListener((p, v, pos, id) -> launch(apps.get(pos).pkg));
+        grid.setOnItemClickListener((p, v, pos, id) -> open(apps.get(pos)));
         menuView.addView(grid, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
@@ -208,7 +171,7 @@ public class Launcher extends Activity {
         if (menuView == null || homeView == null) return;
         menuView.setVisibility(open ? View.VISIBLE : View.GONE);
         homeView.setVisibility(open ? View.GONE : View.VISIBLE);
-        if (open) grid.requestFocus();           // navigation au pavé directionnel
+        if (open) grid.requestFocus();
     }
 
     @Override
@@ -218,11 +181,7 @@ public class Launcher extends Activity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        // Touche OK (centre) / Entrée / Menu => ouvrir le menu, comme un Nokia.
-        if (!menuOpen() && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER
-                || keyCode == KeyEvent.KEYCODE_ENTER
-                || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
-                || keyCode == KeyEvent.KEYCODE_MENU)) {
+        if (!menuOpen() && opensMenu(keyCode)) {
             showMenu(true);
             return true;
         }
@@ -233,10 +192,17 @@ public class Launcher extends Activity {
         return super.onKeyDown(keyCode, event);
     }
 
+    /** Touches qui ouvrent le menu depuis l'accueil : OK (centre), Entrée, Menu (pur, testable). */
+    static boolean opensMenu(int keyCode) {
+        return keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                || keyCode == KeyEvent.KEYCODE_ENTER
+                || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+                || keyCode == KeyEvent.KEYCODE_MENU;
+    }
+
     @Override
     public void onBackPressed() {
         if (menuOpen()) showMenu(false);
-        // sinon : l'accueil ne « recule » pas.
     }
 
     // ------------------------------------------------------------ cycle de vie
@@ -249,8 +215,10 @@ public class Launcher extends Activity {
             return;
         }
         handler.post(tick);
+        boolean showBadge = Policy.badgeOn(this);
+        badge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
+        if (showBadge) badge.setText(Policy.kosherText(this));
         loadApps();
-        applyKosherLook();
         showMenu(false);
     }
 
@@ -263,25 +231,6 @@ public class Launcher extends Activity {
     private GradientDrawable bg() {
         return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{Color.parseColor("#23408E"), Color.parseColor("#16233F")});
-    }
-
-    private TextView actionPill(String text) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextColor(Color.parseColor("#E4ECFF"));
-        t.setTextSize(16);
-        t.setGravity(Gravity.CENTER);
-        t.setBackground(pill());
-        t.setPadding(dp(12), dp(10), dp(12), dp(10));
-        return t;
-    }
-
-    /** Badge et bouton Notifications selon les réglages du Manager. */
-    private void applyKosherLook() {
-        boolean showBadge = Policy.badgeOn(this);
-        badge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
-        if (showBadge) badge.setText(Policy.kosherText(this));
-        notifButton.setVisibility(Policy.notifInMenu(this) ? View.VISIBLE : View.GONE);
     }
 
     private GradientDrawable pill() {
@@ -304,7 +253,8 @@ public class Launcher extends Activity {
         base.addAll(allow);
         for (String p : base) {
             if (p.equals(getPackageName())) continue;
-            if (discreet.contains(p)) continue;        // les discrètes ne sont pas dans le menu
+            if (discreet.contains(p)) continue;            // les discrètes ne sont pas dans le menu
+            if (Policy.isBlocked(this, p)) continue;       // Chrome, Play, YouTube… jamais
             if (!pkgs.contains(p)) pkgs.add(p);
         }
 
@@ -317,6 +267,14 @@ public class Launcher extends Activity {
             }
         }
         Collections.sort(list, Comparator.comparing(a -> a.label.toString().toLowerCase(Locale.ROOT)));
+
+        // Entrées spéciales à la fin, comme des applis.
+        if (Policy.notifInMenu(this)) {
+            list.add(new App(ITEM_NOTIFS, getString(R.string.notifications),
+                    getDrawable(android.R.drawable.ic_popup_reminder)));
+        }
+        list.add(new App(ITEM_MANAGER, getString(R.string.manager),
+                getDrawable(android.R.drawable.ic_menu_manage)));
         apps = list;
 
         int size = Policy.iconSize(this);
@@ -324,8 +282,16 @@ public class Launcher extends Activity {
         grid.setAdapter(new Adapter(iconDpFor(size)));
     }
 
-    private void launch(String pkg) {
-        Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+    private void open(App a) {
+        if (ITEM_MANAGER.equals(a.pkg)) {
+            askPinThenSettings();
+            return;
+        }
+        if (ITEM_NOTIFS.equals(a.pkg)) {
+            startActivity(new Intent(this, NotificationsActivity.class));
+            return;
+        }
+        Intent i = getPackageManager().getLaunchIntentForPackage(a.pkg);
         if (i != null) {
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(i);
@@ -336,7 +302,7 @@ public class Launcher extends Activity {
     static int columnsFor(int size) { return size <= 0 ? 5 : size >= 2 ? 3 : 4; }
     static int iconDpFor(int size) { return size <= 0 ? 40 : size >= 2 ? 64 : 52; }
 
-    // ------------------------------------------------------------ zone protégée (PIN)
+    // ------------------------------------------------------------ Manager (code PIN)
 
     private void askPinThenSettings() {
         if (!Policy.hasPin(this)) {
@@ -399,6 +365,18 @@ public class Launcher extends Activity {
             icon.setLayoutParams(new LinearLayout.LayoutParams(dp(iconDp), dp(iconDp)));
             App a = apps.get(pos);
             icon.setImageDrawable(a.icon);
+            if (a.special()) {
+                // Icône ronde claire pour Manager / Notifications, comme une appli.
+                GradientDrawable round = new GradientDrawable();
+                round.setShape(GradientDrawable.OVAL);
+                round.setColor(Color.parseColor("#E8EEFF"));
+                icon.setBackground(round);
+                int p = dp(iconDp / 5);
+                icon.setPadding(p, p, p, p);
+            } else {
+                icon.setBackground(null);
+                icon.setPadding(0, 0, 0, 0);
+            }
             ((TextView) cell.getChildAt(1)).setText(a.label);
             cell.setContentDescription(a.label);
             return cell;

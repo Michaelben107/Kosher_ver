@@ -75,6 +75,38 @@ final class Policy {
 
     static final int MAINTENANCE_MINUTES = 10;
 
+    /**
+     * Interdits POUR TOUJOURS sur le téléphone cachère : jamais affichés dans le menu,
+     * jamais proposés dans le Manager, et cachés de force même s'ils étaient cochés.
+     * (Les navigateurs détectés automatiquement s'ajoutent à cette liste.)
+     */
+    static final Set<String> FORBIDDEN = new HashSet<>(Arrays.asList(
+            "com.android.vending",                       // Google Play
+            "com.android.chrome",                        // Chrome
+            "com.android.browser",
+            "com.mi.globalbrowser",
+            "com.google.android.youtube",                // YouTube
+            "com.google.android.apps.youtube.music",     // YouTube Music
+            "com.google.android.apps.youtube.kids",
+            "com.google.android.googlequicksearchbox",   // Google
+            "com.google.android.apps.tachyon",           // Meet (ex-Duo)
+            "com.google.android.apps.meetings",          // Meet
+            "com.google.android.apps.photos",            // Google Photos
+            "com.google.android.apps.nbu.files",         // Files by Google
+            "com.google.android.apps.docs",              // Drive
+            "com.google.android.videos",                 // Google TV
+            "com.google.android.apps.magazines"          // Google News
+    ));
+
+    static boolean isForbidden(String pkg) {
+        return pkg != null && FORBIDDEN.contains(pkg);
+    }
+
+    /** Interdit = dans la liste fixe OU navigateur détecté sur ce téléphone. */
+    static boolean isBlocked(Context c, String pkg) {
+        return isForbidden(pkg) || browsers(c).contains(pkg);
+    }
+
     // ---------------------------------------------------------------- état
 
     static ComponentName admin(Context c) {
@@ -290,8 +322,9 @@ final class Policy {
         out.addAll(packagesFor(c, new Intent(Intent.ACTION_DIAL)));
         out.addAll(packagesFor(c, new Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI)));
 
-        // Jamais de navigateur par défaut.
+        // Jamais de navigateur ni d'appli interdite par défaut.
         out.removeAll(browsers(c));
+        out.removeAll(FORBIDDEN);
         return out;
     }
 
@@ -304,12 +337,17 @@ final class Policy {
         Set<String> hidden = getSet(c, "hidden");
         Set<String> keep = alwaysVisible(c);
 
+        Set<String> blocked = new HashSet<>(browsers(c));
+        blocked.addAll(FORBIDDEN);
+        // Les interdits sortent de la liste autorisée, même s'ils y avaient été mis.
+        if (allow.removeAll(blocked)) putSet(c, "allow", allow);
+
         Set<String> all = new HashSet<>(launchable(c));
         all.addAll(hidden);
-        all.addAll(browsers(c));
+        all.addAll(blocked);
 
         for (String p : all) {
-            boolean show = keep.contains(p) || allow.contains(p);
+            boolean show = keep.contains(p) || (allow.contains(p) && !blocked.contains(p));
             try {
                 d.setApplicationHidden(a, p, !show);
                 if (d.isApplicationHidden(a, p)) hidden.add(p);
@@ -362,6 +400,7 @@ final class Policy {
 
     /** Affiche ou cache une appli dans le menu (et pour le système). */
     static void setAppVisible(Context c, String pkg, boolean visible) {
+        if (visible && isBlocked(c, pkg)) return;    // une appli interdite ne s'affiche jamais
         Set<String> allow = getSet(c, "allow");
         if (visible) {
             allow.add(pkg);
@@ -376,6 +415,7 @@ final class Policy {
 
     /** Rend une appli discrète : installée et active (reçoit ses messages), mais absente du menu. */
     static void setAppDiscreet(Context c, String pkg, boolean discreet) {
+        if (discreet && isBlocked(c, pkg)) return;
         Set<String> set = getSet(c, "discreet");
         if (discreet) {
             set.add(pkg);
@@ -403,8 +443,10 @@ final class Policy {
         TreeSet<String> all = new TreeSet<>(launchable(c));
         all.addAll(getSet(c, "allow"));
         all.addAll(getSet(c, "hidden"));
-        all.addAll(browsers(c));
         all.remove(c.getPackageName());
+        // Les interdits (Chrome, Play, YouTube, Drive…) ne sont même pas proposés.
+        all.removeAll(FORBIDDEN);
+        all.removeAll(browsers(c));
         return new java.util.ArrayList<>(all);
     }
 
@@ -424,7 +466,7 @@ final class Policy {
     /** 1. Volet du haut (raccourcis Wi-Fi, Bluetooth…) bloqué. */
     static boolean shadeBlocked(Context c) { return pref(c, "shade_block", true); }
     /** 2. Case « Notifications » dans le menu. */
-    static boolean notifInMenu(Context c) { return pref(c, "notif_menu", true); }
+    static boolean notifInMenu(Context c) { return pref(c, "notif_menu", false); }
     /** 3. Message sur l'écran de verrouillage. */
     static boolean lockMessageOn(Context c) { return pref(c, "lock_msg", true); }
     /** 4. Badge cachère sous l'horloge. */
