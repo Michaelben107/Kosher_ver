@@ -322,6 +322,7 @@ final class Policy {
         grantSelfNotifications(c);
         enforceNetwork(c);
         enforceFilter(c);
+        enforceKosherLook(c);
     }
 
     // ------------------------------------------------------ configuration (téléphone)
@@ -405,6 +406,58 @@ final class Policy {
         all.addAll(browsers(c));
         all.remove(c.getPackageName());
         return new java.util.ArrayList<>(all);
+    }
+
+    // ---------------------------------------- apparence cachère (chaque point réglable dans le Manager)
+
+    static final String DEFAULT_KOSHER_TEXT = "טלפון כשר";
+
+    static boolean pref(Context c, String key, boolean def) {
+        return prefs(c).getBoolean(key, def);
+    }
+
+    static void setPref(Context c, String key, boolean value) {
+        prefs(c).edit().putBoolean(key, value).commit();
+        enforceKosherLook(c);
+    }
+
+    /** 1. Volet du haut (raccourcis Wi-Fi, Bluetooth…) bloqué. */
+    static boolean shadeBlocked(Context c) { return pref(c, "shade_block", true); }
+    /** 2. Case « Notifications » dans le menu. */
+    static boolean notifInMenu(Context c) { return pref(c, "notif_menu", true); }
+    /** 3. Message sur l'écran de verrouillage. */
+    static boolean lockMessageOn(Context c) { return pref(c, "lock_msg", true); }
+    /** 4. Badge cachère sous l'horloge. */
+    static boolean badgeOn(Context c) { return pref(c, "badge", true); }
+
+    static String kosherText(Context c) {
+        return cleanKosherText(prefs(c).getString("kosher_text", DEFAULT_KOSHER_TEXT));
+    }
+
+    /** Texte vide ou absent => texte par défaut ; sinon le texte sans espaces autour (pur, testable). */
+    static String cleanKosherText(String t) {
+        if (t == null || t.trim().isEmpty()) return DEFAULT_KOSHER_TEXT;
+        return t.trim();
+    }
+
+    static void setKosherText(Context c, String t) {
+        prefs(c).edit().putString("kosher_text", t == null ? "" : t.trim()).commit();
+        enforceKosherLook(c);
+    }
+
+    /** Applique le volet bloqué (une fois la configuration finie) et le message d'écran verrouillé. */
+    static void enforceKosherLook(Context c) {
+        if (!isOwner(c)) return;
+        DevicePolicyManager d = dpm(c);
+        ComponentName a = admin(c);
+        try {
+            d.setStatusBarDisabled(a, setupDone(c) && shadeBlocked(c));
+        } catch (RuntimeException ignored) {
+        }
+        try {
+            d.setDeviceOwnerLockScreenInfo(a, lockMessageOn(c) ? kosherText(c) : null);
+        } catch (RuntimeException ignored) {
+        }
     }
 
     // ------------------------------------------------------ Wi-Fi et données mobiles

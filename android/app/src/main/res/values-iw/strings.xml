@@ -59,4 +59,13 @@
     <string name="adv_maintenance">תחזוקה במחשב / USB</string>
     <string name="adv_open_maintenance">פתיחת תחזוקה במחשב</string>
     <string name="adv_saved">נשמר</string>
+    <string name="adv_kosher_look">מראה כשר</string>
+    <string name="adv_block_shade">חסימת הווילון העליון</string>
+    <string name="adv_notif_menu">התראות בתפריט</string>
+    <string name="adv_lock_msg">הודעה במסך הנעילה</string>
+    <string name="adv_badge">תג כשר במסך הבית</string>
+    <string name="adv_kosher_text">הטקסט המוצג</string>
+    <string name="adv_save">שמירה</string>
+    <string name="notifications">התראות</string>
+    <string name="notif_empty">אין התראות</string>
 </resources>

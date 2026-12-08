@@ -59,4 +59,13 @@
     <string name="adv_maintenance">PC / USB maintenance</string>
     <string name="adv_open_maintenance">Open PC maintenance</string>
     <string name="adv_saved">Saved</string>
+    <string name="adv_kosher_look">Kosher look</string>
+    <string name="adv_block_shade">Block the top pull-down panel</string>
+    <string name="adv_notif_menu">Notifications in the menu</string>
+    <string name="adv_lock_msg">Message on the lock screen</string>
+    <string name="adv_badge">Kosher badge on the home screen</string>
+    <string name="adv_kosher_text">Text shown</string>
+    <string name="adv_save">Save</string>
+    <string name="notifications">Notifications</string>
+    <string name="notif_empty">No notifications</string>
 </resources>

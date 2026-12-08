@@ -92,6 +92,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Notifications (remplace le volet du haut, bloqué) -->
+        <activity
+            android:name=".NotificationsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
+
         <!-- Réglages avancés (ouverts depuis l'écran d'accueil, après le code PIN) -->
         <activity
             android:name=".AdvancedSettingsActivity"

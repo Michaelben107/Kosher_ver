@@ -59,4 +59,13 @@
     <string name="adv_maintenance">Maintenance PC / USB</string>
     <string name="adv_open_maintenance">Ouvrir la maintenance PC</string>
     <string name="adv_saved">Enregistré</string>
+    <string name="adv_kosher_look">Apparence cachère</string>
+    <string name="adv_block_shade">Bloquer le volet du haut</string>
+    <string name="adv_notif_menu">Notifications dans le menu</string>
+    <string name="adv_lock_msg">Message sur l\'écran verrouillé</string>
+    <string name="adv_badge">Badge cachère sur l\'accueil</string>
+    <string name="adv_kosher_text">Texte affiché</string>
+    <string name="adv_save">Enregistrer</string>
+    <string name="notifications">Notifications</string>
+    <string name="notif_empty">Aucune notification</string>
 </resources>

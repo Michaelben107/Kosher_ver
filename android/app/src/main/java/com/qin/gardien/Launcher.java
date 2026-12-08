@@ -58,6 +58,8 @@ public class Launcher extends Activity {
     private LinearLayout homeView;
     private LinearLayout menuView;
     private GestureDetector gestures;
+    private TextView badge;
+    private TextView notifButton;
     private List<App> apps = new ArrayList<>();
 
     private final Runnable tick = new Runnable() {
@@ -115,6 +117,18 @@ public class Launcher extends Activity {
         date.setGravity(Gravity.CENTER);
         homeView.addView(date);
 
+        // Badge cachère (texte réglable dans le Manager).
+        badge = new TextView(this);
+        badge.setTextColor(Color.WHITE);
+        badge.setTextSize(15);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(pill());
+        badge.setPadding(dp(20), dp(7), dp(20), dp(7));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bl.topMargin = dp(18);
+        homeView.addView(badge, bl);
+
         View spacer = new View(this);
         homeView.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
 
@@ -155,17 +169,24 @@ public class Launcher extends Activity {
         title.setTextColor(Color.WHITE);
         title.setTextSize(22);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        TextView manager = new TextView(this);
-        manager.setText(R.string.manager);
-        manager.setTextColor(Color.parseColor("#CFE0FF"));
-        manager.setTextSize(16);
-        manager.setBackground(pill());
-        manager.setPadding(dp(18), dp(8), dp(18), dp(8));
-        manager.setOnClickListener(v -> askPinThenSettings());
-        header.addView(manager);
-
         menuView.addView(header);
+
+        // Ligne d'actions : Notifications (réglable) + Manager (code PIN).
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        actions.setPadding(dp(4), 0, dp(4), dp(12));
+
+        notifButton = actionPill(getString(R.string.notifications));
+        notifButton.setOnClickListener(v -> startActivity(new Intent(this, NotificationsActivity.class)));
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        nl.rightMargin = dp(8);
+        actions.addView(notifButton, nl);
+
+        TextView manager = actionPill(getString(R.string.manager));
+        manager.setOnClickListener(v -> askPinThenSettings());
+        actions.addView(manager, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        menuView.addView(actions);
 
         grid = new GridView(this);
         grid.setVerticalSpacing(dp(20));
@@ -229,6 +250,7 @@ public class Launcher extends Activity {
         }
         handler.post(tick);
         loadApps();
+        applyKosherLook();
         showMenu(false);
     }
 
@@ -241,6 +263,25 @@ public class Launcher extends Activity {
     private GradientDrawable bg() {
         return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{Color.parseColor("#23408E"), Color.parseColor("#16233F")});
+    }
+
+    private TextView actionPill(String text) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(Color.parseColor("#E4ECFF"));
+        t.setTextSize(16);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(pill());
+        t.setPadding(dp(12), dp(10), dp(12), dp(10));
+        return t;
+    }
+
+    /** Badge et bouton Notifications selon les réglages du Manager. */
+    private void applyKosherLook() {
+        boolean showBadge = Policy.badgeOn(this);
+        badge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
+        if (showBadge) badge.setText(Policy.kosherText(this));
+        notifButton.setVisibility(Policy.notifInMenu(this) ? View.VISIBLE : View.GONE);
     }
 
     private GradientDrawable pill() {

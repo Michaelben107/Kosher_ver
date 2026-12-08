@@ -30,9 +30,25 @@ public class NotifHider extends NotificationListenerService {
 
     private boolean connected = false;
 
+    /** Service actif, pour que l'écran « Notifications » du menu puisse lire les notifications en cours. */
+    static volatile NotifHider instance;
+
+    /** Notifications actuellement affichées (vide si le service n'est pas connecté). */
+    static StatusBarNotification[] current() {
+        NotifHider s = instance;
+        if (s == null) return new StatusBarNotification[0];
+        try {
+            StatusBarNotification[] a = s.getActiveNotifications();
+            return a == null ? new StatusBarNotification[0] : a;
+        } catch (RuntimeException e) {
+            return new StatusBarNotification[0];
+        }
+    }
+
     @Override
     public void onListenerConnected() {
         connected = true;
+        instance = this;
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
             NotificationChannel ch = new NotificationChannel(CHANNEL, getString(R.string.discreet_channel),
@@ -50,6 +66,7 @@ public class NotifHider extends NotificationListenerService {
     @Override
     public void onListenerDisconnected() {
         connected = false;
+        instance = null;
     }
 
     @Override

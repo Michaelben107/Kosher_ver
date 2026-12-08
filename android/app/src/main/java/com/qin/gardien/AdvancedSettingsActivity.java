@@ -73,6 +73,36 @@ public class AdvancedSettingsActivity extends Activity {
             saved();
         });
 
+        // --- Apparence cachère : chaque point réglable ---
+        header(root, getString(R.string.adv_kosher_look));
+        prefCheck(root, R.string.adv_block_shade, "shade_block", Policy.shadeBlocked(this));
+        prefCheck(root, R.string.adv_notif_menu, "notif_menu", Policy.notifInMenu(this));
+        prefCheck(root, R.string.adv_lock_msg, "lock_msg", Policy.lockMessageOn(this));
+        prefCheck(root, R.string.adv_badge, "badge", Policy.badgeOn(this));
+
+        TextView textLabel = new TextView(this);
+        textLabel.setText(R.string.adv_kosher_text);
+        textLabel.setTextColor(Color.parseColor("#16203A"));
+        textLabel.setTextSize(15);
+        textLabel.setPadding(0, dp(8), 0, dp(2));
+        root.addView(textLabel);
+        LinearLayout textRow = new LinearLayout(this);
+        textRow.setOrientation(LinearLayout.HORIZONTAL);
+        final android.widget.EditText kosherText = new android.widget.EditText(this);
+        kosherText.setText(Policy.kosherText(this));
+        kosherText.setSingleLine(true);
+        textRow.addView(kosherText, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        Button saveText = new Button(this);
+        saveText.setAllCaps(false);
+        saveText.setText(R.string.adv_save);
+        saveText.setOnClickListener(v -> {
+            Policy.setKosherText(this, kosherText.getText().toString());
+            kosherText.setText(Policy.kosherText(this));
+            saved();
+        });
+        textRow.addView(saveText);
+        root.addView(textRow);
+
         // --- Applis affichées / cachées ---
         header(root, getString(R.string.adv_apps));
         PackageManager pm = getPackageManager();
@@ -200,6 +230,14 @@ public class AdvancedSettingsActivity extends Activity {
         cb.setTextSize(15);
         parent.addView(cb);
         return cb;
+    }
+
+    private void prefCheck(LinearLayout parent, int labelRes, String key, boolean checked) {
+        final CheckBox cb = check(parent, getString(labelRes), checked);
+        cb.setOnClickListener(v -> {
+            Policy.setPref(this, key, cb.isChecked());
+            saved();
+        });
     }
 
     private Button bigButton(LinearLayout parent, String text) {
