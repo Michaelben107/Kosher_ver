@@ -1,5 +1,6 @@
 package com.qin.gardien;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -42,11 +43,26 @@ public class ForbiddenAppsTest {
     }
 
     @Test
-    public void okAndMenuKeysOpenTheMenu() {
+    public void onlyOkOpensTheMenu() {
         assertTrue(Launcher.opensMenu(KeyEvent.KEYCODE_DPAD_CENTER));
         assertTrue(Launcher.opensMenu(KeyEvent.KEYCODE_ENTER));
         assertTrue(Launcher.opensMenu(KeyEvent.KEYCODE_NUMPAD_ENTER));
-        assertTrue(Launcher.opensMenu(KeyEvent.KEYCODE_MENU));
+        assertFalse(Launcher.opensMenu(KeyEvent.KEYCODE_MENU));   // touche « chat » = contacts
+    }
+
+    @Test
+    public void homeKeysLikeAKeypadPhone() {
+        for (int k = KeyEvent.KEYCODE_0; k <= KeyEvent.KEYCODE_9; k++) {
+            assertEquals(Launcher.KEY_DIAL, Launcher.homeAction(k));
+        }
+        assertEquals(Launcher.KEY_DIAL, Launcher.homeAction(KeyEvent.KEYCODE_STAR));
+        assertEquals(Launcher.KEY_DIAL, Launcher.homeAction(KeyEvent.KEYCODE_POUND));
+        assertEquals(Launcher.KEY_CALL_LOG, Launcher.homeAction(KeyEvent.KEYCODE_CALL));
+        assertEquals(Launcher.KEY_CONTACTS, Launcher.homeAction(KeyEvent.KEYCODE_MENU));
+        assertEquals(Launcher.KEY_CONTACTS, Launcher.homeAction(KeyEvent.KEYCODE_SOFT_LEFT));
+        assertEquals(Launcher.KEY_MENU, Launcher.homeAction(KeyEvent.KEYCODE_DPAD_CENTER));
+        assertEquals(Launcher.KEY_NONE, Launcher.homeAction(KeyEvent.KEYCODE_BACK));
+        assertEquals(Launcher.KEY_NONE, Launcher.homeAction(KeyEvent.KEYCODE_VOLUME_UP));
     }
 
     @Test

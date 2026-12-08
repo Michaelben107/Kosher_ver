@@ -533,6 +533,8 @@ final class Policy {
     static boolean notifInMenu(Context c) { return pref(c, "notif_menu", false); }
     /** 3. Message sur l'écran de verrouillage. */
     static boolean lockMessageOn(Context c) { return pref(c, "lock_msg", true); }
+    /** Étiquettes des touches en bas de l'accueil (Contacts / Menu). */
+    static boolean softLabels(Context c) { return pref(c, "soft_labels", true); }
     /** 4. Badge cachère sous l'horloge. */
     static boolean badgeOn(Context c) { return pref(c, "badge", true); }
 

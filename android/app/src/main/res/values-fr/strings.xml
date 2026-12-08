@@ -74,4 +74,6 @@
     <string name="notifications">Notifications</string>
     <string name="notif_empty">Aucune notification</string>
     <string name="need_pin">Il faut d\'abord un code (installeur PC).</string>
+    <string name="soft_contacts">Contacts</string>
+    <string name="adv_soft_labels">Noms des touches en bas de l\'accueil</string>
 </resources>

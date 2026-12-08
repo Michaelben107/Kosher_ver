@@ -74,4 +74,6 @@
     <string name="notifications">Notifications</string>
     <string name="notif_empty">No notifications</string>
     <string name="need_pin">A code must be set first (with the PC installer).</string>
+    <string name="soft_contacts">Contacts</string>
+    <string name="adv_soft_labels">Key labels at the bottom of the home screen</string>
 </resources>

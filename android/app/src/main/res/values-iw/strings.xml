@@ -74,4 +74,6 @@
     <string name="notifications">התראות</string>
     <string name="notif_empty">אין התראות</string>
     <string name="need_pin">צריך קודם להגדיר קוד (בתוכנת המחשב).</string>
+    <string name="soft_contacts">אנשי קשר</string>
+    <string name="adv_soft_labels">שמות המקשים בתחתית מסך הבית</string>
 </resources>

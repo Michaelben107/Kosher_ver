@@ -61,6 +61,7 @@ public class Launcher extends Activity {
     private TextView clock;
     private TextView date;
     private TextView badge;
+    private LinearLayout softKeys;
     private GridView grid;
     private LinearLayout homeView;
     private LinearLayout menuView;
@@ -131,6 +132,34 @@ public class Launcher extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bl.topMargin = dp(18);
         homeView.addView(badge, bl);
+
+        // Étiquettes en bas, au-dessus des touches (comme un Nokia) : gauche = contacts, centre = menu.
+        View spacer = new View(this);
+        homeView.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
+        softKeys = new LinearLayout(this);
+        softKeys.setOrientation(LinearLayout.HORIZONTAL);
+        softKeys.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);   // suit la position physique des touches
+        TextView left = softLabel(getString(R.string.soft_contacts), Gravity.START);
+        left.setOnClickListener(v -> onKeyDown(KeyEvent.KEYCODE_MENU,
+                new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MENU)));
+        TextView center = softLabel(getString(R.string.menu_open), Gravity.CENTER);
+        center.setOnClickListener(v -> showMenu(true));
+        TextView right = softLabel("", Gravity.END);
+        softKeys.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        softKeys.addView(center, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        softKeys.addView(right, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        homeView.addView(softKeys, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    }
+
+    private TextView softLabel(String text, int gravity) {
+        TextView t = new TextView(this);
+        t.setText(text);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(16);
+        t.setGravity(gravity);
+        t.setPadding(dp(4), dp(10), dp(4), dp(4));
+        return t;
     }
 
     // ------------------------------------------------------------ menu plein écran
@@ -181,25 +210,67 @@ public class Launcher extends Activity {
         return gestures != null && gestures.onTouchEvent(e);
     }
 
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (!menuOpen() && opensMenu(keyCode)) {
-            showMenu(true);
-            return true;
-        }
-        if (menuOpen() && keyCode == KeyEvent.KEYCODE_BACK) {
-            showMenu(false);
-            return true;
-        }
-        return super.onKeyDown(keyCode, event);
+    // Actions des touches sur l'accueil, comme un téléphone à touches.
+    static final int KEY_NONE = 0, KEY_MENU = 1, KEY_DIAL = 2, KEY_CALL_LOG = 3, KEY_CONTACTS = 4;
+
+    /** Que fait cette touche sur l'accueil ? (pur, testable) */
+    static int homeAction(int keyCode) {
+        if (opensMenu(keyCode)) return KEY_MENU;
+        if (CallKeysService.digitFor(keyCode) != null) return KEY_DIAL;        // 0-9, * et #
+        if (keyCode == KeyEvent.KEYCODE_CALL) return KEY_CALL_LOG;            // touche verte
+        if (keyCode == KeyEvent.KEYCODE_MENU                                  // touche « chat » (haut gauche)
+                || keyCode == KeyEvent.KEYCODE_SOFT_LEFT
+                || keyCode == KeyEvent.KEYCODE_ASSIST
+                || keyCode == KeyEvent.KEYCODE_VOICE_ASSIST) return KEY_CONTACTS;
+        return KEY_NONE;
     }
 
-    /** Touches qui ouvrent le menu depuis l'accueil : OK (centre), Entrée, Menu (pur, testable). */
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (menuOpen()) {
+            if (keyCode == KeyEvent.KEYCODE_BACK) {
+                showMenu(false);
+                return true;
+            }
+            return super.onKeyDown(keyCode, event);
+        }
+        if (event.getRepeatCount() > 0) return super.onKeyDown(keyCode, event);
+        switch (homeAction(keyCode)) {
+            case KEY_MENU:
+                showMenu(true);
+                return true;
+            case KEY_DIAL:
+                startSafely(new Intent(Intent.ACTION_DIAL,
+                        android.net.Uri.parse("tel:" + android.net.Uri.encode(CallKeysService.digitFor(keyCode)))));
+                return true;
+            case KEY_CALL_LOG:
+                startSafely(new Intent(Intent.ACTION_VIEW).setType(android.provider.CallLog.Calls.CONTENT_TYPE));
+                return true;
+            case KEY_CONTACTS:
+                Intent c = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CONTACTS);
+                if (!startSafely(c)) {
+                    startSafely(new Intent(Intent.ACTION_VIEW, android.provider.ContactsContract.Contacts.CONTENT_URI));
+                }
+                return true;
+            default:
+                return super.onKeyDown(keyCode, event);
+        }
+    }
+
+    private boolean startSafely(Intent i) {
+        try {
+            startActivity(i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            return true;
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
+    /** Seule la touche OK (centre / Entrée) ouvre le menu (pur, testable). */
     static boolean opensMenu(int keyCode) {
         return keyCode == KeyEvent.KEYCODE_DPAD_CENTER
                 || keyCode == KeyEvent.KEYCODE_ENTER
-                || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
-                || keyCode == KeyEvent.KEYCODE_MENU;
+                || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER;
     }
 
     @Override
@@ -221,6 +292,7 @@ public class Launcher extends Activity {
         boolean showBadge = Policy.badgeOn(this) && !kosherText.isEmpty();
         badge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
         if (showBadge) badge.setText(kosherText);
+        softKeys.setVisibility(Policy.softLabels(this) ? View.VISIBLE : View.GONE);
         loadApps();
         showMenu(false);
         // En arrière-plan : fermer les applis quittées, et réappliquer les interdictions.
