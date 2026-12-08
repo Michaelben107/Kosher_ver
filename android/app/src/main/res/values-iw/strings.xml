@@ -39,6 +39,8 @@
     <string name="content_guard_description">חוסם תוכן אסור בתוך אפליקציות, במכשיר בלבד. לא קורא שום דבר החוצה ולא שומר דבר.</string>
     <string name="menu_open">תפריט</string>
     <string name="menu_back">← בית</string>
+    <string name="manager">מנהל</string>
+    <string name="menu_hint">OK או החלקה למעלה</string>
     <string name="advanced_settings">הגדרות מתקדמות</string>
     <string name="adv_icon_size">גודל האייקונים</string>
     <string name="adv_small">קטן</string>

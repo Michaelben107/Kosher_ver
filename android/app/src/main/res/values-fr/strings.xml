@@ -39,6 +39,8 @@
     <string name="content_guard_description">Bloque le contenu interdit dans les applis, sur le téléphone uniquement. Ne lit rien vers l\'extérieur et n\'enregistre rien.</string>
     <string name="menu_open">Menu</string>
     <string name="menu_back">← Accueil</string>
+    <string name="manager">Gérer</string>
+    <string name="menu_hint">OK ou glisser vers le haut</string>
     <string name="advanced_settings">Réglages avancés</string>
     <string name="adv_icon_size">Taille des icônes</string>
     <string name="adv_small">Petit</string>

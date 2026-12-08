@@ -39,6 +39,8 @@
     <string name="content_guard_description">Blocks forbidden content inside apps, on the phone only. Reads nothing to the outside and stores nothing.</string>
     <string name="menu_open">Menu</string>
     <string name="menu_back">← Home</string>
+    <string name="manager">Manager</string>
+    <string name="menu_hint">OK or swipe up</string>
     <string name="advanced_settings">Advanced settings</string>
     <string name="adv_icon_size">Icon size</string>
     <string name="adv_small">Small</string>

@@ -11,7 +11,10 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.InputType;
+import android.view.GestureDetector;
 import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
@@ -32,12 +35,12 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Écran d'accueil.
+ * Écran d'accueil façon « téléphone à touches » (Nokia).
  *
- * Accueil épuré : horloge + un grand bouton « Menu ». Le menu s'ouvre en PLEIN
- * ÉCRAN avec la liste des applis autorisées (celles cochées « affichée » dans les
- * Réglages avancés ; les applis discrètes n'y sont pas). Un petit cadenas en bas
- * ouvre, après le code PIN, les « Réglages avancés ».
+ * Accueil : seulement l'horloge et la date, SANS bouton. Le menu s'ouvre en
+ * plein écran dès qu'on appuie sur la touche OK (centre) ou qu'on glisse vers le
+ * haut. Dans le menu : les applis autorisées + un « מנהל » (Manager) protégé par
+ * le code pour tout régler. Les applis discrètes n'apparaissent pas dans le menu.
  */
 public class Launcher extends Activity {
 
@@ -54,7 +57,7 @@ public class Launcher extends Activity {
     private GridView grid;
     private LinearLayout homeView;
     private LinearLayout menuView;
-    private LinearLayout bottomBar;
+    private GestureDetector gestures;
     private List<App> apps = new ArrayList<>();
 
     private final Runnable tick = new Runnable() {
@@ -72,27 +75,22 @@ public class Launcher extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(bg());
 
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        root.addView(content, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-
-        buildHome(content);
-        buildMenu(content);
-
-        // Bas : petit cadenas vers les réglages avancés (visible seulement sur l'accueil).
-        TextView lock = new TextView(this);
-        lock.setText("🔒");
-        lock.setTextSize(18);
-        lock.setAlpha(0.35f);
-        lock.setPadding(dp(14), dp(12), dp(14), dp(12));
-        lock.setOnClickListener(v -> askPinThenSettings());
-        bottomBar = new LinearLayout(this);
-        bottomBar.setGravity(Gravity.END);
-        bottomBar.addView(lock);
-        root.addView(bottomBar);
-
+        buildHome(root);
+        buildMenu(root);
         setContentView(root);
+
+        // Glisser vers le haut => ouvrir le menu (comme on relève un volet).
+        gestures = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy) {
+                if (e1 == null || e2 == null) return false;
+                if (!menuOpen() && e1.getY() - e2.getY() > dp(60) && Math.abs(vy) > 150) {
+                    showMenu(true);
+                    return true;
+                }
+                return false;
+            }
+        });
     }
 
     // ------------------------------------------------------------ accueil
@@ -101,13 +99,13 @@ public class Launcher extends Activity {
         homeView = new LinearLayout(this);
         homeView.setOrientation(LinearLayout.VERTICAL);
         homeView.setGravity(Gravity.CENTER_HORIZONTAL);
-        homeView.setPadding(dp(24), dp(56), dp(24), dp(8));
+        homeView.setPadding(dp(24), dp(64), dp(24), dp(16));
         parent.addView(homeView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         clock = new TextView(this);
         clock.setTextColor(Color.WHITE);
-        clock.setTextSize(58);
+        clock.setTextSize(62);
         clock.setGravity(Gravity.CENTER);
         homeView.addView(clock);
 
@@ -117,21 +115,16 @@ public class Launcher extends Activity {
         date.setGravity(Gravity.CENTER);
         homeView.addView(date);
 
-        View spacerTop = new View(this);
-        homeView.addView(spacerTop, new LinearLayout.LayoutParams(0, 0, 1f));
+        View spacer = new View(this);
+        homeView.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
 
-        TextView menuButton = new TextView(this);
-        menuButton.setText(R.string.menu_open);
-        menuButton.setTextColor(Color.WHITE);
-        menuButton.setTextSize(22);
-        menuButton.setGravity(Gravity.CENTER);
-        menuButton.setBackground(pill());
-        menuButton.setPadding(dp(56), dp(20), dp(56), dp(20));
-        menuButton.setOnClickListener(v -> showMenu(true));
-        homeView.addView(menuButton);
-
-        View spacerBottom = new View(this);
-        homeView.addView(spacerBottom, new LinearLayout.LayoutParams(0, 0, 1f));
+        // Indice discret (pas un bouton) : OK ou glisser vers le haut.
+        TextView hint = new TextView(this);
+        hint.setText("∧\n" + getString(R.string.menu_hint));   // ∧
+        hint.setTextColor(Color.parseColor("#88A0C0"));
+        hint.setTextSize(13);
+        hint.setGravity(Gravity.CENTER);
+        homeView.addView(hint);
     }
 
     // ------------------------------------------------------------ menu plein écran
@@ -140,22 +133,22 @@ public class Launcher extends Activity {
         menuView = new LinearLayout(this);
         menuView.setOrientation(LinearLayout.VERTICAL);
         menuView.setVisibility(View.GONE);
-        menuView.setPadding(dp(14), dp(40), dp(14), dp(6));
+        menuView.setPadding(dp(14), dp(40), dp(14), dp(10));
         parent.addView(menuView, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(dp(6), 0, dp(6), dp(14));
+        header.setPadding(dp(6), 0, dp(6), dp(12));
 
-        TextView back = new TextView(this);
-        back.setText("✕");                 // ✕ fermer
-        back.setTextColor(Color.WHITE);
-        back.setTextSize(22);
-        back.setPadding(dp(6), dp(6), dp(18), dp(6));
-        back.setOnClickListener(v -> showMenu(false));
-        header.addView(back);
+        TextView close = new TextView(this);
+        close.setText("✕");                 // ✕
+        close.setTextColor(Color.WHITE);
+        close.setTextSize(22);
+        close.setPadding(dp(6), dp(6), dp(16), dp(6));
+        close.setOnClickListener(v -> showMenu(false));
+        header.addView(close);
 
         TextView title = new TextView(this);
         title.setText(R.string.menu_open);
@@ -163,16 +156,66 @@ public class Launcher extends Activity {
         title.setTextSize(22);
         header.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        TextView manager = new TextView(this);
+        manager.setText(R.string.manager);
+        manager.setTextColor(Color.parseColor("#CFE0FF"));
+        manager.setTextSize(16);
+        manager.setBackground(pill());
+        manager.setPadding(dp(18), dp(8), dp(18), dp(8));
+        manager.setOnClickListener(v -> askPinThenSettings());
+        header.addView(manager);
+
         menuView.addView(header);
 
         grid = new GridView(this);
         grid.setVerticalSpacing(dp(20));
-        grid.setPadding(dp(4), dp(6), dp(4), dp(6));
+        grid.setPadding(dp(4), dp(8), dp(4), dp(6));
         grid.setSelector(new GradientDrawable());
         grid.setVerticalScrollBarEnabled(false);
         grid.setOnItemClickListener((p, v, pos, id) -> launch(apps.get(pos).pkg));
         menuView.addView(grid, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    // ------------------------------------------------------------ ouverture / fermeture
+
+    private boolean menuOpen() {
+        return menuView != null && menuView.getVisibility() == View.VISIBLE;
+    }
+
+    private void showMenu(boolean open) {
+        if (menuView == null || homeView == null) return;
+        menuView.setVisibility(open ? View.VISIBLE : View.GONE);
+        homeView.setVisibility(open ? View.GONE : View.VISIBLE);
+        if (open) grid.requestFocus();           // navigation au pavé directionnel
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent e) {
+        return gestures != null && gestures.onTouchEvent(e);
+    }
+
+    @Override
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        // Touche OK (centre) / Entrée / Menu => ouvrir le menu, comme un Nokia.
+        if (!menuOpen() && (keyCode == KeyEvent.KEYCODE_DPAD_CENTER
+                || keyCode == KeyEvent.KEYCODE_ENTER
+                || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER
+                || keyCode == KeyEvent.KEYCODE_MENU)) {
+            showMenu(true);
+            return true;
+        }
+        if (menuOpen() && keyCode == KeyEvent.KEYCODE_BACK) {
+            showMenu(false);
+            return true;
+        }
+        return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (menuOpen()) showMenu(false);
+        // sinon : l'accueil ne « recule » pas.
     }
 
     // ------------------------------------------------------------ cycle de vie
@@ -193,19 +236,6 @@ public class Launcher extends Activity {
     protected void onPause() {
         super.onPause();
         handler.removeCallbacks(tick);
-    }
-
-    @Override
-    public void onBackPressed() {
-        // La touche retour ferme le menu ; l'accueil ne « recule » pas.
-        if (menuView != null && menuView.getVisibility() == View.VISIBLE) showMenu(false);
-    }
-
-    private void showMenu(boolean open) {
-        if (menuView == null || homeView == null) return;
-        menuView.setVisibility(open ? View.VISIBLE : View.GONE);
-        homeView.setVisibility(open ? View.GONE : View.VISIBLE);
-        if (bottomBar != null) bottomBar.setVisibility(open ? View.GONE : View.VISIBLE);
     }
 
     private GradientDrawable bg() {
@@ -276,7 +306,7 @@ public class Launcher extends Activity {
         in.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         in.setGravity(Gravity.CENTER);
         new AlertDialog.Builder(this)
-                .setTitle(R.string.advanced_settings)
+                .setTitle(R.string.manager)
                 .setView(in)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
                     if (Policy.checkPin(this, in.getText().toString())) openSettings();
