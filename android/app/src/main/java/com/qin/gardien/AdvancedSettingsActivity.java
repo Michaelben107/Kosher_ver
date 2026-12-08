@@ -45,6 +45,10 @@ public class AdvancedSettingsActivity extends Activity {
         title.setTextSize(26);
         root.addView(title);
 
+        // --- En premier : les applis qui ne sont pas dans le menu (discrètes), à ouvrir directement ---
+        header(root, getString(R.string.adv_hidden_apps));
+        hiddenAppsList(root);
+
         // --- Taille des icônes ---
         header(root, getString(R.string.adv_icon_size));
         LinearLayout sizeRow = new LinearLayout(this);
@@ -65,17 +69,22 @@ public class AdvancedSettingsActivity extends Activity {
         wifi.setOnClickListener(net);
         data.setOnClickListener(net);
 
-        // --- Filtre pub / contenu ---
+        // --- Filtre pub / contenu : TOUJOURS actif, non modifiable (pas d'interrupteur) ---
         header(root, getString(R.string.adv_filter));
-        final CheckBox filter = check(root, getString(R.string.adv_filter_on), Policy.filterEnabled(this));
-        filter.setOnClickListener(v -> {
-            Policy.setFilter(this, filter.isChecked(), Policy.filterWhitelist(this));
-            saved();
-        });
-        final CheckBox closed = check(root, getString(R.string.adv_internet_closed), Policy.filterWhitelist(this));
-        closed.setOnClickListener(v -> {
-            Policy.setFilter(this, Policy.filterEnabled(this), closed.isChecked());
-            saved();
+        TextView always = new TextView(this);
+        always.setText("✓ " + getString(R.string.adv_filter_locked));
+        always.setTextColor(Color.parseColor("#1E7A4D"));
+        always.setTextSize(15);
+        root.addView(always);
+
+        // --- Paramètres Android : seulement ici, derrière le code ---
+        Button phoneSettings = bigButton(root, getString(R.string.adv_phone_settings));
+        phoneSettings.setOnClickListener(v -> {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException ignored) {
+            }
         });
 
         // --- Apparence cachère : chaque point réglable ---
@@ -125,10 +134,6 @@ public class AdvancedSettingsActivity extends Activity {
             appRow(root, pkg, label, keep.contains(pkg));
         }
 
-        // --- Applis discrètes ---
-        header(root, getString(R.string.adv_hidden_apps));
-        Button hidden = bigButton(root, getString(R.string.adv_open_hidden));
-        hidden.setOnClickListener(v -> openHidden());
 
         // --- Maintenance PC / USB ---
         header(root, getString(R.string.adv_maintenance));
@@ -174,6 +179,50 @@ public class AdvancedSettingsActivity extends Activity {
         });
 
         parent.addView(row);
+    }
+
+    /** Une ligne par appli discrète (installée, hors du menu) : on touche, elle s'ouvre. */
+    private void hiddenAppsList(LinearLayout parent) {
+        PackageManager pm = getPackageManager();
+        int n = 0;
+        for (String p : new java.util.TreeSet<>(Policy.getSet(this, "discreet"))) {
+            Intent launch = pm.getLaunchIntentForPackage(p);
+            if (launch == null || Policy.isBlocked(this, p)) continue;
+            String label;
+            try {
+                label = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(p, 0)));
+            } catch (PackageManager.NameNotFoundException e) {
+                continue;
+            }
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(dp(8), dp(10), dp(8), dp(10));
+            row.setFocusable(true);
+            row.setBackgroundResource(android.R.drawable.list_selector_background);
+            android.widget.ImageView icon = new android.widget.ImageView(this);
+            try {
+                icon.setImageDrawable(pm.getApplicationIcon(p));
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
+            row.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
+            TextView t = new TextView(this);
+            t.setText(label);
+            t.setTextColor(Color.parseColor("#16203A"));
+            t.setTextSize(17);
+            t.setPadding(dp(14), 0, 0, 0);
+            row.addView(t);
+            row.setOnClickListener(v -> startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
+            parent.addView(row);
+            n++;
+        }
+        if (n == 0) {
+            TextView empty = new TextView(this);
+            empty.setText(R.string.adv_no_hidden);
+            empty.setTextColor(Color.parseColor("#6B7490"));
+            empty.setTextSize(14);
+            parent.addView(empty);
+        }
     }
 
     private void openHidden() {

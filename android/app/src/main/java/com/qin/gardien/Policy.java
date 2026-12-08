@@ -157,6 +157,13 @@ final class Policy {
         if (isOwner(c) && setupDone(c)) applyVisibility(c);
     }
 
+    /** Appli Paramètres d'Android : jamais dans le menu (accessible seulement via le Manager, avec le code). */
+    static Set<String> settingsPackages(Context c) {
+        Set<String> out = packagesFor(c, new Intent(Settings.ACTION_SETTINGS));
+        out.add("com.android.settings");
+        return out;
+    }
+
     /** Interdit = dans la liste fixe OU navigateur détecté sur ce téléphone. */
     static boolean isBlocked(Context c, String pkg) {
         return isForbidden(pkg) || browsers(c).contains(pkg);
@@ -502,12 +509,14 @@ final class Policy {
         // Les interdits (Chrome, Play, YouTube, Drive…) ne sont même pas proposés.
         all.removeAll(FORBIDDEN);
         all.removeAll(browsers(c));
+        all.removeAll(settingsPackages(c));
         return new java.util.ArrayList<>(all);
     }
 
     // ---------------------------------------- apparence cachère (chaque point réglable dans le Manager)
 
-    static final String DEFAULT_KOSHER_TEXT = "טלפון כשר";
+    /** Texte du badge / écran verrouillé : vide par défaut (rien ne s'affiche tant qu'on n'écrit rien). */
+    static final String DEFAULT_KOSHER_TEXT = "";
 
     static boolean pref(Context c, String key, boolean def) {
         return prefs(c).getBoolean(key, def);
@@ -572,7 +581,8 @@ final class Policy {
         } catch (RuntimeException ignored) {
         }
         try {
-            d.setDeviceOwnerLockScreenInfo(a, lockMessageOn(c) ? kosherText(c) : null);
+            String msg = kosherText(c);
+            d.setDeviceOwnerLockScreenInfo(a, lockMessageOn(c) && !msg.isEmpty() ? msg : null);
         } catch (RuntimeException ignored) {
         }
     }
@@ -668,13 +678,14 @@ final class Policy {
 
     // ------------------------------------------------------ filtre réseau (couche 1)
 
+    /** Filtre pub/sites : toujours actif une fois la configuration finie, impossible à couper. */
     static boolean filterEnabled(Context c) {
-        return prefs(c).getBoolean("filter", false);
+        return setupDone(c) || prefs(c).getBoolean("filter", false);
     }
 
     /** Internet fermé par défaut : seuls les domaines nécessaires aux applis autorisées répondent. */
     static boolean filterWhitelist(Context c) {
-        return prefs(c).getBoolean("filter_whitelist", true);
+        return true;   // toujours fermé : non modifiable
     }
 
     /**

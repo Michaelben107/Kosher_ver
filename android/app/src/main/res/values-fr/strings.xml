@@ -39,7 +39,7 @@
     <string name="content_guard_description">Bloque le contenu interdit dans les applis, sur le téléphone uniquement. Ne lit rien vers l\'extérieur et n\'enregistre rien.</string>
     <string name="menu_open">Menu</string>
     <string name="menu_back">← Accueil</string>
-    <string name="manager">Gérer</string>
+    <string name="manager">Avancé</string>
     <string name="menu_hint">OK ou glisser vers le haut</string>
     <string name="advanced_settings">Réglages avancés</string>
     <string name="adv_icon_size">Taille des icônes</string>
@@ -53,7 +53,7 @@
     <string name="adv_protected">(nécessaire)</string>
     <string name="adv_shown">Affichée</string>
     <string name="adv_discreet">Discrète</string>
-    <string name="adv_hidden_apps">Applis discrètes</string>
+    <string name="adv_hidden_apps">Applis hors du menu</string>
     <string name="adv_open_hidden">Ouvrir une appli discrète</string>
     <string name="adv_no_hidden">Aucune appli discrète</string>
     <string name="adv_maintenance">Maintenance PC / USB</string>
@@ -66,9 +66,12 @@
     <string name="adv_badge">Badge cachère sur l\'accueil</string>
     <string name="adv_kosher_text">Texte affiché</string>
     <string name="adv_save">Enregistrer</string>
+    <string name="adv_filter_locked">Pubs, sites interdits et Internet fermé : toujours actifs</string>
+    <string name="adv_phone_settings">Paramètres du téléphone (Android)</string>
     <string name="adv_internet_closed">Internet fermé (seulement ce dont les applis ont besoin)</string>
     <string name="adv_close_apps">Fermer les applis en revenant à l\'accueil</string>
     <string name="adv_portrait">Écran toujours vertical (pas de rotation)</string>
     <string name="notifications">Notifications</string>
     <string name="notif_empty">Aucune notification</string>
+    <string name="need_pin">Il faut d\'abord un code (installeur PC).</string>
 </resources>

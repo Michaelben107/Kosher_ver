@@ -39,7 +39,7 @@
     <string name="content_guard_description">חוסם תוכן אסור בתוך אפליקציות, במכשיר בלבד. לא קורא שום דבר החוצה ולא שומר דבר.</string>
     <string name="menu_open">תפריט</string>
     <string name="menu_back">← בית</string>
-    <string name="manager">מנהל</string>
+    <string name="manager">מתקדם</string>
     <string name="menu_hint">OK או החלקה למעלה</string>
     <string name="advanced_settings">הגדרות מתקדמות</string>
     <string name="adv_icon_size">גודל האייקונים</string>
@@ -53,7 +53,7 @@
     <string name="adv_protected">(נדרש)</string>
     <string name="adv_shown">מוצגת</string>
     <string name="adv_discreet">דיסקרטית</string>
-    <string name="adv_hidden_apps">אפליקציות דיסקרטיות</string>
+    <string name="adv_hidden_apps">אפליקציות שלא בתפריט</string>
     <string name="adv_open_hidden">פתיחת אפליקציה דיסקרטית</string>
     <string name="adv_no_hidden">אין אפליקציה דיסקרטית</string>
     <string name="adv_maintenance">תחזוקה במחשב / USB</string>
@@ -66,9 +66,12 @@
     <string name="adv_badge">תג כשר במסך הבית</string>
     <string name="adv_kosher_text">הטקסט המוצג</string>
     <string name="adv_save">שמירה</string>
+    <string name="adv_filter_locked">חסימת פרסומות, אתרים אסורים ואינטרנט סגור: תמיד פעילים</string>
+    <string name="adv_phone_settings">הגדרות הטלפון (אנדרואיד)</string>
     <string name="adv_internet_closed">אינטרנט סגור (רק מה שהאפליקציות המותרות צריכות)</string>
     <string name="adv_close_apps">סגירת אפליקציות בחזרה למסך הבית</string>
     <string name="adv_portrait">מסך תמיד לאורך (בלי סיבוב אוטומטי)</string>
     <string name="notifications">התראות</string>
     <string name="notif_empty">אין התראות</string>
+    <string name="need_pin">צריך קודם להגדיר קוד (בתוכנת המחשב).</string>
 </resources>

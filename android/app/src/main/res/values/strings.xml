@@ -39,7 +39,7 @@
     <string name="content_guard_description">Blocks forbidden content inside apps, on the phone only. Reads nothing to the outside and stores nothing.</string>
     <string name="menu_open">Menu</string>
     <string name="menu_back">← Home</string>
-    <string name="manager">Manager</string>
+    <string name="manager">Advanced</string>
     <string name="menu_hint">OK or swipe up</string>
     <string name="advanced_settings">Advanced settings</string>
     <string name="adv_icon_size">Icon size</string>
@@ -53,7 +53,7 @@
     <string name="adv_protected">(needed)</string>
     <string name="adv_shown">Shown</string>
     <string name="adv_discreet">Discreet</string>
-    <string name="adv_hidden_apps">Discreet apps</string>
+    <string name="adv_hidden_apps">Apps not in the menu</string>
     <string name="adv_open_hidden">Open a discreet app</string>
     <string name="adv_no_hidden">No discreet app</string>
     <string name="adv_maintenance">PC / USB maintenance</string>
@@ -66,9 +66,12 @@
     <string name="adv_badge">Kosher badge on the home screen</string>
     <string name="adv_kosher_text">Text shown</string>
     <string name="adv_save">Save</string>
+    <string name="adv_filter_locked">Ads, bad sites and closed internet: always on</string>
+    <string name="adv_phone_settings">Phone settings (Android)</string>
     <string name="adv_internet_closed">Internet closed (only what allowed apps need)</string>
     <string name="adv_close_apps">Close apps when returning to the home screen</string>
     <string name="adv_portrait">Screen always upright (no auto-rotate)</string>
     <string name="notifications">Notifications</string>
     <string name="notif_empty">No notifications</string>
+    <string name="need_pin">A code must be set first (with the PC installer).</string>
 </resources>

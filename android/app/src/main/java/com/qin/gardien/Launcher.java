@@ -217,9 +217,10 @@ public class Launcher extends Activity {
             return;
         }
         handler.post(tick);
-        boolean showBadge = Policy.badgeOn(this);
+        String kosherText = Policy.kosherText(this);
+        boolean showBadge = Policy.badgeOn(this) && !kosherText.isEmpty();
         badge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
-        if (showBadge) badge.setText(Policy.kosherText(this));
+        if (showBadge) badge.setText(kosherText);
         loadApps();
         showMenu(false);
         // En arrière-plan : fermer les applis quittées, et réappliquer les interdictions.
@@ -274,8 +275,10 @@ public class Launcher extends Activity {
         List<String> pkgs = new ArrayList<>();
         Set<String> base = Policy.alwaysVisible(this);
         base.addAll(allow);
+        Set<String> settingsApps = Policy.settingsPackages(this);
         for (String p : base) {
             if (p.equals(getPackageName())) continue;
+            if (settingsApps.contains(p)) continue;        // Paramètres Android : seulement via le Manager
             if (discreet.contains(p)) continue;            // les discrètes ne sont pas dans le menu
             if (Policy.isBlocked(this, p)) continue;       // Chrome, Play, YouTube… jamais
             if (!pkgs.contains(p)) pkgs.add(p);
@@ -328,8 +331,8 @@ public class Launcher extends Activity {
     // ------------------------------------------------------------ Manager (code PIN)
 
     private void askPinThenSettings() {
-        if (!Policy.hasPin(this)) {
-            openSettings();
+        if (!Policy.hasPin(this)) {     // jamais d'accès sans code
+            Toast.makeText(this, R.string.need_pin, Toast.LENGTH_LONG).show();
             return;
         }
         final EditText in = new EditText(this);

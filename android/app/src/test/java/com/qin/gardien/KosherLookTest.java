@@ -25,8 +25,9 @@ public class KosherLookTest {
     }
 
     @Test
-    public void defaultTextIsKosherPhone() {
-        assertEquals("טלפון כשר", Policy.DEFAULT_KOSHER_TEXT);
+    public void defaultTextIsEmpty() {
+        assertEquals("", Policy.DEFAULT_KOSHER_TEXT);
+        assertEquals("", Policy.cleanKosherText(null));
     }
 
     @Test
