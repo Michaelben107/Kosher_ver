@@ -92,6 +92,13 @@
             </intent-filter>
         </activity>
 
+        <!-- Réglages avancés (ouverts depuis l'écran d'accueil, après le code PIN) -->
+        <activity
+            android:name=".AdvancedSettingsActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:label="@string/advanced_settings" />
+
         <!-- Propriétaire de l'appareil -->
         <receiver
             android:name=".AdminReceiver"

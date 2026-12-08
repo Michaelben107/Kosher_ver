@@ -1,0 +1,50 @@
+package com.qin.gardien;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+
+import android.view.KeyEvent;
+
+import org.junit.Test;
+
+/** Vérifie la correspondance touche physique -> chiffre du pavé, pendant un appel. */
+public class CallKeysTest {
+
+    @Test
+    public void topRowDigitsZeroToNine() {
+        for (int d = 0; d <= 9; d++) {
+            assertEquals(String.valueOf(d), CallKeysService.digitFor(KeyEvent.KEYCODE_0 + d));
+        }
+    }
+
+    @Test
+    public void numpadDigitsZeroToNine() {
+        for (int d = 0; d <= 9; d++) {
+            assertEquals(String.valueOf(d), CallKeysService.digitFor(KeyEvent.KEYCODE_NUMPAD_0 + d));
+        }
+    }
+
+    @Test
+    public void starKeys() {
+        assertEquals("*", CallKeysService.digitFor(KeyEvent.KEYCODE_STAR));
+        assertEquals("*", CallKeysService.digitFor(KeyEvent.KEYCODE_NUMPAD_MULTIPLY));
+    }
+
+    @Test
+    public void poundKey() {
+        assertEquals("#", CallKeysService.digitFor(KeyEvent.KEYCODE_POUND));
+    }
+
+    @Test
+    public void lettersAndNavigationKeysAreIgnored() {
+        int[] ignored = {
+                KeyEvent.KEYCODE_A, KeyEvent.KEYCODE_Z, KeyEvent.KEYCODE_ENTER,
+                KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_HOME,
+                KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_VOLUME_UP, KeyEvent.KEYCODE_VOLUME_DOWN,
+                KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_CENTER,
+        };
+        for (int k : ignored) {
+            assertNull("le code " + k + " ne doit pas produire de chiffre", CallKeysService.digitFor(k));
+        }
+    }
+}

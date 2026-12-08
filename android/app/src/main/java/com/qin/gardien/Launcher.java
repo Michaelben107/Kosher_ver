@@ -2,7 +2,6 @@ package com.qin.gardien;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -16,6 +15,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.GridView;
 import android.widget.ImageView;
@@ -33,13 +33,12 @@ import java.util.Locale;
 import java.util.Set;
 
 /**
- * Écran d'accueil discret.
+ * Écran d'accueil.
  *
- * Quand la discrétion est activée, le Gardien devient l'écran d'accueil du
- * téléphone. Il affiche seulement les applis autorisées et NON discrètes.
- * Les applis discrètes (ex. WhatsApp, Gmail) restent installées et reçoivent
- * leurs messages, mais leur icône n'apparaît pas ici : on y accède en touchant
- * le petit cadenas en bas et en tapant le code PIN.
+ * Accueil épuré : horloge + un seul bouton « Menu ». Le menu ouvre un tiroir
+ * avec la liste des applis autorisées (hors applis discrètes). La taille des
+ * icônes est réglable (petit / moyen / grand). Un petit cadenas en bas ouvre,
+ * après le code PIN, les « Réglages avancés ».
  */
 public class Launcher extends Activity {
 
@@ -54,6 +53,8 @@ public class Launcher extends Activity {
     private TextView clock;
     private TextView date;
     private GridView grid;
+    private LinearLayout homePanel;
+    private LinearLayout drawerPanel;
     private List<App> apps = new ArrayList<>();
 
     private final Runnable tick = new Runnable() {
@@ -86,28 +87,59 @@ public class Launcher extends Activity {
         date.setPadding(0, 0, 0, dp(24));
         root.addView(date);
 
+        // --- Accueil : un seul bouton « Menu » ---
+        homePanel = new LinearLayout(this);
+        homePanel.setOrientation(LinearLayout.VERTICAL);
+        homePanel.setGravity(Gravity.CENTER);
+        root.addView(homePanel, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        Button menuButton = new Button(this);
+        menuButton.setAllCaps(false);
+        menuButton.setText(R.string.menu_open);
+        menuButton.setTextSize(20);
+        menuButton.setTextColor(Color.WHITE);
+        menuButton.setBackground(menuBg());
+        menuButton.setPadding(dp(44), dp(22), dp(44), dp(22));
+        menuButton.setOnClickListener(v -> showDrawer(true));
+        homePanel.addView(menuButton);
+
+        // --- Tiroir : la liste des applis ---
+        drawerPanel = new LinearLayout(this);
+        drawerPanel.setOrientation(LinearLayout.VERTICAL);
+        drawerPanel.setVisibility(View.GONE);
+        root.addView(drawerPanel, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        TextView back = new TextView(this);
+        back.setText(R.string.menu_back);
+        back.setTextColor(Color.WHITE);
+        back.setTextSize(16);
+        back.setPadding(dp(4), dp(2), dp(4), dp(10));
+        back.setOnClickListener(v -> showDrawer(false));
+        drawerPanel.addView(back);
+
         grid = new GridView(this);
-        grid.setNumColumns(4);
         grid.setVerticalSpacing(dp(18));
         grid.setSelector(new GradientDrawable());
         grid.setVerticalScrollBarEnabled(false);
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
-        root.addView(grid, gl);
+        grid.setOnItemClickListener((p, v, pos, id) -> launch(apps.get(pos).pkg));
+        drawerPanel.addView(grid, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        // --- Bas : petit cadenas vers les réglages avancés ---
         TextView lock = new TextView(this);
-        lock.setText("🔒");                 // petit cadenas discret
+        lock.setText("🔒");
         lock.setTextSize(18);
         lock.setAlpha(0.35f);
         lock.setPadding(dp(10), dp(10), dp(10), dp(10));
         lock.setGravity(Gravity.CENTER);
-        lock.setOnClickListener(v -> askPinThenReveal());
+        lock.setOnClickListener(v -> askPinThenSettings());
         LinearLayout bottom = new LinearLayout(this);
         bottom.setGravity(Gravity.END);
         bottom.addView(lock);
         root.addView(bottom);
 
-        grid.setOnItemClickListener((p, v, pos, id) -> launch(apps.get(pos).pkg));
         setContentView(root);
     }
 
@@ -119,7 +151,8 @@ public class Launcher extends Activity {
             return;
         }
         handler.post(tick);
-        loadApps(false);
+        loadApps();
+        showDrawer(false);
     }
 
     @Override
@@ -130,38 +163,50 @@ public class Launcher extends Activity {
 
     @Override
     public void onBackPressed() {
-        // L'écran d'accueil ne « recule » pas : on reste ici.
+        // Le menu se referme ; l'accueil ne « recule » pas.
+        if (drawerPanel != null && drawerPanel.getVisibility() == View.VISIBLE) {
+            showDrawer(false);
+        }
+    }
+
+    private void showDrawer(boolean open) {
+        if (drawerPanel == null || homePanel == null) return;
+        drawerPanel.setVisibility(open ? View.VISIBLE : View.GONE);
+        homePanel.setVisibility(open ? View.GONE : View.VISIBLE);
     }
 
     private GradientDrawable bg() {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+        return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                 new int[]{Color.parseColor("#23408E"), Color.parseColor("#16233F")});
+    }
+
+    private GradientDrawable menuBg() {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(Color.parseColor("#33FFFFFF"));
+        g.setCornerRadius(dp(16));
+        g.setStroke(dp(1), Color.parseColor("#66FFFFFF"));
         return g;
     }
 
     // ------------------------------------------------------------ applis
 
-    /** discreet=false : grille normale ; discreet=true : seulement les applis discrètes (après PIN). */
-    private void loadApps(boolean discreetOnly) {
+    private void loadApps() {
         PackageManager pm = getPackageManager();
         Set<String> allow = Policy.getSet(this, "allow");
         Set<String> discreet = Policy.getSet(this, "discreet");
-        Set<String> wanted = discreetOnly ? discreet : null;
 
         List<String> pkgs = new ArrayList<>();
         Set<String> base = Policy.alwaysVisible(this);
         base.addAll(allow);
         for (String p : base) {
             if (p.equals(getPackageName())) continue;
-            boolean isDiscreet = discreet.contains(p);
-            if (discreetOnly ? !isDiscreet : isDiscreet) continue;
+            if (discreet.contains(p)) continue;        // les discrètes ne sont pas dans le menu
             if (!pkgs.contains(p)) pkgs.add(p);
         }
 
         List<App> list = new ArrayList<>();
         for (String p : pkgs) {
-            Intent launch = pm.getLaunchIntentForPackage(p);
-            if (launch == null) continue;
+            if (pm.getLaunchIntentForPackage(p) == null) continue;
             try {
                 list.add(new App(p, pm.getApplicationLabel(pm.getApplicationInfo(p, 0)), pm.getApplicationIcon(p)));
             } catch (PackageManager.NameNotFoundException ignored) {
@@ -169,7 +214,10 @@ public class Launcher extends Activity {
         }
         Collections.sort(list, Comparator.comparing(a -> a.label.toString().toLowerCase(Locale.ROOT)));
         apps = list;
-        grid.setAdapter(new Adapter());
+
+        int size = Policy.iconSize(this);
+        grid.setNumColumns(columnsFor(size));
+        grid.setAdapter(new Adapter(iconDpFor(size)));
     }
 
     private void launch(String pkg) {
@@ -180,10 +228,14 @@ public class Launcher extends Activity {
         }
     }
 
-    // ------------------------------------------------------------ zone privée (PIN)
+    // ---- taille d'icônes : fonctions pures, testables ----
+    static int columnsFor(int size) { return size <= 0 ? 5 : size >= 2 ? 3 : 4; }
+    static int iconDpFor(int size) { return size <= 0 ? 40 : size >= 2 ? 64 : 52; }
 
-    private void askPinThenReveal() {
-        if (!Policy.hasPin(this)) {       // pas encore configuré : accès direct aux réglages
+    // ------------------------------------------------------------ zone protégée (PIN)
+
+    private void askPinThenSettings() {
+        if (!Policy.hasPin(this)) {       // pas encore de code : accès direct
             openSettings();
             return;
         }
@@ -191,29 +243,18 @@ public class Launcher extends Activity {
         in.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         in.setGravity(Gravity.CENTER);
         new AlertDialog.Builder(this)
-                .setTitle(R.string.app_name)
+                .setTitle(R.string.advanced_settings)
                 .setView(in)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    if (Policy.checkPin(this, in.getText().toString())) revealPrivate();
+                    if (Policy.checkPin(this, in.getText().toString())) openSettings();
                     else Toast.makeText(this, R.string.wrong_pin, Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    private void revealPrivate() {
-        loadApps(true);
-        if (apps.isEmpty()) {
-            openSettings();
-            return;
-        }
-        Toast.makeText(this, R.string.private_apps, Toast.LENGTH_SHORT).show();
-        // On revient à l'écran normal après un moment.
-        handler.postDelayed(() -> loadApps(false), 60_000);
-    }
-
     private void openSettings() {
-        startActivity(new Intent(this, MainActivity.class));
+        startActivity(new Intent(this, AdvancedSettingsActivity.class));
     }
 
     private int dp(int v) {
@@ -223,6 +264,9 @@ public class Launcher extends Activity {
     // ------------------------------------------------------------ grille
 
     private final class Adapter extends BaseAdapter {
+        private final int iconDp;
+        Adapter(int iconDp) { this.iconDp = iconDp; }
+
         @Override public int getCount() { return apps.size(); }
         @Override public Object getItem(int i) { return apps.get(i); }
         @Override public long getItemId(int i) { return i; }
@@ -238,7 +282,6 @@ public class Launcher extends Activity {
                 cell.setGravity(Gravity.CENTER);
                 cell.setPadding(dp(4), dp(8), dp(4), dp(8));
                 ImageView icon = new ImageView(Launcher.this);
-                icon.setLayoutParams(new LinearLayout.LayoutParams(dp(52), dp(52)));
                 cell.addView(icon);
                 TextView label = new TextView(Launcher.this);
                 label.setTextColor(Color.WHITE);
@@ -248,8 +291,10 @@ public class Launcher extends Activity {
                 label.setPadding(0, dp(6), 0, 0);
                 cell.addView(label);
             }
+            ImageView icon = (ImageView) cell.getChildAt(0);
+            icon.setLayoutParams(new LinearLayout.LayoutParams(dp(iconDp), dp(iconDp)));
             App a = apps.get(pos);
-            ((ImageView) cell.getChildAt(0)).setImageDrawable(a.icon);
+            icon.setImageDrawable(a.icon);
             ((TextView) cell.getChildAt(1)).setText(a.label);
             cell.setContentDescription(a.label);
             return cell;

@@ -348,6 +348,65 @@ final class Policy {
         }
     }
 
+    // ---------------------------------------- réglages sur le téléphone (zone protégée par le PIN)
+
+    /** Taille des icônes de l'écran d'accueil : 0 = petit, 1 = moyen, 2 = grand (petit par défaut). */
+    static int iconSize(Context c) {
+        return Math.max(0, Math.min(2, prefs(c).getInt("icon_size", 0)));
+    }
+
+    static void setIconSize(Context c, int size) {
+        prefs(c).edit().putInt("icon_size", Math.max(0, Math.min(2, size))).commit();
+    }
+
+    /** Affiche ou cache une appli dans le menu (et pour le système). */
+    static void setAppVisible(Context c, String pkg, boolean visible) {
+        Set<String> allow = getSet(c, "allow");
+        if (visible) {
+            allow.add(pkg);
+        } else {
+            allow.remove(pkg);
+            Set<String> d = getSet(c, "discreet");   // cacher = plus discrète non plus
+            if (d.remove(pkg)) putSet(c, "discreet", d);
+        }
+        putSet(c, "allow", allow);
+        applyVisibility(c);
+    }
+
+    /** Rend une appli discrète : installée et active (reçoit ses messages), mais absente du menu. */
+    static void setAppDiscreet(Context c, String pkg, boolean discreet) {
+        Set<String> set = getSet(c, "discreet");
+        if (discreet) {
+            set.add(pkg);
+            Set<String> allow = getSet(c, "allow");   // une discrète reste autorisée
+            allow.add(pkg);
+            putSet(c, "allow", allow);
+        } else {
+            set.remove(pkg);
+        }
+        putSet(c, "discreet", set);
+        enforceLauncher(c);
+        applyVisibility(c);
+    }
+
+    static boolean appVisible(Context c, String pkg) {
+        return alwaysVisible(c).contains(pkg) || getSet(c, "allow").contains(pkg);
+    }
+
+    static boolean appDiscreet(Context c, String pkg) {
+        return getSet(c, "discreet").contains(pkg);
+    }
+
+    /** Applis que l'utilisateur peut afficher / cacher depuis les réglages avancés. */
+    static java.util.List<String> manageablePackages(Context c) {
+        TreeSet<String> all = new TreeSet<>(launchable(c));
+        all.addAll(getSet(c, "allow"));
+        all.addAll(getSet(c, "hidden"));
+        all.addAll(browsers(c));
+        all.remove(c.getPackageName());
+        return new java.util.ArrayList<>(all);
+    }
+
     // ------------------------------------------------------ Wi-Fi et données mobiles
 
     static boolean wifiAllowed(Context c) {

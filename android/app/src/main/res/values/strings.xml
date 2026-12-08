@@ -36,4 +36,24 @@
     <string name="content_blocked">Content blocked</string>
     <string name="content_guard_label">Content filter</string>
     <string name="content_guard_description">Blocks forbidden content inside apps, on the phone only. Reads nothing to the outside and stores nothing.</string>
+    <string name="menu_open">Menu</string>
+    <string name="menu_back">← Home</string>
+    <string name="advanced_settings">Advanced settings</string>
+    <string name="adv_icon_size">Icon size</string>
+    <string name="adv_small">Small</string>
+    <string name="adv_medium">Medium</string>
+    <string name="adv_large">Large</string>
+    <string name="adv_network">Network</string>
+    <string name="adv_filter">Ad &amp; content filter</string>
+    <string name="adv_filter_on">Block ads and bad sites</string>
+    <string name="adv_apps">Apps shown</string>
+    <string name="adv_protected">(needed)</string>
+    <string name="adv_shown">Shown</string>
+    <string name="adv_discreet">Discreet</string>
+    <string name="adv_hidden_apps">Discreet apps</string>
+    <string name="adv_open_hidden">Open a discreet app</string>
+    <string name="adv_no_hidden">No discreet app</string>
+    <string name="adv_maintenance">PC / USB maintenance</string>
+    <string name="adv_open_maintenance">Open PC maintenance</string>
+    <string name="adv_saved">Saved</string>
 </resources>

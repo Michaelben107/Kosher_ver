@@ -36,4 +36,24 @@
     <string name="content_blocked">Contenu bloqué</string>
     <string name="content_guard_label">Filtre de contenu</string>
     <string name="content_guard_description">Bloque le contenu interdit dans les applis, sur le téléphone uniquement. Ne lit rien vers l\'extérieur et n\'enregistre rien.</string>
+    <string name="menu_open">Menu</string>
+    <string name="menu_back">← Accueil</string>
+    <string name="advanced_settings">Réglages avancés</string>
+    <string name="adv_icon_size">Taille des icônes</string>
+    <string name="adv_small">Petit</string>
+    <string name="adv_medium">Moyen</string>
+    <string name="adv_large">Grand</string>
+    <string name="adv_network">Réseau</string>
+    <string name="adv_filter">Filtre pub et contenu</string>
+    <string name="adv_filter_on">Bloquer les pubs et mauvais sites</string>
+    <string name="adv_apps">Applis affichées</string>
+    <string name="adv_protected">(nécessaire)</string>
+    <string name="adv_shown">Affichée</string>
+    <string name="adv_discreet">Discrète</string>
+    <string name="adv_hidden_apps">Applis discrètes</string>
+    <string name="adv_open_hidden">Ouvrir une appli discrète</string>
+    <string name="adv_no_hidden">Aucune appli discrète</string>
+    <string name="adv_maintenance">Maintenance PC / USB</string>
+    <string name="adv_open_maintenance">Ouvrir la maintenance PC</string>
+    <string name="adv_saved">Enregistré</string>
 </resources>
