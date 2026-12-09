@@ -79,7 +79,12 @@ final class AppGrid {
                 label.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 label.setShadowLayer(6, 0, 1, 0xCC000000);   // lisible sur les beaux fonds
                 label.setPadding(0, dp(ctx, 8), 0, 0);
-                cell.addView(label);
+                // Nom toujours centré sous l'icône, même en hébreu ou s'il est long.
+                label.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+                label.setTextDirection(View.TEXT_DIRECTION_FIRST_STRONG_RTL);
+                label.setHorizontallyScrolling(false);
+                cell.addView(label, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             }
             android.widget.FrameLayout holder = (android.widget.FrameLayout) cell.getChildAt(0);
             ImageView icon = (ImageView) holder.getChildAt(0);
