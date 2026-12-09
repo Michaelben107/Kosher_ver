@@ -313,7 +313,8 @@ def test_08g_contacts_and_calendar_events():
              what="nouvel événement")
     time.sleep(1)
     sh("input", "text", "Dentiste")
-    hide_keyboard()
+    time.sleep(1)
+    assert "EventEditActivity" in current_focus(), current_focus()
 
     def tap_save():
         if tap_text("Save"):
@@ -324,7 +325,7 @@ def test_08g_contacts_and_calendar_events():
         wait_for(tap_save, timeout=20, what="bouton Save")
     except AssertionError:
         print("ECRAN:", [n.get("text") for n in ui_nodes() if n.get("text")], current_focus())
-        print(sh("dumpsys", "input_method")[:1500])
+        print(sh("logcat", "-d", "-t", "400", "AndroidRuntime:E", "*:S"))
         raise
     wait_for(lambda: "Dentiste" in sh("run-as", PKG, "cat", "files/events.txt"), timeout=15,
              what="événement enregistré")
