@@ -70,6 +70,7 @@ public class VaultActivity extends Activity {
         Intent i;
         switch (it.pkg) {
             case ITEM_WIFI:
+                Policy.authorizeSettings(this);
                 i = new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS);
                 break;
             case ITEM_ARRANGE:

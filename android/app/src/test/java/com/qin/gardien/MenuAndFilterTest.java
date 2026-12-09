@@ -99,4 +99,16 @@ public class MenuAndFilterTest {
         for (int i = 0; i < 100; i++) FilterVpnService.noteBlocked("d" + i + ".example");
         assertTrue(FilterVpnService.recentBlocked().size() <= 40);
     }
+
+    // ---------------------------------------------------------- Paramètres : seulement avec le code
+
+    @Test
+    public void settingsNeedTheCodeExceptBluetoothAndNotifications() {
+        assertTrue(Policy.settingsScreenAllowedWithoutPin("com.android.settings.Settings$BluetoothSettingsActivity"));
+        assertTrue(Policy.settingsScreenAllowedWithoutPin("com.android.settings.Settings$AppNotificationSettingsActivity"));
+        assertFalse(Policy.settingsScreenAllowedWithoutPin("com.android.settings.Settings$WifiSettingsActivity"));
+        assertFalse(Policy.settingsScreenAllowedWithoutPin("com.android.settings.homepage.SettingsHomepageActivity"));
+        assertFalse(Policy.settingsScreenAllowedWithoutPin("com.android.settings.SubSettings"));
+        assertFalse(Policy.settingsScreenAllowedWithoutPin(null));
+    }
 }

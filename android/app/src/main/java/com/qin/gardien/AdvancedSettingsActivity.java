@@ -76,6 +76,7 @@ public class AdvancedSettingsActivity extends Activity {
         // --- Paramètres Android : seulement ici, derrière le code ---
         Button phoneSettings = bigButton(root, getString(R.string.adv_phone_settings));
         phoneSettings.setOnClickListener(v -> {
+            Policy.authorizeSettings(this);
             try {
                 startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -85,7 +86,7 @@ public class AdvancedSettingsActivity extends Activity {
 
         // --- Apparence cachère : chaque point réglable ---
         header(root, getString(R.string.adv_kosher_look));
-        prefCheck(root, R.string.adv_block_shade, "shade_block", Policy.shadeBlocked(this));
+        prefCheck(root, R.string.adv_block_shade, "shade_block2", Policy.shadeBlocked(this));
         prefCheck(root, R.string.adv_hide_net_icons, "hide_net_icons", Policy.hideNetIcons(this));
         prefCheck(root, R.string.adv_notif_menu, "notif_menu", Policy.notifInMenu(this));
         prefCheck(root, R.string.adv_no_keyguard, "no_keyguard", Policy.noKeyguard(this));
@@ -197,18 +198,6 @@ public class AdvancedSettingsActivity extends Activity {
             saved();
         });
         box.addView(place);
-
-        // Internet ouvert (hors filtre) : pour une appli qui ne marche pas avec le filtre (ex. Waze).
-        final CheckBox net = new CheckBox(this);
-        net.setText(R.string.adv_open_internet);
-        net.setTextSize(13);
-        net.setTextColor(Color.parseColor("#6B7490"));
-        net.setChecked(Policy.openInternetApps(this).contains(pkg));
-        net.setOnClickListener(v -> {
-            Policy.setOpenInternet(this, pkg, net.isChecked());
-            saved();
-        });
-        box.addView(net);
 
         parent.addView(box);
     }

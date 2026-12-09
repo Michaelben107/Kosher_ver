@@ -99,4 +99,8 @@
     <string name="silent_on">Silencieux</string>
     <string name="silent_off">Sonnerie</string>
     <string name="adv_hide_net_icons">Cacher les icônes réseau et Wi-Fi en haut</string>
+    <string name="pin_title">Code</string>
+    <string name="pin_ok">Valider</string>
+    <string name="pin_cancel">Annuler</string>
+    <string name="settings_need_code">Réglages : code de מתקדם nécessaire</string>
 </resources>

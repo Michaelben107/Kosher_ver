@@ -32,6 +32,7 @@ public class ContentGuardService extends AccessibilityService {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Set<String> words = new HashSet<>();
     private Set<String> exempt;
+    private Set<String> settingsApps = new HashSet<>();
     private long lastScan = 0;
 
     /** Mise à true quand la liste de mots change, pour la recharger. */
@@ -48,6 +49,7 @@ public class ContentGuardService extends AccessibilityService {
         exempt.add(getPackageName());
         exempt.add("com.android.systemui");
         exempt.add("com.android.settings");
+        settingsApps = Policy.settingsPackages(this);
     }
 
     @Override
@@ -58,6 +60,23 @@ public class ContentGuardService extends AccessibilityService {
         if (DIRTY) {
             DIRTY = false;
             reload();
+        }
+        if (event.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            // Paramètres Android (donc le Wi-Fi) : seulement après le code.
+            if (settingsApps.contains(pkg) && !Policy.settingsAuthorized(this)
+                    && !Policy.settingsScreenAllowedWithoutPin(
+                            event.getClassName() == null ? null : event.getClassName().toString())) {
+                performGlobalAction(GLOBAL_ACTION_HOME);
+                handler.post(() -> {
+                    try {
+                        Toast.makeText(this, R.string.settings_need_code, Toast.LENGTH_SHORT).show();
+                    } catch (RuntimeException ignored) {
+                    }
+                });
+                return;
+            }
+            // Volet du haut : on remet lampe + Bluetooth + מתקדם (le Wi-Fi ne revient pas).
+            if ("com.android.systemui".equals(pkg)) Policy.enforceQsTiles(this);
         }
         if (pkg.isEmpty() || exempt.contains(pkg)) return;
 

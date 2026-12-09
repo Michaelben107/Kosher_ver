@@ -99,4 +99,8 @@
     <string name="silent_on">Silent mode on</string>
     <string name="silent_off">Ringer on</string>
     <string name="adv_hide_net_icons">Hide signal and Wi-Fi icons at the top</string>
+    <string name="pin_title">Code</string>
+    <string name="pin_ok">OK</string>
+    <string name="pin_cancel">Cancel</string>
+    <string name="settings_need_code">Settings: Advanced code needed</string>
 </resources>

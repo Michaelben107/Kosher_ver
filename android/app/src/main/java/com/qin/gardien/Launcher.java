@@ -330,8 +330,21 @@ public class Launcher extends Activity {
         return panel != null && panel.getVisibility() == View.VISIBLE;
     }
 
+    /** Ouvre le vrai volet Android (lampe, Bluetooth, מתקדם). */
+    @SuppressWarnings({"WrongConstant", "JavaReflectionMemberAccess"})
+    private boolean expandSystemQs() {
+        try {
+            Object sb = getSystemService("statusbar");
+            sb.getClass().getMethod("expandSettingsPanel").invoke(sb);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     private void showPanel(boolean open) {
         if (panel == null) return;
+        if (open && !Policy.shadeBlocked(this) && expandSystemQs()) return;
         if (open) {
             refreshPanel();
             panel.setVisibility(View.VISIBLE);
@@ -614,6 +627,7 @@ public class Launcher extends Activity {
             Policy.closeBackgroundApps(app);
             Policy.enforceRotation(app);
             Policy.enforceStatusIcons(app);
+            Policy.enforceQsTiles(app);
             Policy.enforceNow(app);
         }, "home-cleanup").start();
     }
@@ -702,25 +716,8 @@ public class Launcher extends Activity {
     // ------------------------------------------------------------ מתקדם (code PIN)
 
     private void askPinThenVault() {
-        if (!Policy.hasPin(this)) {     // jamais d'accès sans code
-            Toast.makeText(this, R.string.need_pin, Toast.LENGTH_LONG).show();
-            return;
-        }
-        final EditText in = new EditText(this);
-        in.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        in.setGravity(Gravity.CENTER);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.manager)
-                .setView(in)
-                .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    if (Policy.checkPin(this, in.getText().toString())) {
-                        startActivity(new Intent(this, VaultActivity.class));
-                    } else {
-                        Toast.makeText(this, R.string.wrong_pin, Toast.LENGTH_SHORT).show();
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        startActivity(new Intent(this, PinActivity.class)
+                .putExtra(PinActivity.EXTRA_TARGET, PinActivity.TARGET_VAULT));
     }
 
     private int dp(int v) {

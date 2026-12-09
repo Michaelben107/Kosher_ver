@@ -219,6 +219,20 @@ def test_08d_network_icons_hidden():
         assert slot in cur, f"{slot} visible : {cur}"
 
 
+def test_08e_quick_settings_only_torch_bluetooth_advanced():
+    sh("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
+    wait_for(lambda: "flashlight" in sh("settings", "get", "secure", "sysui_qs_tiles"),
+             timeout=20, what="boutons du volet")
+    tiles = sh("settings", "get", "secure", "sysui_qs_tiles").strip()
+    assert tiles.startswith("flashlight,bt,custom("), tiles
+    assert "wifi" not in tiles and "internet" not in tiles, f"Wi-Fi dans le volet : {tiles}"
+    # Quelqu'un rajoute le Wi-Fi avec le crayon : il repart.
+    sh("settings", "put", "secure", "sysui_qs_tiles", "wifi,internet,flashlight,bt")
+    sh("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
+    wait_for(lambda: "wifi" not in sh("settings", "get", "secure", "sysui_qs_tiles"),
+             timeout=20, what="Wi-Fi retiré du volet")
+
+
 CONTENT_SVC = f"{PKG}/{PKG}.ContentGuardService"
 
 

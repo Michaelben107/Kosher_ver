@@ -553,7 +553,7 @@ final class Policy {
     }
 
     /** 1. Volet du haut (raccourcis Wi-Fi, Bluetooth…) bloqué. */
-    static boolean shadeBlocked(Context c) { return pref(c, "shade_block", true); }
+    static boolean shadeBlocked(Context c) { return pref(c, "shade_block2", false); }
     /** 2. Case « Notifications » dans le menu. */
     static boolean notifInMenu(Context c) { return pref(c, "notif_menu", false); }
     /** 3. Message sur l'écran de verrouillage. */
@@ -591,6 +591,47 @@ final class Policy {
         return hide ? HIDDEN_ICONS : DEFAULT_ICONS;
     }
 
+    /** Volet du haut : seulement la lampe, le Bluetooth et « מתקדם » (code puis Wi-Fi). */
+    static String qsTiles(Context c) {
+        return "flashlight,bt,custom(" + c.getPackageName() + "/" + AdvancedTileService.class.getName() + ")";
+    }
+
+    private static long lastTiles;
+
+    /** Remet les boutons du volet (si quelqu'un a rajouté le Wi-Fi avec le crayon, il repart). */
+    static void enforceQsTiles(Context c) {
+        if (!setupDone(c) || c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        long now = System.currentTimeMillis();
+        if (now - lastTiles < 1500) return;
+        lastTiles = now;
+        try {
+            String want = qsTiles(c);
+            String cur = Settings.Secure.getString(c.getContentResolver(), "sysui_qs_tiles");
+            if (!want.equals(cur)) Settings.Secure.putString(c.getContentResolver(), "sysui_qs_tiles", want);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    // ---- Paramètres Android : seulement après le code (10 minutes) ----
+    static final long SETTINGS_WINDOW_MS = 10 * 60_000L;
+
+    static void authorizeSettings(Context c) {
+        prefs(c).edit().putLong("settings_ok_until", System.currentTimeMillis() + SETTINGS_WINDOW_MS).apply();
+    }
+
+    static boolean settingsAuthorized(Context c) {
+        return !setupDone(c) || inMaintenance(c)
+                || System.currentTimeMillis() < prefs(c).getLong("settings_ok_until", 0);
+    }
+
+    /** Pages des Paramètres permises sans code (ouvertes par le volet ou par une appli). */
+    static boolean settingsScreenAllowedWithoutPin(String className) {
+        if (className == null) return false;
+        String n = className.toLowerCase(java.util.Locale.ROOT);
+        return n.contains("bluetooth") || n.contains("notification");
+    }
+
     static void enforceStatusIcons(Context c) {
         if (c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
@@ -622,6 +663,7 @@ final class Policy {
     static void enforceKosherLook(Context c) {
         enforceRotation(c);
         enforceStatusIcons(c);
+        enforceQsTiles(c);
         if (!isOwner(c)) return;
         DevicePolicyManager d = dpm(c);
         ComponentName a = admin(c);
@@ -781,9 +823,8 @@ final class Policy {
 
     /** Applis à qui on ouvre Internet entièrement (hors filtre) — choisi derrière le code. */
     static Set<String> openInternetApps(Context c) {
-        Set<String> s = getSet(c, "open_apps");
-        s.removeIf(p -> isForbidden(p));        // jamais pour Chrome, Play, YouTube…
-        return s;
+        // Plus d'exception : toutes les applis passent TOUJOURS par le filtre.
+        return new HashSet<>();
     }
 
     static void setOpenInternet(Context c, String pkg, boolean open) {
