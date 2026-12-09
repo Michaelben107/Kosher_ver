@@ -284,7 +284,7 @@ def test_08g_contacts_and_calendar_events():
              what="אנשי קשר affiché")
     # « Ajouter aux contacts » venant d'une autre appli : prérempli, on enregistre
     sh("am", "start", "-W", "-n", f"{PKG}/.ContactEditActivity", "-a", "android.intent.action.INSERT",
-       "-t", "vnd.android.cursor.dir/contact", "--es", "name", "Kosher Test", "--es", "phone", "0501234567")
+       "-t", "vnd.android.cursor.dir/contact", "--es", "name", "KosherTest", "--es", "phone", "0501234567")
     wait_for(lambda: "ContactEditActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
              what="fiche contact affichée")
     time.sleep(1)
@@ -292,10 +292,10 @@ def test_08g_contacts_and_calendar_events():
     assert wait_for(lambda: tap_text("Save"), timeout=15, what="bouton Save")
 
     def saved_contact():
-        if "Kosher Test" in sh("content", "query", "--uri", "content://com.android.contacts/contacts",
+        if "KosherTest" in sh("content", "query", "--uri", "content://com.android.contacts/contacts",
                                "--projection", "display_name"):
             return True
-        return any("Kosher Test" in n.get("text", "") for n in ui_nodes())   # visible dans notre liste
+        return any("KosherTest" in n.get("text", "") for n in ui_nodes())   # visible dans notre liste
     try:
         wait_for(saved_contact, timeout=20, what="contact enregistré")
     except AssertionError:
