@@ -63,7 +63,7 @@ public class VaultActivity extends Activity {
         AppGrid.Item phoneSettings = androidSettings(pm);
         if (phoneSettings != null) list.add(phoneSettings);
         // Pas d'icône Wi-Fi ici : il est dans les Paramètres du téléphone.
-        list.add(new AppGrid.Item(ITEM_ARRANGE, getString(R.string.vault_arrange), getDrawable(R.drawable.ic_arrange)));
+        // « סידור התפריט » est dans הגדרות כשר → מראה ותפריט (pas besoin d une icône ici).
         list.add(new AppGrid.Item(ITEM_SETTINGS, getString(R.string.vault_settings), getDrawable(R.drawable.ic_settings)));
         adapter.items = list;
         AppGrid.apply(grid, adapter, Policy.iconSize(this));

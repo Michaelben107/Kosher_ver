@@ -801,15 +801,17 @@ final class Policy {
     }
 
     static boolean settingsAuthorized(Context c) {
-        return !setupDone(c) || inMaintenance(c)
-                || System.currentTimeMillis() < prefs(c).getLong("settings_ok_until", 0);
+        // Seulement après le code (la fenêtre « maintenance PC » n'ouvre plus les Paramètres).
+        return !setupDone(c) || System.currentTimeMillis() < prefs(c).getLong("settings_ok_until", 0);
     }
 
     /** Pages des Paramètres permises sans code (ouvertes par le volet ou par une appli). */
     static boolean settingsScreenAllowedWithoutPin(String className) {
         if (className == null) return false;
         String n = className.toLowerCase(java.util.Locale.ROOT);
-        return n.contains("bluetooth") || n.contains("notification");
+        // Seulement le Bluetooth (appui long sur la tuile). Plus les réglages de notifications
+        // (bouton « ניהול » sous une notification) : ils menaient à toutes les applis.
+        return n.contains("bluetooth");
     }
 
     static void enforceStatusIcons(Context c) {

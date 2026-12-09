@@ -106,7 +106,7 @@ public class MenuAndFilterTest {
     @Test
     public void settingsNeedTheCodeExceptBluetoothAndNotifications() {
         assertTrue(Policy.settingsScreenAllowedWithoutPin("com.android.settings.Settings$BluetoothSettingsActivity"));
-        assertTrue(Policy.settingsScreenAllowedWithoutPin("com.android.settings.Settings$AppNotificationSettingsActivity"));
+        assertFalse(Policy.settingsScreenAllowedWithoutPin("com.android.settings.Settings$AppNotificationSettingsActivity"));
         assertFalse(Policy.settingsScreenAllowedWithoutPin("com.android.settings.Settings$WifiSettingsActivity"));
         assertFalse(Policy.settingsScreenAllowedWithoutPin("com.android.settings.homepage.SettingsHomepageActivity"));
         assertFalse(Policy.settingsScreenAllowedWithoutPin("com.android.settings.SubSettings"));
