@@ -882,6 +882,9 @@ final class Policy {
     /** « לוח עברי » (calendrier hébreu intégré, sans pub) dans le menu. */
     static boolean luachInMenu(Context c) { return pref(c, "luach_menu", true); }
 
+    /** « סידור » (עדות המזרח) et « תהילים » dans le menu. */
+    static boolean seferInMenu(Context c) { return pref(c, "sefer_menu", true); }
+
     static final String[] PHONE_PERMISSIONS = {
             "android.permission.CALL_PHONE", "android.permission.READ_CALL_LOG",
             "android.permission.WRITE_CALL_LOG", "android.permission.READ_CONTACTS",

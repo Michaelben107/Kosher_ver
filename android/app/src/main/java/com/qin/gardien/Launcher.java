@@ -56,6 +56,8 @@ public class Launcher extends Activity {
     static final String ITEM_NOTIFS = "@notifs";
     static final String ITEM_PHONE = "@phone";
     static final String ITEM_LUACH = "@luach";
+    static final String ITEM_SIDDUR = "@siddur";
+    static final String ITEM_TEHILLIM = "@tehillim";
     /** Extra : ouvrir le menu en mode « bouger ». */
     static final String EXTRA_ARRANGE = "arrange";
     /** Répertoire sans Google, ouvert par la touche « chat ». */
@@ -697,6 +699,10 @@ public class Launcher extends Activity {
         if (Policy.luachInMenu(this)) {
             list.add(new AppGrid.Item(ITEM_LUACH, getString(R.string.luach_app), getDrawable(R.drawable.ic_calendar)));
         }
+        if (Policy.seferInMenu(this)) {
+            list.add(new AppGrid.Item(ITEM_SIDDUR, getString(R.string.siddur_app), getDrawable(R.drawable.ic_book)));
+            list.add(new AppGrid.Item(ITEM_TEHILLIM, getString(R.string.tehillim_app), getDrawable(R.drawable.ic_tehillim)));
+        }
         if (Policy.notifInMenu(this)) {
             list.add(new AppGrid.Item(ITEM_NOTIFS, getString(R.string.notifications),
                     getDrawable(android.R.drawable.ic_popup_reminder)));
@@ -723,6 +729,11 @@ public class Launcher extends Activity {
         }
         if (ITEM_PHONE.equals(a.pkg)) {
             startSafely(new Intent(this, DialerActivity.class));
+            return;
+        }
+        if (ITEM_SIDDUR.equals(a.pkg) || ITEM_TEHILLIM.equals(a.pkg)) {
+            startSafely(new Intent(this, SeferActivity.class).putExtra(SeferActivity.EXTRA_MODE,
+                    ITEM_TEHILLIM.equals(a.pkg) ? SeferActivity.MODE_TEHILLIM : SeferActivity.MODE_SIDDUR));
             return;
         }
         if (ITEM_LUACH.equals(a.pkg)) {

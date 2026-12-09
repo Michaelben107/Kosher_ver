@@ -127,4 +127,7 @@
     <string name="adv_luach_menu">Hebrew calendar in the menu</string>
     <string name="adv_auto_grant">Allow apps automatically (no \"Allow?\" windows)</string>
     <string name="vault_phone_settings">Settings</string>
+    <string name="siddur_app">Siddur</string>
+    <string name="tehillim_app">Tehillim</string>
+    <string name="adv_sefer_menu">Siddur and Tehillim in the menu</string>
 </resources>

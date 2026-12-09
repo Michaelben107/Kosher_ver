@@ -127,4 +127,7 @@
     <string name="adv_luach_menu">לוח עברי בתפריט</string>
     <string name="adv_auto_grant">לאשר הרשאות אוטומטית (בלי חלונות „לאפשר?”)</string>
     <string name="vault_phone_settings">הגדרות</string>
+    <string name="siddur_app">סידור</string>
+    <string name="tehillim_app">תהילים</string>
+    <string name="adv_sefer_menu">סידור ותהילים בתפריט</string>
 </resources>

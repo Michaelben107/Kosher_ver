@@ -224,6 +224,20 @@
             android:theme="@android:style/Theme.Material.NoActionBar"
             android:label="@string/luach_app" />
 
+        <!-- סידור עדות המזרח et תהילים (textes Sefaria, gardés sur le téléphone) -->
+        <activity
+            android:screenOrientation="portrait"
+            android:name=".SeferActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="@string/siddur_app" />
+        <activity
+            android:screenOrientation="portrait"
+            android:name=".ReaderActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="@string/siddur_app" />
+
         <!-- Bouton « מתקדם » du volet du haut : code puis Wi-Fi -->
         <service
             android:name=".AdvancedTileService"

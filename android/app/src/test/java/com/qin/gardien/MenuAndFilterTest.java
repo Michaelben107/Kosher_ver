@@ -220,4 +220,38 @@ public class MenuAndFilterTest {
         assertTrue(Policy.isForbidden("com.microsoft.office.outlook"));
         assertFalse(Policy.isForbidden("com.google.android.gm"));
     }
+
+    // ---------------------------------------------------------- סידור et תהילים
+
+    @Test
+    public void hebrewChapterNumbers() {
+        assertEquals("א", Sefaria.hebrewNumber(1));
+        assertEquals("טו", Sefaria.hebrewNumber(15));
+        assertEquals("טז", Sefaria.hebrewNumber(16));
+        assertEquals("כג", Sefaria.hebrewNumber(23));
+        assertEquals("קיט", Sefaria.hebrewNumber(119));
+        assertEquals("קטו", Sefaria.hebrewNumber(115));
+        assertEquals("קנ", Sefaria.hebrewNumber(150));
+    }
+
+    @Test
+    public void tehillimOfTheMonthCoversTheWholeBook() {
+        int expected = 1;
+        for (int d = 1; d <= 30; d++) {
+            int[] r = Sefaria.tehillimForDay(d, 30);
+            if (d == 26) { assertEquals(119, r[0]); continue; }   // 119 en deux jours
+            assertEquals("jour " + d, expected, r[0]);
+            expected = r[1] + 1;
+        }
+        assertEquals(151, expected);
+        assertEquals(150, Sefaria.tehillimForDay(29, 29)[1]);   // mois de 29 jours : on finit
+        assertEquals(144, Sefaria.tehillimForDay(29, 30)[1]);
+    }
+
+    @Test
+    public void sefariaNestedTextIsFlattened() throws Exception {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        Sefaria.flatten(new org.json.JSONArray("[[\"שיר\", \"\"], [\"מזמור\"], \"לדוד\"]"), out);
+        assertEquals(java.util.Arrays.asList("שיר", "מזמור", "לדוד"), out);
+    }
 }
