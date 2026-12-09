@@ -187,6 +187,27 @@ def test_08_filter_blocks_ads_allows_sites():
     assert "unknown host" not in allowed and "bad address" not in allowed, f"domaine autorisé bloqué : {allowed}"
 
 
+def test_08b_many_sites_blocked_instantly():
+    # Le site ne doit même pas commencer à charger : la réponse « inconnu » arrive tout de suite.
+    for host in ["www.google.com", "google.com", "youtube.com", "m.youtube.com", "facebook.com",
+                 "instagram.com", "tiktok.com", "ynet.co.il", "walla.co.il", "x.com", "netflix.com",
+                 "ads-resources.waze.com", "googleads.g.doubleclick.net", "pagead2.googlesyndication.com"]:
+        t0 = time.time()
+        out = sh("ping", "-c", "1", "-W", "3", host).lower()
+        dt = time.time() - t0
+        assert "unknown host" in out or "bad address" in out, f"{host} non bloqué : {out}"
+        assert dt < 3, f"{host} : blocage trop lent ({dt:.1f} s)"
+    # Waze garde sa carte et son trafic.
+    out = sh("ping", "-c", "1", "-W", "3", "rtproxy-row.waze.com").lower()
+    assert "unknown host" not in out and "bad address" not in out, f"Waze bloqué : {out}"
+
+
+def test_08c_private_dns_cannot_bypass_filter():
+    # Un « DNS privé » personnalisé contournerait le filtre : le propriétaire l'interdit.
+    mode = sh("settings", "get", "global", "private_dns_mode").strip()
+    assert mode != "hostname", f"DNS privé personnalisé actif : {mode}"
+
+
 CONTENT_SVC = f"{PKG}/{PKG}.ContentGuardService"
 
 

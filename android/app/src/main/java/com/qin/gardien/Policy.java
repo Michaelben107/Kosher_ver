@@ -819,6 +819,13 @@ final class Policy {
             if (filterEnabled(c)) {
                 // lockdown=false : on ne route QUE le DNS ; le reste du trafic doit passer hors VPN.
                 dpm(c).setAlwaysOnVpnPackage(admin(c), c.getPackageName(), false);
+                // Un « DNS privé » choisi à la main passerait à côté du filtre : on le remet en automatique,
+                // et on interdit de le changer.
+                try {
+                    if (Build.VERSION.SDK_INT >= 29) dpm(c).setGlobalPrivateDnsModeOpportunistic(admin(c));
+                    dpm(c).addUserRestriction(admin(c), android.os.UserManager.DISALLOW_CONFIG_PRIVATE_DNS);
+                } catch (Exception ignored) {
+                }
             } else {
                 dpm(c).setAlwaysOnVpnPackage(admin(c), null, false);
             }
