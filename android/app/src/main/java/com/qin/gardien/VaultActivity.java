@@ -62,7 +62,7 @@ public class VaultActivity extends Activity {
         // Les Paramètres du téléphone, directement ici (comme une appli)
         AppGrid.Item phoneSettings = androidSettings(pm);
         if (phoneSettings != null) list.add(phoneSettings);
-        list.add(new AppGrid.Item(ITEM_WIFI, getString(R.string.vault_wifi), getDrawable(R.drawable.ic_wifi)));
+        // Pas d'icône Wi-Fi ici : il est dans les Paramètres du téléphone.
         list.add(new AppGrid.Item(ITEM_ARRANGE, getString(R.string.vault_arrange), getDrawable(R.drawable.ic_arrange)));
         list.add(new AppGrid.Item(ITEM_SETTINGS, getString(R.string.vault_settings), getDrawable(R.drawable.ic_settings)));
         adapter.items = list;
