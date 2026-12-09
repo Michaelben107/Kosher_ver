@@ -273,6 +273,8 @@ def hide_keyboard():
     if "mInputShown=true" in sh("dumpsys", "input_method"):
         sh("input", "keyevent", "BACK")
         time.sleep(1)
+    sh("input", "swipe", "500", "1500", "500", "300")   # le bouton Save peut être plus bas
+    time.sleep(1)
 
 
 def test_08g_contacts_and_calendar_events():
