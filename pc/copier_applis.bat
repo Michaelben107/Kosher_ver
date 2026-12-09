@@ -4,13 +4,16 @@ cd /d "%~dp0"
 set "ADB=adb"
 if exist "%~dp0platform-tools\adb.exe" set "ADB=%~dp0platform-tools\adb.exe"
 echo === Copier des applis depuis TON telephone Android (pas le Qin) ===
-echo 1. Sur ton telephone : installe Clalit, Leumi, max, Waze depuis le Play Store.
+echo 1. Sur ton telephone : installe Clalit, Leumi, max, Waze, Tefilon depuis le Play Store.
 echo 2. Active le debogage USB sur ton telephone et branche-le (le Qin debranche).
 echo.
 pause
 "%ADB%" wait-for-device
 if not exist "%~dp0apps" mkdir "%~dp0apps"
 for %%P in (clalit.android com.leumi.leumiwallet com.ideomobile.leumicard com.waze) do call :copy %%P
+rem Tefilon (siddur) : on le trouve par son nom, quel que soit son nom technique
+"%ADB%" exec-out pm list packages -3 > "%TEMP%\kosher_pk.txt"
+for /f "tokens=2 delims=:" %%P in ('findstr /i "tefil tfil" "%TEMP%\kosher_pk.txt"') do call :copy %%P
 echo.
 echo [OK] Fini. Debranche ton telephone, branche le Qin et lance provision.bat.
 pause

@@ -381,12 +381,28 @@ public class AdvancedSettingsActivity extends Activity {
         prefSwitch(col, R.drawable.ic_smartphone, Ui.TEAL, R.string.adv_portrait, "portrait_lock", Policy.portraitLock(this));
 
         Ui.section(col, getString(R.string.secret_header));
-        Ui.switchRow(col, R.drawable.ic_lock, Ui.PURPLE, getString(R.string.secret_locked_title),
-                getString(R.string.secret_locked_sub), Policy.lockedMode(this), on -> {
+        Ui.switchRow(col, R.drawable.ic_lock, Ui.PURPLE, getString(R.string.secret_adv_menu_title),
+                getString(R.string.secret_adv_menu_sub), !Policy.advancedHidden(this), on -> {
+                    Policy.setPref(this, "adv_in_menu", on);
+                    saved();
+                });
+        Ui.switchRow(col, R.drawable.ic_keyboard, Ui.RED, getString(R.string.secret_locked_title),
+                getString(R.string.secret_locked_sub, Policy.touchCode(this)), Policy.lockedMode(this), on -> {
                     Policy.setPref(this, "locked_mode", on);
                     saved();
-                    if (on) finish();                  // מתקדם vient de disparaître
                 });
+        Ui.row(col, R.drawable.ic_dialpad, Ui.GREY, getString(R.string.secret_touch_code),
+                "*#" + Policy.touchCode(this) + "#").onClick(v ->
+                Ui.prompt(this, getString(R.string.secret_touch_code), Policy.touchCode(this), t -> {
+                    String code = t.replaceAll("[^0-9]", "");
+                    if (code.length() < 4 || code.length() > 12 || Policy.checkPin(this, code)) {
+                        Toast.makeText(this, R.string.secret_touch_code_bad, Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    Policy.setTouchCode(this, code);
+                    saved();
+                    build();
+                }));
         first.view.requestFocus();
     }
 

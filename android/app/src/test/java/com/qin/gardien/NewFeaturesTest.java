@@ -323,4 +323,16 @@ public class NewFeaturesTest {
         assertFalse(Policy.HIDDEN_ICONS.contains("mobile"));
         assertTrue(Policy.HIDDEN_ICONS.contains("wifi"));
     }
+
+    @Test
+    public void textSourceIsWrittenBelow() {
+        assertTrue(Sefaria.sourceLine("Torat Emet 357").contains("תורת אמת"));
+        assertTrue(Sefaria.sourceLine("Miqra according to the Masorah").contains("מקרא על פי המסורה"));
+        assertTrue(Sefaria.sourceLine("").contains("Sefaria"));
+    }
+
+    @Test
+    public void hebrewDateOnHome() {
+        assertFalse(Launcher.hebrewDateToday().isEmpty());
+    }
 }

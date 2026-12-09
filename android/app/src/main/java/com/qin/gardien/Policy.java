@@ -779,7 +779,18 @@ final class Policy {
      */
     static boolean lockedMode(Context c) { return pref(c, "locked_mode", false); }
 
-    static boolean advancedHidden(Context c) { return lockedMode(c); }
+    /** מתקדם n'est jamais dans le menu (sauf si on le demande) : on l'ouvre avec *#code# dans le téléphone. */
+    static boolean advancedHidden(Context c) { return !pref(c, "adv_in_menu", false); }
+
+    /** Code (dans le téléphone, *#code#) qui bloque / débloque le tactile et le volet. */
+    static String touchCode(Context c) {
+        String s = prefs(c).getString("touch_code", "2994");
+        return s == null || s.isEmpty() ? "2994" : s;
+    }
+
+    static void setTouchCode(Context c, String code) {
+        prefs(c).edit().putString("touch_code", code).apply();
+    }
 
     static boolean touchLocked(Context c) { return lockedMode(c); }
 

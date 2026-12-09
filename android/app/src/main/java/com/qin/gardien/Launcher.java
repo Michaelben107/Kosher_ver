@@ -96,7 +96,8 @@ public class Launcher extends Activity {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             clock.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()));
-            date.setText(new SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(new Date()));
+            date.setText(new SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(new Date())
+                    + "\n" + hebrewDateToday());
             handler.postDelayed(this, 10_000);
         }
     };
@@ -796,6 +797,18 @@ public class Launcher extends Activity {
         }, "home-cleanup").start();
     }
 
+    /** « כ״ט כסלו תשפ״ז » : la date hébraïque du jour, sous la date civile. */
+    static String hebrewDateToday() {
+        try {
+            com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter f =
+                    new com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter();
+            f.setHebrewFormat(true);
+            return f.format(new com.kosherjava.zmanim.hebrewcalendar.JewishCalendar(new Date()));
+        } catch (RuntimeException e) {
+            return "";
+        }
+    }
+
     /** Accueil : appels manqués (en rouge) et prochain rendez-vous du jour. */
     private void refreshHomeInfo() {
         final android.content.Context app = getApplicationContext();
@@ -903,7 +916,7 @@ public class Launcher extends Activity {
         list.add(1, new AppGrid.Item(ITEM_CONTACTS, getString(R.string.soft_contacts), getDrawable(R.drawable.ic_contacts)));
         if (Policy.luachInMenu(this)) {
             list.add(new AppGrid.Item(ITEM_CALENDAR, getString(R.string.luach_app), getDrawable(R.drawable.ic_calendar)));
-            list.add(new AppGrid.Item(ITEM_LUACH, getString(R.string.zmanim_app), getDrawable(R.drawable.ic_zmanim)));
+            // « זמנים » est dans le לוח עברי (OK sur un jour) : pas de deuxième icône.
         }
         if (Policy.seferInMenu(this)) {
             list.add(new AppGrid.Item(ITEM_SIDDUR, getString(R.string.siddur_app), getDrawable(R.drawable.ic_book)));

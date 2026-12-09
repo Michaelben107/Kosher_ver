@@ -61,10 +61,40 @@ final class Sefaria {
 
     /** Le texte hébreu d'une référence (« Psalms 23 », « Siddur Edot HaMizrach, Havdalah, Havdala »). */
     static List<String> hebrewText(Context c, String ref) throws Exception {
+        // Siddour : d'abord le texte de « תורת אמת » (bibliothèque de textes de la tradition) ;
+        // s'il manque pour un passage, le texte par défaut de Sefaria. La source est écrite en bas.
+        if (ref.startsWith(SIDDUR)) {
+            try {
+                JSONObject o = new JSONObject(get(c, API + "texts/" + enc(ref) + "/he/"
+                        + enc(SIDDUR_VERSION.replace(' ', '_')) + "?commentary=0&context=0&pad=0"));
+                List<String> out = new ArrayList<>();
+                flatten(o.opt("he"), out);
+                if (!out.isEmpty()) {
+                    out.add(sourceLine(o.optString("heVersionTitle", SIDDUR_VERSION)));
+                    return out;
+                }
+            } catch (Exception ignored) {
+                // passe au texte par défaut
+            }
+        }
         JSONObject o = new JSONObject(get(c, API + "texts/" + enc(ref) + "?commentary=0&context=0&pad=0"));
         List<String> out = new ArrayList<>();
         flatten(o.opt("he"), out);
+        if (!out.isEmpty()) out.add(sourceLine(o.optString("heVersionTitle", "")));
         return out;
+    }
+
+    static final String SIDDUR_VERSION = "Torat Emet 357";
+
+    /** Dernière ligne de chaque texte : d'où vient le texte (pur, testable). */
+    static String sourceLine(String versionTitle) {
+        String v = versionTitle == null ? "" : versionTitle.trim();
+        String he;
+        if (v.startsWith("Torat Emet")) he = "תורת אמת";
+        else if (v.startsWith("Miqra according to the Masorah")) he = "מקרא על פי המסורה";
+        else if (v.isEmpty()) he = "ספריא";
+        else he = v;
+        return "— מקור הנוסח: " + he + " (" + (v.isEmpty() ? "Sefaria" : v) + ")";
     }
 
     /** Aplati les tableaux imbriqués de Sefaria en une liste de paragraphes (pur, testable). */
