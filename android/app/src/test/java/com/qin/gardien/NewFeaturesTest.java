@@ -258,4 +258,11 @@ public class NewFeaturesTest {
         assertFalse(WallpaperArt.isArt("blue"));
         assertFalse(Backgrounds.isColor("art_sea"));
     }
+
+    @Test
+    public void lastMenuRowIsCentered() {
+        assertEquals(3, AppGrid.lastRowCount(9, 3));
+        assertEquals(2, AppGrid.lastRowCount(8, 3));
+        assertEquals(1, AppGrid.lastRowCount(5, 4));
+    }
 }

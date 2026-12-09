@@ -109,7 +109,7 @@ final class AppGrid {
                 mark.setStroke(dp(ctx, 3), Color.parseColor("#FFD54F"));
                 cell.setBackground(mark);
             } else {
-                cell.setBackground(null);
+                cell.setBackground(selector(ctx));    // cadre quand l'appli est choisie (flèches) ou touchée
             }
             ((TextView) cell.getChildAt(1)).setText(a.label);
             cell.setContentDescription(a.label);
@@ -117,11 +117,54 @@ final class AppGrid {
         }
     }
 
+    /**
+     * Grille dont la dernière ligne, si elle n'est pas pleine, est centrée au milieu de l'écran
+     * (au lieu d'être collée à droite ou à gauche).
+     */
+    static final class CenteredGrid extends GridView {
+        CenteredGrid(Context c) {
+            super(c);
+        }
+
+        @Override
+        protected void layoutChildren() {
+            super.layoutChildren();
+            centerLastRow();
+        }
+
+        private void centerLastRow() {
+            android.widget.ListAdapter a = getAdapter();
+            int n = a == null ? 0 : a.getCount(), cols = getNumColumns();
+            if (cols <= 1 || n == 0) return;
+            int k = lastRowCount(n, cols);
+            if (k == cols) return;
+            int first = n - k, cw = getColumnWidth(), hs = getHorizontalSpacing();
+            int shift = (cols - k) * (cw + hs) / 2;
+            boolean rtl = getLayoutDirection() == LAYOUT_DIRECTION_RTL;
+            for (int i = 0; i < getChildCount(); i++) {
+                int pos = getFirstVisiblePosition() + i;
+                if (pos < first) continue;
+                int j = pos - first;
+                int target = rtl ? getWidth() - getPaddingRight() - (j + 1) * cw - j * hs - shift
+                        : getPaddingLeft() + j * (cw + hs) + shift;
+                View v = getChildAt(i);
+                v.offsetLeftAndRight(target - v.getLeft());
+            }
+        }
+    }
+
+    /** Nombre d'applis sur la dernière ligne (pur, testable). */
+    static int lastRowCount(int n, int cols) {
+        int k = n % cols;
+        return k == 0 ? cols : k;
+    }
+
     static GridView make(Context c) {
-        GridView grid = new GridView(c);
+        GridView grid = new CenteredGrid(c);
         grid.setVerticalSpacing(dp(c, 20));
         grid.setPadding(dp(c, 4), dp(c, 4), dp(c, 4), dp(c, 6));
-        grid.setSelector(selector(c));      // cadre lumineux = appli sélectionnée (touches)
+        // Le cadre de l'appli choisie est dessiné par la case elle-même (suit la case centrée).
+        grid.setSelector(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
         grid.setDrawSelectorOnTop(false);
         grid.setFocusable(true);
         grid.setVerticalScrollBarEnabled(false);
