@@ -215,7 +215,7 @@ def test_08d_network_icons_hidden():
     wait_for(lambda: "wifi" in sh("settings", "get", "secure", "icon_blacklist"),
              timeout=20, what="icônes réseau cachées")
     cur = sh("settings", "get", "secure", "icon_blacklist")
-    for slot in ("wifi", "mobile", "vpn"):
+    for slot in ("wifi", "vpn"):
         assert slot in cur, f"{slot} visible : {cur}"
 
 

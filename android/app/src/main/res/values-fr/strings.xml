@@ -245,4 +245,8 @@
     <string name="secret_adv_shown">מתקדם visible</string>
     <string name="secret_touch_on">Écran tactile bloqué — touches seulement</string>
     <string name="secret_touch_off">Écran tactile débloqué</string>
+    <string name="secret_locked_title">Mode verrouillé</string>
+    <string name="secret_locked_sub">Écran tactile bloqué, מתקדם disparaît, volet du haut bloqué. Pour changer : taper *#code# (ton code)</string>
+    <string name="secret_locked_on">Mode verrouillé — touches seulement</string>
+    <string name="secret_locked_off">Mode normal — tactile, מתקדם et volet revenus</string>
 </resources>

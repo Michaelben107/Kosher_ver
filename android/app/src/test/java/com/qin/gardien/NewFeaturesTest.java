@@ -317,4 +317,10 @@ public class NewFeaturesTest {
         assertEquals(Policy.SECRET_NONE, Policy.secretKind("#3420#"));
         assertEquals("3420", Policy.secretDigits("*#3420*#"));
     }
+
+    @Test
+    public void simSignalStaysVisibleWifiHidden() {
+        assertFalse(Policy.HIDDEN_ICONS.contains("mobile"));
+        assertTrue(Policy.HIDDEN_ICONS.contains("wifi"));
+    }
 }

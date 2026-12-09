@@ -245,4 +245,8 @@
     <string name="secret_adv_shown">מתקדם מוצג</string>
     <string name="secret_touch_on">מסך המגע חסום — רק מקשים</string>
     <string name="secret_touch_off">מסך המגע פתוח</string>
+    <string name="secret_locked_title">מצב נעול</string>
+    <string name="secret_locked_sub">מסך המגע חסום, מתקדם נעלם והווילון העליון חסום. להחליף: לחייג *#קוד# (הקוד שלך)</string>
+    <string name="secret_locked_on">מצב נעול — רק מקשים</string>
+    <string name="secret_locked_off">מצב רגיל — מגע, מתקדם והווילון חזרו</string>
 </resources>

@@ -49,7 +49,7 @@ echo [6/8] Ecran toujours vertical (pas de rotation)...
 "%ADB%" shell pm grant %PKG% android.permission.READ_EXTERNAL_STORAGE >nul 2>&1
 "%ADB%" shell cmd role add-role-holder android.app.role.DIALER %PKG% >nul 2>&1
 "%ADB%" shell telecom set-default-dialer %PKG% >nul 2>&1
-"%ADB%" shell settings put secure icon_blacklist rotate,headset,wifi,mobile,vpn,airplane,ethernet,data_saver,hotspot
+"%ADB%" shell settings put secure icon_blacklist rotate,headset,wifi,vpn,airplane,ethernet,data_saver,hotspot
 "%ADB%" shell settings put system accelerometer_rotation 0
 "%ADB%" shell settings put system user_rotation 0
 if not exist "%~dp0fonds\" goto fonds_done

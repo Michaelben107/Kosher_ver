@@ -181,22 +181,11 @@ public class DialerActivity extends Activity {
         if (kind == Policy.SECRET_NONE || !Policy.checkPin(this, Policy.secretDigits(s))) return false;
         number.setLength(0);
         refresh();
-        if (kind == Policy.SECRET_ADVANCED) {
-            boolean hide = !Policy.advancedHidden(this);
-            Policy.setPref(this, "adv_hidden", hide);
-            android.widget.Toast.makeText(this, hide ? R.string.secret_adv_hidden : R.string.secret_adv_shown,
-                    android.widget.Toast.LENGTH_LONG).show();
-            if (!hide) {                         // on vient de le montrer : on l'ouvre tout de suite
-                Policy.authorizeSettings(this);
-                startActivity(new Intent(this, VaultActivity.class));
-                finish();
-            }
-        } else {
-            boolean lock = !Policy.touchLocked(this);
-            Policy.setPref(this, "touch_lock", lock);
-            android.widget.Toast.makeText(this, lock ? R.string.secret_touch_on : R.string.secret_touch_off,
-                    android.widget.Toast.LENGTH_LONG).show();
-        }
+        // Un seul code pour tout : tactile + מתקדם + volet du haut.
+        boolean lock = !Policy.lockedMode(this);
+        Policy.setPref(this, "locked_mode", lock);
+        android.widget.Toast.makeText(this, lock ? R.string.secret_locked_on : R.string.secret_locked_off,
+                android.widget.Toast.LENGTH_LONG).show();
         return true;
     }
 

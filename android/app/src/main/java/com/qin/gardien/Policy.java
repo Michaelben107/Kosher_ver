@@ -726,7 +726,7 @@ final class Policy {
      * Volet Android du haut fermé (par défaut) : il montrait l'engrenage des Paramètres, « ניהול »,
      * le crayon… À la place, notre volet à nous (flèche haut / glisser sur l'accueil).
      */
-    static boolean shadeBlocked(Context c) { return pref(c, "shade_block3", true); }
+    static boolean shadeBlocked(Context c) { return lockedMode(c) || pref(c, "shade_block4", false); }
     /** 2. Case « Notifications » dans le menu. */
     static boolean notifInMenu(Context c) { return pref(c, "notif_menu", false); }
     /** 3. Message sur l'écran de verrouillage. */
@@ -757,7 +757,8 @@ final class Policy {
     static boolean hideNetIcons(Context c) { return pref(c, "hide_net_icons", true); }
 
     /** Emplacements d'icônes cachés (heure et batterie restent). */
-    static final String HIDDEN_ICONS = "rotate,headset,wifi,mobile,vpn,airplane,ethernet,data_saver,hotspot";
+    // Le réseau du téléphone (barres de la carte SIM) reste visible ; le Wi-Fi et le VPN non.
+    static final String HIDDEN_ICONS = "rotate,headset,wifi,vpn,airplane,ethernet,data_saver,hotspot";
     static final String DEFAULT_ICONS = "rotate,headset";
 
     static String iconBlacklist(boolean hide) {
@@ -772,11 +773,15 @@ final class Policy {
 
     // ---- Codes secrets tapés dans le téléphone ----
 
-    /** מתקדם invisible partout (menu, volet) : on l'ouvre seulement avec *#code# dans le téléphone. */
-    static boolean advancedHidden(Context c) { return pref(c, "adv_hidden", false); }
+    /**
+     * « Mode verrouillé » (un seul code, *#code#, pour tout) : écran tactile bloqué, מתקדם invisible
+     * partout et volet du haut fermé. Le même code remet tout : tactile, מתקדם et volet.
+     */
+    static boolean lockedMode(Context c) { return pref(c, "locked_mode", false); }
 
-    /** Écran tactile bloqué : seulement les touches (code *#code*#). */
-    static boolean touchLocked(Context c) { return pref(c, "touch_lock", false); }
+    static boolean advancedHidden(Context c) { return lockedMode(c); }
+
+    static boolean touchLocked(Context c) { return lockedMode(c); }
 
     static final int SECRET_NONE = 0, SECRET_ADVANCED = 1, SECRET_TOUCH = 2;
 

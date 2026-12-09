@@ -376,20 +376,16 @@ public class AdvancedSettingsActivity extends Activity {
                 Policy.noKeyguard(this));
         prefSwitch(col, R.drawable.ic_shield, Ui.GREEN, R.string.adv_auto_grant, "auto_grant", Policy.autoGrant(this));
         prefSwitch(col, R.drawable.ic_eye_off, Ui.GREY, R.string.adv_hide_net_icons, "hide_net_icons", Policy.hideNetIcons(this));
-        prefSwitch(col, R.drawable.ic_block, Ui.RED, R.string.adv_block_shade, "shade_block3", Policy.shadeBlocked(this));
+        prefSwitch(col, R.drawable.ic_block, Ui.RED, R.string.adv_block_shade, "shade_block4", Policy.pref(this, "shade_block4", false));
         prefSwitch(col, R.drawable.ic_apps, Ui.BLUE, R.string.adv_close_apps, "close_on_home", Policy.closeOnHome(this));
         prefSwitch(col, R.drawable.ic_smartphone, Ui.TEAL, R.string.adv_portrait, "portrait_lock", Policy.portraitLock(this));
 
         Ui.section(col, getString(R.string.secret_header));
-        Ui.switchRow(col, R.drawable.ic_eye_off, Ui.PURPLE, getString(R.string.secret_adv_title),
-                getString(R.string.secret_adv_sub), Policy.advancedHidden(this), on -> {
-                    Policy.setPref(this, "adv_hidden", on);
+        Ui.switchRow(col, R.drawable.ic_lock, Ui.PURPLE, getString(R.string.secret_locked_title),
+                getString(R.string.secret_locked_sub), Policy.lockedMode(this), on -> {
+                    Policy.setPref(this, "locked_mode", on);
                     saved();
-                });
-        Ui.switchRow(col, R.drawable.ic_keyboard, Ui.RED, getString(R.string.secret_touch_title),
-                getString(R.string.secret_touch_sub), Policy.touchLocked(this), on -> {
-                    Policy.setPref(this, "touch_lock", on);
-                    saved();
+                    if (on) finish();                  // מתקדם vient de disparaître
                 });
         first.view.requestFocus();
     }

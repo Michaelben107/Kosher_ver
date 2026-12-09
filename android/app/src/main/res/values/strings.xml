@@ -245,4 +245,8 @@
     <string name="secret_adv_shown">מתקדם shown</string>
     <string name="secret_touch_on">Touch screen blocked — keys only</string>
     <string name="secret_touch_off">Touch screen unblocked</string>
+    <string name="secret_locked_title">Locked mode</string>
+    <string name="secret_locked_sub">Touch screen blocked, מתקדם disappears, top shade blocked. To switch: dial *#code# (your code)</string>
+    <string name="secret_locked_on">Locked mode — keys only</string>
+    <string name="secret_locked_off">Normal mode — touch, מתקדם and shade are back</string>
 </resources>
