@@ -95,4 +95,7 @@
     <string name="adv_installing">Installing %1$s…</string>
     <string name="adv_all_installed">Everything is installed</string>
     <string name="adv_reset_order">Back to A-Z order</string>
+    <string name="panel_silent">Silent</string>
+    <string name="silent_on">Silent mode on</string>
+    <string name="silent_off">Ringer on</string>
 </resources>

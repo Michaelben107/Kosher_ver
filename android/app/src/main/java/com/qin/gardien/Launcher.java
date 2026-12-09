@@ -72,6 +72,7 @@ public class Launcher extends Activity {
     private LinearLayout panel;
     private TextView btButton;
     private TextView torchButton;
+    private TextView silentButton;
     private GestureDetector gestures;
     private boolean arrange;
     private boolean torchOn;
@@ -261,7 +262,9 @@ public class Launcher extends Activity {
     private void endArrange() {
         arrange = false;
         adapter.picked = -1;
-        setIntent(new Intent(getIntent()).removeExtra(EXTRA_ARRANGE));
+        Intent cleared = new Intent(getIntent());
+        cleared.removeExtra(EXTRA_ARRANGE);
+        setIntent(cleared);
         arrangeBar.setVisibility(View.GONE);
         adapter.notifyDataSetChanged();
     }
@@ -284,6 +287,9 @@ public class Launcher extends Activity {
         btButton.setOnClickListener(v -> toggleBluetooth());
         torchButton = panelButton(R.drawable.ic_torch, getString(R.string.panel_torch));
         torchButton.setOnClickListener(v -> toggleTorch());
+        silentButton = panelButton(R.drawable.ic_silent, getString(R.string.panel_silent));
+        silentButton.setOnClickListener(v -> toggleSilent());
+        panel.addView(silentButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         panel.addView(btButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         panel.addView(torchButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -329,7 +335,7 @@ public class Launcher extends Activity {
         if (open) {
             refreshPanel();
             panel.setVisibility(View.VISIBLE);
-            btButton.requestFocus();
+            silentButton.requestFocus();
         } else {
             panel.setVisibility(View.GONE);
         }
@@ -338,6 +344,7 @@ public class Launcher extends Activity {
     private void refreshPanel() {
         paintPanelButton(btButton, bluetoothOn());
         paintPanelButton(torchButton, torchOn);
+        paintPanelButton(silentButton, isSilent());
     }
 
     private BluetoothAdapter bluetooth() {
@@ -464,6 +471,14 @@ public class Launcher extends Activity {
             }
             return super.onKeyDown(keyCode, event);   // flèches + OK dans le volet
         }
+        if (keyCode == KeyEvent.KEYCODE_POUND) {
+            // # : appui long = silencieux / sonnerie ; appui court = composer « # » (au relâchement).
+            if (event.getRepeatCount() == 0) {
+                event.startTracking();
+                poundLong = false;
+            }
+            return true;
+        }
         if (event.getRepeatCount() > 0) return super.onKeyDown(keyCode, event);
         switch (homeAction(keyCode)) {
             case KEY_MENU:
@@ -491,6 +506,55 @@ public class Launcher extends Activity {
             default:
                 return super.onKeyDown(keyCode, event);
         }
+    }
+
+    private boolean poundLong;
+
+    @Override
+    public boolean onKeyLongPress(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_POUND && !menuOpen() && !panelOpen()) {
+            poundLong = true;
+            toggleSilent();
+            return true;
+        }
+        return super.onKeyLongPress(keyCode, event);
+    }
+
+    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_POUND && !menuOpen() && !panelOpen()) {
+            if (!poundLong && !event.isCanceled()) {
+                startSafely(new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + android.net.Uri.encode("#"))));
+            }
+            poundLong = false;
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
+    }
+
+    private boolean isSilent() {
+        android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+        return am != null && am.getRingerMode() != android.media.AudioManager.RINGER_MODE_NORMAL;
+    }
+
+    /** Silencieux (on n'entend plus rien) ⇄ sonnerie normale. */
+    private void toggleSilent() {
+        android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+        if (am == null) return;
+        boolean toSilent = !isSilent();
+        try {
+            am.setRingerMode(toSilent ? android.media.AudioManager.RINGER_MODE_SILENT
+                    : android.media.AudioManager.RINGER_MODE_NORMAL);
+        } catch (SecurityException e) {
+            // sans l'accès « Ne pas déranger » : au moins le vibreur (aucun son)
+            try {
+                am.setRingerMode(toSilent ? android.media.AudioManager.RINGER_MODE_VIBRATE
+                        : android.media.AudioManager.RINGER_MODE_NORMAL);
+            } catch (SecurityException ignored) {
+            }
+        }
+        Toast.makeText(this, isSilent() ? R.string.silent_on : R.string.silent_off, Toast.LENGTH_SHORT).show();
+        if (panelOpen()) refreshPanel();
     }
 
     private boolean startSafely(Intent i) {

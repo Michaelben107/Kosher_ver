@@ -132,6 +132,8 @@ def provision(apk: str, pin: str, launch_setup: bool = True) -> None:
     sh("appops", "set", PKG, "WRITE_SETTINGS", "allow")
     # touches pendant un appel (serveur vocal) : tonalités envoyées directement
     sh("appops", "set", PKG, "MANAGE_ONGOING_CALLS", "allow")
+    # touche # = silencieux (accès « Ne pas déranger »)
+    sh("cmd", "notification", "allow_dnd", PKG)
     sh("settings", "put", "system", "accelerometer_rotation", "0")
     sh("settings", "put", "system", "user_rotation", "0")
 

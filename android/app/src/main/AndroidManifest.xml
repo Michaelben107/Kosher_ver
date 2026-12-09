@@ -18,6 +18,8 @@
     <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <!-- Silencieux avec la touche # -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- Reverrouillage à la seconde près après les 10 minutes de maintenance -->
     <uses-permission
         android:name="android.permission.SCHEDULE_EXACT_ALARM"
