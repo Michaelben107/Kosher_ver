@@ -472,12 +472,16 @@ final class Policy {
     /** Claviers (méthodes de saisie), y compris cachés : jamais cachés, sinon on ne peut plus écrire. */
     static Set<String> keyboards(Context c) {
         Set<String> out = new HashSet<>(getSet(c, "seen_ime"));
+        out.removeAll(FORBIDDEN);
         try {
             for (android.content.pm.ResolveInfo r : c.getPackageManager().queryIntentServices(
                     new Intent("android.view.InputMethod"),
                     android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES
                             | android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS)) {
-                if (r.serviceInfo != null) out.add(r.serviceInfo.packageName);
+                // Pas les applis interdites (ex. l'appli Google a une « saisie vocale »).
+                if (r.serviceInfo != null && !FORBIDDEN.contains(r.serviceInfo.packageName)) {
+                    out.add(r.serviceInfo.packageName);
+                }
             }
         } catch (RuntimeException ignored) {
         }
