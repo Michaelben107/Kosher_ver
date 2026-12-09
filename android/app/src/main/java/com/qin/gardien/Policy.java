@@ -95,7 +95,8 @@ final class Policy {
             "com.google.android.apps.nbu.files",         // Files by Google
             "com.google.android.apps.docs",              // Drive
             "com.google.android.videos",                 // Google TV
-            "com.google.android.apps.magazines"          // Google News
+            "com.google.android.apps.magazines",         // Google News
+            "com.google.android.calendar"                // Google Agenda (remplacé par Fossify Calendar)
     ));
 
     static boolean isForbidden(String pkg) {
@@ -166,7 +167,29 @@ final class Policy {
 
     /** Interdit = dans la liste fixe OU navigateur détecté sur ce téléphone. */
     static boolean isBlocked(Context c, String pkg) {
-        return isForbidden(pkg) || browsers(c).contains(pkg);
+        return isForbidden(pkg) || browsers(c).contains(pkg) || replaced(c).contains(pkg);
+    }
+
+    /** Applis Google remplacées par une vraie appli Android sans Google, dès que celle-ci est installée. */
+    static final String[][] REPLACEMENTS = {
+            {"com.google.android.contacts", "org.fossify.contacts"},
+    };
+
+    static Set<String> replaced(Context c) {
+        Set<String> out = new HashSet<>();
+        for (String[] r : REPLACEMENTS) {
+            if (installed(c, r[1])) out.add(r[0]);
+        }
+        return out;
+    }
+
+    static boolean installed(Context c, String pkg) {
+        try {
+            c.getPackageManager().getPackageInfo(pkg, 0);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------- état
@@ -401,6 +424,7 @@ final class Policy {
 
         Set<String> blocked = new HashSet<>(browsers(c));
         blocked.addAll(FORBIDDEN);
+        blocked.addAll(replaced(c));
         // Les interdits sortent de la liste autorisée, même s'ils y avaient été mis.
         if (allow.removeAll(blocked)) putSet(c, "allow", allow);
 
@@ -409,7 +433,7 @@ final class Policy {
         all.addAll(blocked);
 
         for (String p : all) {
-            boolean show = keep.contains(p) || (allow.contains(p) && !blocked.contains(p));
+            boolean show = !blocked.contains(p) && (keep.contains(p) || allow.contains(p));
             try {
                 d.setApplicationHidden(a, p, !show);
                 if (d.isApplicationHidden(a, p)) hidden.add(p);
@@ -509,6 +533,7 @@ final class Policy {
         // Les interdits (Chrome, Play, YouTube, Drive…) ne sont même pas proposés.
         all.removeAll(FORBIDDEN);
         all.removeAll(browsers(c));
+        all.removeAll(replaced(c));
         all.removeAll(settingsPackages(c));
         return new java.util.ArrayList<>(all);
     }
@@ -534,7 +559,7 @@ final class Policy {
     /** 3. Message sur l'écran de verrouillage. */
     static boolean lockMessageOn(Context c) { return pref(c, "lock_msg", true); }
     /** Étiquettes des touches en bas de l'accueil (Contacts / Menu). */
-    static boolean softLabels(Context c) { return pref(c, "soft_labels", true); }
+    static boolean softLabels(Context c) { return pref(c, "soft_labels", false); }
     /** 4. Badge cachère sous l'horloge. */
     static boolean badgeOn(Context c) { return pref(c, "badge", true); }
 
@@ -712,17 +737,50 @@ final class Policy {
             "clients1.google.com", "clients2.google.com", "clients3.google.com",
             "clients4.google.com", "clients6.google.com",
             "googleapis.com", "gstatic.com", "googleusercontent.com", "ggpht.com",
-            "waze.com",
+            "waze.com", "waze.co.il", "crashlytics.com", "maps.google.com",   // Waze (pubs bloquées plus bas)
             "organicmaps.app", "omaps.app",
             "f-droid.org",
             "sefaria.org",
             "time.android.com", "ntp.org", "connectivitycheck.android.com"
     ));
 
+    /** Toujours bloqués, même sous un domaine autorisé : les pubs (Waze, Google). */
+    static final Set<String> AD_DOMAINS = new HashSet<>(Arrays.asList(
+            "ads-resources.waze.com", "ads-resources-legacy.waze.com", "adsassets.waze.com",
+            "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+            "pagead2.googlesyndication.com", "adservice.google.com", "admob.com"
+    ));
+
     static Set<String> filterAllowlist(Context c) {
         Set<String> out = new HashSet<>(KOSHER_DOMAINS);
         out.addAll(getSet(c, "domains"));
         return out;
+    }
+
+    /** Applis à qui on ouvre Internet entièrement (hors filtre) — choisi derrière le code. */
+    static Set<String> openInternetApps(Context c) {
+        Set<String> s = getSet(c, "open_apps");
+        s.removeIf(p -> isForbidden(p));        // jamais pour Chrome, Play, YouTube…
+        return s;
+    }
+
+    static void setOpenInternet(Context c, String pkg, boolean open) {
+        if (open && isBlocked(c, pkg)) return;
+        Set<String> s = getSet(c, "open_apps");
+        if (open) s.add(pkg); else s.remove(pkg);
+        putSet(c, "open_apps", s);
+        reloadFilter(c);
+    }
+
+    /** Autorise un domaine (et ses sous-domaines) dans le filtre. */
+    static void allowDomain(Context c, String domain) {
+        String d = domain == null ? "" : domain.trim().toLowerCase(java.util.Locale.ROOT);
+        if (d.startsWith("www.")) d = d.substring(4);
+        if (d.isEmpty() || !d.contains(".")) return;
+        Set<String> s = getSet(c, "domains");
+        s.add(d);
+        putSet(c, "domains", s);
+        reloadFilter(c);
     }
 
     /** Demande au filtre de relire ses règles tout de suite. */

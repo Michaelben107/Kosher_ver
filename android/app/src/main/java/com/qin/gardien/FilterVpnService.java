@@ -45,6 +45,38 @@ public class FilterVpnService extends VpnService {
     private ParcelFileDescriptor iface;
     private Thread worker;
 
+    /** Derniers domaines bloqués (pour les autoriser d'un appui dans les réglages). */
+    private static final java.util.LinkedHashMap<String, Long> RECENT_BLOCKED = new java.util.LinkedHashMap<>();
+
+    static void noteBlocked(String domain) {
+        if (domain == null || domain.isEmpty()) return;
+        synchronized (RECENT_BLOCKED) {
+            RECENT_BLOCKED.remove(domain);
+            RECENT_BLOCKED.put(domain, System.currentTimeMillis());
+            while (RECENT_BLOCKED.size() > 40) {
+                RECENT_BLOCKED.remove(RECENT_BLOCKED.keySet().iterator().next());
+            }
+        }
+    }
+
+    /** Les domaines bloqués, le plus récent d'abord. */
+    static java.util.List<String> recentBlocked() {
+        synchronized (RECENT_BLOCKED) {
+            java.util.List<String> out = new java.util.ArrayList<>(RECENT_BLOCKED.keySet());
+            java.util.Collections.reverse(out);
+            return out;
+        }
+    }
+
+    static void forgetBlocked(String domain) {
+        synchronized (RECENT_BLOCKED) {
+            RECENT_BLOCKED.remove(domain);
+        }
+    }
+
+    /** Applis avec Internet ouvert (hors filtre), telles qu'appliquées à l'interface actuelle. */
+    private Set<String> openAppsApplied = new java.util.HashSet<>();
+
     private volatile boolean whitelistMode;
     private volatile Set<String> blocklist;
     private volatile Set<String> allowlist;
@@ -63,6 +95,11 @@ public class FilterVpnService extends VpnService {
         }
         if (intent != null && ACTION_RELOAD.equals(intent.getAction()) && running) {
             loadRules();
+            if (!openAppsApplied.equals(Policy.openInternetApps(this))) {
+                // La liste des applis hors filtre ne se change qu'en recréant l'interface.
+                restart();
+                return START_STICKY;
+            }
             Log.i(TAG, "règles rechargées (whitelist=" + whitelistMode + ")");
             return START_STICKY;
         }
@@ -81,6 +118,17 @@ public class FilterVpnService extends VpnService {
                     .addRoute(TUN_DNS, 32)   // on ne capte QUE le DNS ; le reste passe normalement
                     .setBlocking(true)
                     .setMtu(1500);
+            Set<String> open = Policy.openInternetApps(this);
+            Set<String> applied = new java.util.HashSet<>();
+            for (String pkg : open) {
+                try {
+                    b.addDisallowedApplication(pkg);    // cette appli n'utilise pas le filtre
+                    applied.add(pkg);
+                } catch (Exception ignored) {
+                    // pas installée : on l'ajoutera au prochain redémarrage du filtre
+                }
+            }
+            openAppsApplied = open;
             iface = b.establish();
             if (iface == null) {
                 Log.w(TAG, "interface VPN non établie");
@@ -101,6 +149,21 @@ public class FilterVpnService extends VpnService {
         if (worker != null) worker.interrupt();
         closeIface();
         stopSelf();
+    }
+
+    private void restart() {
+        running = false;
+        if (worker != null) {
+            worker.interrupt();
+        }
+        closeIface();
+        if (worker != null) {
+            try {
+                worker.join(2000);
+            } catch (InterruptedException ignored) {
+            }
+        }
+        start();
     }
 
     private void closeIface() {
@@ -172,6 +235,7 @@ public class FilterVpnService extends VpnService {
             response = forward(dns, upstream);
             if (response == null) return;              // pas de réponse : on laisse tomber (l'appli réessaiera)
         } else {
+            noteBlocked(domain == null ? null : domain.toLowerCase(Locale.ROOT));
             response = nxdomain(dns);
         }
         writeBack(pkt, ihl, udp, response, out);
@@ -180,6 +244,7 @@ public class FilterVpnService extends VpnService {
     private boolean isAllowed(String domain) {
         if (domain == null) return true;
         domain = domain.toLowerCase(Locale.ROOT);
+        if (matches(domain, Policy.AD_DOMAINS)) return false;   // pubs : jamais
         if (whitelistMode) {
             return matches(domain, allowlist);
         }

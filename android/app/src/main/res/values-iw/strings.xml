@@ -77,4 +77,22 @@
     <string name="soft_contacts">אנשי קשר</string>
     <string name="adv_soft_labels">שמות המקשים בתחתית מסך הבית</string>
     <string name="adv_no_keyguard">בלי מסך נעילה (ישר למסך הבית)</string>
+    <string name="vault_wifi">Wi-Fi</string>
+    <string name="vault_arrange">סידור התפריט</string>
+    <string name="vault_settings">הגדרות</string>
+    <string name="arrange_hint">בחרי אפליקציה ואז את המקום שלה</string>
+    <string name="panel_bluetooth">בלוטות\'</string>
+    <string name="panel_torch">פנס</string>
+    <string name="adv_place_menu">בתפריט</string>
+    <string name="adv_place_vault">במתקדם</string>
+    <string name="adv_place_off">כבויה</string>
+    <string name="adv_open_internet">אינטרנט פתוח (בלי סינון)</string>
+    <string name="adv_blocked_header">אתרים שנחסמו לאחרונה</string>
+    <string name="adv_no_blocked">לא נחסם כלום לאחרונה</string>
+    <string name="adv_allow">לאשר</string>
+    <string name="adv_install_header">התקנת אפליקציה</string>
+    <string name="adv_install">התקנה: %1$s</string>
+    <string name="adv_installing">מתקין %1$s…</string>
+    <string name="adv_all_installed">הכל מותקן</string>
+    <string name="adv_reset_order">חזרה לסדר א-ב</string>
 </resources>

@@ -1,20 +1,110 @@
 {
   "_note": "Applis proposées pendant la configuration. 'url' = lien direct vers l'APK officiel. Les applis open-source SANS PUB viennent de F-Droid (liens vérifiés). Une url vide = appli affichée mais marquée 'source à configurer' (on n'héberge jamais soi-même les applis des autres : y mettre le lien officiel de l'éditeur). Les codes de version F-Droid (le _NN dans l'URL) sont à rafraîchir à chaque build.",
   "apps": [
-    { "package": "com.whatsapp",                 "label": "WhatsApp",              "category": "Communication", "default": true,  "url": "https://www.whatsapp.com/android/current/WhatsApp.apk" },
-    { "package": "org.fossify.contacts",          "label": "Contacts (local)",      "category": "Téléphone",     "default": true,  "url": "https://f-droid.org/repo/org.fossify.contacts_13.apk" },
-    { "package": "org.fossify.gallery",           "label": "Galerie photos (local)","category": "Photos",        "default": true,  "url": "https://f-droid.org/repo/org.fossify.gallery_50.apk" },
-    { "package": "net.sourceforge.opencamera",    "label": "Appareil photo",        "category": "Photos",        "default": true,  "url": "https://f-droid.org/repo/net.sourceforge.opencamera_96.apk" },
-    { "package": "org.fossify.messages",          "label": "SMS (sans pub)",        "category": "Téléphone",     "default": false, "url": "https://f-droid.org/repo/org.fossify.messages_23.apk" },
-    { "package": "net.thunderbird.android",       "label": "E-mail (Thunderbird)",  "category": "Communication", "default": false, "url": "https://f-droid.org/repo/net.thunderbird.android_28.apk" },
-    { "package": "app.organicmaps",               "label": "Cartes hors-ligne (sans pub)", "category": "Navigation", "default": false, "url": "https://f-droid.org/repo/app.organicmaps_26092932.apk" },
-    { "package": "org.fossify.filemanager",       "label": "Fichiers",              "category": "Utilitaires",   "default": false, "url": "https://f-droid.org/repo/org.fossify.filemanager_13.apk" },
-    { "package": "com.google.android.gm",         "label": "Gmail",                 "category": "Communication", "default": true,  "url": "" },
-    { "package": "com.waze",                      "label": "Waze (contient des pubs)", "category": "Navigation", "default": false, "url": "" },
-    { "package": "com.tranzmate",                 "label": "Moovit",                "category": "Navigation",    "default": false, "url": "" },
-    { "package": "com.bnhp.payments.paymentsapp", "label": "Bit",                   "category": "Argent",        "default": false, "url": "" },
-    { "package": "com.hebrewcal",                 "label": "Loua'h - Calendrier, Zmanim, Siddour, Tehillim (sans pub)", "category": "Torah", "default": true, "url": "https://f-droid.org/repo/com.hebrewcal_32.apk" },
-    { "package": "org.sefaria.sefaria",           "label": "Sefaria (Play Store)",  "category": "Torah",         "default": false, "url": "" },
-    { "package": "com.ichhabad.siddur",           "label": "Siddour / Tehillim (autre)", "category": "Torah",    "default": false, "url": "" }
+    {
+      "package": "com.whatsapp",
+      "label": "WhatsApp",
+      "category": "Communication",
+      "default": true,
+      "url": "https://www.whatsapp.com/android/current/WhatsApp.apk"
+    },
+    {
+      "package": "org.fossify.contacts",
+      "label": "Contacts (local)",
+      "category": "Téléphone",
+      "default": true,
+      "url": "https://f-droid.org/repo/org.fossify.contacts_13.apk"
+    },
+    {
+      "package": "org.fossify.gallery",
+      "label": "Galerie photos (local)",
+      "category": "Photos",
+      "default": true,
+      "url": "https://f-droid.org/repo/org.fossify.gallery_50.apk"
+    },
+    {
+      "package": "net.sourceforge.opencamera",
+      "label": "Appareil photo",
+      "category": "Photos",
+      "default": true,
+      "url": "https://f-droid.org/repo/net.sourceforge.opencamera_96.apk"
+    },
+    {
+      "package": "org.fossify.messages",
+      "label": "SMS (sans pub)",
+      "category": "Téléphone",
+      "default": false,
+      "url": "https://f-droid.org/repo/org.fossify.messages_23.apk"
+    },
+    {
+      "package": "org.fossify.calendar",
+      "label": "Agenda (sans Google, sans pub)",
+      "category": "Utilitaires",
+      "default": true,
+      "url": "https://f-droid.org/repo/org.fossify.calendar_25.apk"
+    },
+    {
+      "package": "net.thunderbird.android",
+      "label": "E-mail (Thunderbird)",
+      "category": "Communication",
+      "default": false,
+      "url": "https://f-droid.org/repo/net.thunderbird.android_28.apk"
+    },
+    {
+      "package": "app.organicmaps",
+      "label": "Cartes hors-ligne (sans pub)",
+      "category": "Navigation",
+      "default": false,
+      "url": "https://f-droid.org/repo/app.organicmaps_26092932.apk"
+    },
+    {
+      "package": "org.fossify.filemanager",
+      "label": "Fichiers",
+      "category": "Utilitaires",
+      "default": false,
+      "url": "https://f-droid.org/repo/org.fossify.filemanager_13.apk"
+    },
+    {
+      "package": "com.google.android.gm",
+      "label": "Gmail",
+      "category": "Communication",
+      "default": true,
+      "url": ""
+    },
+    {
+      "package": "com.waze",
+      "label": "Waze (contient des pubs)",
+      "category": "Navigation",
+      "default": false,
+      "url": ""
+    },
+    {
+      "package": "com.bnhp.payments.paymentsapp",
+      "label": "Bit",
+      "category": "Argent",
+      "default": false,
+      "url": ""
+    },
+    {
+      "package": "com.hebrewcal",
+      "label": "Loua'h - Calendrier, Zmanim, Siddour, Tehillim (sans pub)",
+      "category": "Torah",
+      "default": true,
+      "url": "https://f-droid.org/repo/com.hebrewcal_32.apk"
+    },
+    {
+      "package": "org.sefaria.sefaria",
+      "label": "Sefaria (Play Store)",
+      "category": "Torah",
+      "default": false,
+      "url": ""
+    },
+    {
+      "package": "com.ichhabad.siddur",
+      "label": "Siddour / Tehillim (autre)",
+      "category": "Torah",
+      "default": false,
+      "url": ""
+    }
   ]
 }

@@ -1,0 +1,95 @@
+package com.qin.gardien;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.os.Bundle;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.GridView;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * « מתקדם » : ouvert après le code. Même grille d'icônes que le menu :
+ * les applis rangées ici (pas dans le menu), puis Wi-Fi, « bouger le menu » et Réglages.
+ */
+public class VaultActivity extends Activity {
+
+    static final String ITEM_WIFI = "@wifi";
+    static final String ITEM_ARRANGE = "@arrange";
+    static final String ITEM_SETTINGS = "@settings";
+
+    private GridView grid;
+    private final AppGrid.Adapter adapter = new AppGrid.Adapter(this);
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackground(AppGrid.bg());
+        root.setPadding(dp(12), dp(30), dp(12), dp(10));
+        grid = AppGrid.make(this);
+        grid.setOnItemClickListener((p, v, pos, id) -> open(adapter.items.get(pos)));
+        root.addView(grid, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        setContentView(root);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        load();
+        grid.requestFocus();
+    }
+
+    private void load() {
+        PackageManager pm = getPackageManager();
+        List<AppGrid.Item> list = new ArrayList<>();
+        for (String p : Policy.getSet(this, "discreet")) {
+            if (Policy.isBlocked(this, p) || pm.getLaunchIntentForPackage(p) == null) continue;
+            try {
+                list.add(new AppGrid.Item(p, pm.getApplicationLabel(pm.getApplicationInfo(p, 0)),
+                        pm.getApplicationIcon(p)));
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
+        }
+        Collections.sort(list, Comparator.comparing(a -> a.label.toString().toLowerCase(Locale.ROOT)));
+        list.add(new AppGrid.Item(ITEM_WIFI, getString(R.string.vault_wifi), getDrawable(R.drawable.ic_wifi)));
+        list.add(new AppGrid.Item(ITEM_ARRANGE, getString(R.string.vault_arrange), getDrawable(R.drawable.ic_arrange)));
+        list.add(new AppGrid.Item(ITEM_SETTINGS, getString(R.string.vault_settings), getDrawable(R.drawable.ic_settings)));
+        adapter.items = list;
+        AppGrid.apply(grid, adapter, Policy.iconSize(this));
+    }
+
+    private void open(AppGrid.Item it) {
+        Intent i;
+        switch (it.pkg) {
+            case ITEM_WIFI:
+                i = new Intent(android.provider.Settings.ACTION_WIFI_SETTINGS);
+                break;
+            case ITEM_ARRANGE:
+                i = new Intent(this, Launcher.class).putExtra(Launcher.EXTRA_ARRANGE, true);
+                break;
+            case ITEM_SETTINGS:
+                i = new Intent(this, AdvancedSettingsActivity.class);
+                break;
+            default:
+                i = getPackageManager().getLaunchIntentForPackage(it.pkg);
+        }
+        if (i == null) return;
+        try {
+            if (!ITEM_SETTINGS.equals(it.pkg)) i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private int dp(int v) {
+        return AppGrid.dp(this, v);
+    }
+}

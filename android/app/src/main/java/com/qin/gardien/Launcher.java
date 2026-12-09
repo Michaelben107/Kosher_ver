@@ -1,12 +1,16 @@
 package com.qin.gardien;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
-import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.hardware.camera2.CameraCharacteristics;
+import android.hardware.camera2.CameraManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,8 +21,8 @@ import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.BaseAdapter;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -30,32 +34,30 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * Écran d'accueil façon téléphone à touches (Nokia), look cachère.
+ * Écran d'accueil façon téléphone à touches (Nokia), sur le fond d'écran du téléphone.
  *
- * Accueil : horloge, date et (si activé) le badge « טלפון כשר ». Aucun bouton,
- * aucun texte d'aide. Touche OK (centre) ou glisser vers le haut : le menu
- * s'ouvre en plein écran. Dans la grille : les applis autorisées, puis « מנהל »
- * (Manager) comme une appli, protégé par le code. Les applis interdites (Chrome,
- * Play, YouTube…) n'apparaissent jamais.
+ * Accueil : horloge et date. OK ou glisser vers le haut : le menu (grille d'icônes,
+ * sans titre, depuis le haut). Glisser vers le bas : petit volet avec Bluetooth et
+ * lampe torche seulement (pas de Wi-Fi). « מתקדם » est une appli de la grille,
+ * protégée par le code, qui contient les autres applis et les réglages.
+ * Mode « bouger » (depuis מתקדם) : on choisit une appli, puis sa nouvelle place.
  */
 public class Launcher extends Activity {
 
     /** Entrées spéciales de la grille (pas de vraies applis). */
     static final String ITEM_MANAGER = "@manager";
     static final String ITEM_NOTIFS = "@notifs";
-
-    private static final class App {
-        final String pkg;
-        final CharSequence label;
-        final Drawable icon;
-        App(String p, CharSequence l, Drawable i) { pkg = p; label = l; icon = i; }
-        boolean special() { return pkg.startsWith("@"); }
-    }
+    /** Extra : ouvrir le menu en mode « bouger ». */
+    static final String EXTRA_ARRANGE = "arrange";
+    /** Répertoire sans Google, ouvert par la touche « chat ». */
+    static final String CONTACTS_APP = "org.fossify.contacts";
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView clock;
@@ -63,10 +65,17 @@ public class Launcher extends Activity {
     private TextView badge;
     private LinearLayout softKeys;
     private GridView grid;
+    private final AppGrid.Adapter adapter = new AppGrid.Adapter(this);
     private LinearLayout homeView;
     private LinearLayout menuView;
+    private TextView arrangeBar;
+    private LinearLayout panel;
+    private TextView btButton;
+    private TextView torchButton;
     private GestureDetector gestures;
-    private List<App> apps = new ArrayList<>();
+    private boolean arrange;
+    private boolean torchOn;
+    private String torchId;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -79,36 +88,55 @@ public class Launcher extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
         // Accueil = le fond d'écran du téléphone (le même que l'écran verrouillé) ; le menu a son propre fond.
+        FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Color.TRANSPARENT);
 
         buildHome(root);
         buildMenu(root);
+        buildPanel(root);
         setContentView(root);
+        arrange = getIntent().getBooleanExtra(EXTRA_ARRANGE, false);
 
         gestures = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override
+            public boolean onDown(MotionEvent e) {
+                return true;
+            }
+
+            @Override
             public boolean onFling(MotionEvent e1, MotionEvent e2, float vx, float vy) {
-                if (e1 == null || e2 == null) return false;
-                if (!menuOpen() && e1.getY() - e2.getY() > dp(60) && Math.abs(vy) > 150) {
-                    showMenu(true);
-                    return true;
+                if (e1 == null || e2 == null || menuOpen()) return false;
+                float dy = e2.getY() - e1.getY();
+                if (Math.abs(vy) < 150 || Math.abs(dy) < dp(60)) return false;
+                if (dy < 0) {                       // vers le haut
+                    if (panelOpen()) showPanel(false);
+                    else showMenu(true);
+                } else if (!panelOpen()) {          // vers le bas
+                    showPanel(true);
                 }
-                return false;
+                return true;
             }
         });
+        setupTorch();
+        grantBluetooth();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        arrange = intent.getBooleanExtra(EXTRA_ARRANGE, false);
     }
 
     // ------------------------------------------------------------ accueil
 
-    private void buildHome(LinearLayout parent) {
+    private void buildHome(FrameLayout parent) {
         homeView = new LinearLayout(this);
         homeView.setOrientation(LinearLayout.VERTICAL);
         homeView.setGravity(Gravity.CENTER_HORIZONTAL);
         homeView.setPadding(dp(24), dp(64), dp(24), dp(16));
-        parent.addView(homeView, new LinearLayout.LayoutParams(
+        parent.addView(homeView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         clock = new TextView(this);
@@ -166,38 +194,35 @@ public class Launcher extends Activity {
         return t;
     }
 
-    // ------------------------------------------------------------ menu plein écran
+    // ------------------------------------------------------------ menu plein écran (sans titre)
 
-    private void buildMenu(LinearLayout parent) {
+    private void buildMenu(FrameLayout parent) {
         menuView = new LinearLayout(this);
         menuView.setOrientation(LinearLayout.VERTICAL);
         menuView.setVisibility(View.GONE);
-        menuView.setBackground(bg());
-        menuView.setPadding(dp(12), dp(36), dp(12), dp(10));
-        parent.addView(menuView, new LinearLayout.LayoutParams(
+        menuView.setBackground(AppGrid.bg());
+        menuView.setPadding(dp(12), dp(30), dp(12), dp(10));
+        parent.addView(menuView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        TextView title = new TextView(this);
-        title.setText(R.string.menu_open);
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(22);
-        title.setGravity(Gravity.CENTER);
-        title.setPadding(0, 0, 0, dp(16));
-        menuView.addView(title);
+        // Bandeau visible seulement en mode « bouger ».
+        arrangeBar = new TextView(this);
+        arrangeBar.setText(R.string.arrange_hint);
+        arrangeBar.setTextColor(Color.parseColor("#FFD54F"));
+        arrangeBar.setTextSize(15);
+        arrangeBar.setGravity(Gravity.CENTER);
+        arrangeBar.setPadding(0, 0, 0, dp(10));
+        arrangeBar.setVisibility(View.GONE);
+        menuView.addView(arrangeBar);
 
-        grid = new GridView(this);
-        grid.setVerticalSpacing(dp(20));
-        grid.setPadding(dp(4), dp(4), dp(4), dp(6));
-        grid.setSelector(selector());          // cadre lumineux = appli sélectionnée (touches)
-        grid.setDrawSelectorOnTop(false);
-        grid.setFocusable(true);
-        grid.setVerticalScrollBarEnabled(false);
-        grid.setOnItemClickListener((p, v, pos, id) -> open(apps.get(pos)));
+        grid = AppGrid.make(this);
+        grid.setOnItemClickListener((p, v, pos, id) -> {
+            if (arrange) arrangeTap(pos);
+            else open(adapter.items.get(pos));
+        });
         menuView.addView(grid, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
-
-    // ------------------------------------------------------------ ouverture / fermeture
 
     private boolean menuOpen() {
         return menuView != null && menuView.getVisibility() == View.VISIBLE;
@@ -205,9 +230,191 @@ public class Launcher extends Activity {
 
     private void showMenu(boolean open) {
         if (menuView == null || homeView == null) return;
+        if (open) showPanel(false);
         menuView.setVisibility(open ? View.VISIBLE : View.GONE);
         homeView.setVisibility(open ? View.GONE : View.VISIBLE);
-        if (open) grid.requestFocus();
+        arrangeBar.setVisibility(open && arrange ? View.VISIBLE : View.GONE);
+        if (open) {
+            grid.setSelection(0);
+            grid.requestFocus();
+        }
+    }
+
+    // ------------------------------------------------------------ mode « bouger »
+
+    /** 1er appui : on choisit l'appli. 2e appui : elle va à cette place. */
+    private void arrangeTap(int pos) {
+        if (adapter.picked < 0) {
+            adapter.picked = pos;
+            adapter.notifyDataSetChanged();
+            return;
+        }
+        List<String> keys = new ArrayList<>();
+        for (AppGrid.Item it : adapter.items) keys.add(it.pkg);
+        List<String> order = MenuOrder.moved(keys, adapter.picked, pos);
+        MenuOrder.save(this, order);
+        adapter.picked = -1;
+        loadApps();
+        grid.setSelection(pos);
+    }
+
+    private void endArrange() {
+        arrange = false;
+        adapter.picked = -1;
+        setIntent(new Intent(getIntent()).removeExtra(EXTRA_ARRANGE));
+        arrangeBar.setVisibility(View.GONE);
+        adapter.notifyDataSetChanged();
+    }
+
+    // ------------------------------------------------------------ volet du haut : Bluetooth + lampe
+
+    private void buildPanel(FrameLayout parent) {
+        panel = new LinearLayout(this);
+        panel.setOrientation(LinearLayout.HORIZONTAL);
+        panel.setGravity(Gravity.CENTER);
+        panel.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        GradientDrawable card = new GradientDrawable();
+        card.setColor(Color.parseColor("#E616233F"));
+        card.setCornerRadii(new float[]{0, 0, 0, 0, dp(24), dp(24), dp(24), dp(24)});
+        panel.setBackground(card);
+        panel.setPadding(dp(16), dp(36), dp(16), dp(22));
+        panel.setVisibility(View.GONE);
+
+        btButton = panelButton(R.drawable.ic_bluetooth, getString(R.string.panel_bluetooth));
+        btButton.setOnClickListener(v -> toggleBluetooth());
+        torchButton = panelButton(R.drawable.ic_torch, getString(R.string.panel_torch));
+        torchButton.setOnClickListener(v -> toggleTorch());
+        panel.addView(btButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        panel.addView(torchButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        parent.addView(panel, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
+    }
+
+    private TextView panelButton(int icon, String label) {
+        TextView t = new TextView(this);
+        t.setText(label);
+        t.setTextColor(Color.WHITE);
+        t.setTextSize(14);
+        t.setGravity(Gravity.CENTER);
+        t.setFocusable(true);
+        t.setCompoundDrawablePadding(dp(8));
+        t.setPadding(dp(6), dp(8), dp(6), dp(8));
+        t.setBackground(AppGrid.selector(this));
+        t.setTag(icon);
+        return t;
+    }
+
+    /** Icône ronde : allumée = claire, éteinte = sombre. */
+    private void paintPanelButton(TextView t, boolean on) {
+        android.graphics.drawable.Drawable ic = getDrawable((Integer) t.getTag()).mutate();
+        ic.setTint(on ? Color.parseColor("#16233F") : Color.WHITE);
+        GradientDrawable round = new GradientDrawable();
+        round.setShape(GradientDrawable.OVAL);
+        round.setColor(on ? Color.parseColor("#E8EEFF") : Color.parseColor("#33FFFFFF"));
+        int size = dp(64), pad = dp(16);
+        android.graphics.drawable.LayerDrawable d =
+                new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{round, ic});
+        d.setLayerInset(1, pad, pad, pad, pad);
+        d.setBounds(0, 0, size, size);
+        t.setCompoundDrawables(null, d, null, null);
+    }
+
+    private boolean panelOpen() {
+        return panel != null && panel.getVisibility() == View.VISIBLE;
+    }
+
+    private void showPanel(boolean open) {
+        if (panel == null) return;
+        if (open) {
+            refreshPanel();
+            panel.setVisibility(View.VISIBLE);
+            btButton.requestFocus();
+        } else {
+            panel.setVisibility(View.GONE);
+        }
+    }
+
+    private void refreshPanel() {
+        paintPanelButton(btButton, bluetoothOn());
+        paintPanelButton(torchButton, torchOn);
+    }
+
+    private BluetoothAdapter bluetooth() {
+        BluetoothManager m = getSystemService(BluetoothManager.class);
+        return m == null ? null : m.getAdapter();
+    }
+
+    private boolean bluetoothOn() {
+        BluetoothAdapter a = bluetooth();
+        try {
+            return a != null && a.isEnabled();
+        } catch (SecurityException e) {
+            return false;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void toggleBluetooth() {
+        BluetoothAdapter a = bluetooth();
+        if (a == null) return;
+        boolean on = bluetoothOn();
+        boolean ok;
+        try {
+            ok = on ? a.disable() : a.enable();
+        } catch (SecurityException e) {
+            ok = false;
+        }
+        if (!ok && !on) {
+            // Pas le droit d'allumer directement : la petite fenêtre Android « Activer le Bluetooth ? »
+            startSafely(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
+        }
+        handler.postDelayed(this::refreshPanel, 800);
+        handler.postDelayed(this::refreshPanel, 2500);
+    }
+
+    /** Le propriétaire de l'appareil s'accorde lui-même le droit d'allumer le Bluetooth. */
+    private void grantBluetooth() {
+        if (android.os.Build.VERSION.SDK_INT < 31 || !Policy.isOwner(this)) return;
+        try {
+            Policy.dpm(this).setPermissionGrantState(Policy.admin(this), getPackageName(),
+                    Manifest.permission.BLUETOOTH_CONNECT,
+                    android.app.admin.DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED);
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private void setupTorch() {
+        CameraManager cm = getSystemService(CameraManager.class);
+        if (cm == null) return;
+        try {
+            for (String id : cm.getCameraIdList()) {
+                Boolean flash = cm.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE);
+                if (Boolean.TRUE.equals(flash)) {
+                    torchId = id;
+                    break;
+                }
+            }
+            cm.registerTorchCallback(new CameraManager.TorchCallback() {
+                @Override
+                public void onTorchModeChanged(String cameraId, boolean enabled) {
+                    if (cameraId.equals(torchId)) {
+                        torchOn = enabled;
+                        if (panelOpen()) refreshPanel();
+                    }
+                }
+            }, handler);
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void toggleTorch() {
+        CameraManager cm = getSystemService(CameraManager.class);
+        if (cm == null || torchId == null) return;
+        try {
+            cm.setTorchMode(torchId, !torchOn);
+        } catch (Exception ignored) {
+        }
     }
 
     @Override
@@ -215,8 +422,17 @@ public class Launcher extends Activity {
         return gestures != null && gestures.onTouchEvent(e);
     }
 
+    @Override
+    public boolean dispatchTouchEvent(MotionEvent e) {
+        // Les gestes marchent aussi par-dessus l'horloge et le volet.
+        if (!menuOpen() && gestures != null) gestures.onTouchEvent(e);
+        return super.dispatchTouchEvent(e);
+    }
+
+    // ------------------------------------------------------------ touches
+
     // Actions des touches sur l'accueil, comme un téléphone à touches.
-    static final int KEY_NONE = 0, KEY_MENU = 1, KEY_DIAL = 2, KEY_CALL_LOG = 3, KEY_CONTACTS = 4;
+    static final int KEY_NONE = 0, KEY_MENU = 1, KEY_DIAL = 2, KEY_CALL_LOG = 3, KEY_CONTACTS = 4, KEY_PANEL = 5;
 
     /** Que fait cette touche sur l'accueil ? (pur, testable) */
     static int homeAction(int keyCode) {
@@ -227,6 +443,8 @@ public class Launcher extends Activity {
                 || keyCode == KeyEvent.KEYCODE_SOFT_LEFT
                 || keyCode == KeyEvent.KEYCODE_ASSIST
                 || keyCode == KeyEvent.KEYCODE_VOICE_ASSIST) return KEY_CONTACTS;
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return KEY_MENU;             // flèche haut = menu
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) return KEY_PANEL;          // flèche bas = volet
         return KEY_NONE;
     }
 
@@ -234,15 +452,25 @@ public class Launcher extends Activity {
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (menuOpen()) {
             if (keyCode == KeyEvent.KEYCODE_BACK) {
-                showMenu(false);
+                onBackPressed();
                 return true;
             }
             return super.onKeyDown(keyCode, event);
+        }
+        if (panelOpen()) {
+            if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+                showPanel(false);
+                return true;
+            }
+            return super.onKeyDown(keyCode, event);   // flèches + OK dans le volet
         }
         if (event.getRepeatCount() > 0) return super.onKeyDown(keyCode, event);
         switch (homeAction(keyCode)) {
             case KEY_MENU:
                 showMenu(true);
+                return true;
+            case KEY_PANEL:
+                showPanel(true);
                 return true;
             case KEY_DIAL:
                 startSafely(new Intent(Intent.ACTION_DIAL,
@@ -252,6 +480,9 @@ public class Launcher extends Activity {
                 startSafely(new Intent(Intent.ACTION_VIEW).setType(android.provider.CallLog.Calls.CONTENT_TYPE));
                 return true;
             case KEY_CONTACTS:
+                // D'abord le vrai répertoire Android sans Google (Fossify Contacts).
+                Intent fossify = getPackageManager().getLaunchIntentForPackage(CONTACTS_APP);
+                if (fossify != null && startSafely(fossify)) return true;
                 Intent c = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CONTACTS);
                 if (!startSafely(c)) {
                     startSafely(new Intent(Intent.ACTION_VIEW, android.provider.ContactsContract.Contacts.CONTENT_URI));
@@ -280,7 +511,18 @@ public class Launcher extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (menuOpen() && arrange) {
+            if (adapter.picked >= 0) {           // annuler le choix en cours
+                adapter.picked = -1;
+                adapter.notifyDataSetChanged();
+            } else {
+                endArrange();                    // fin du rangement
+                showMenu(false);
+            }
+            return;
+        }
         if (menuOpen()) showMenu(false);
+        else if (panelOpen()) showPanel(false);
     }
 
     // ------------------------------------------------------------ cycle de vie
@@ -298,8 +540,10 @@ public class Launcher extends Activity {
         badge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
         if (showBadge) badge.setText(kosherText);
         softKeys.setVisibility(Policy.softLabels(this) ? View.VISIBLE : View.GONE);
+        adapter.picked = -1;
         loadApps();
-        showMenu(false);
+        showPanel(false);
+        showMenu(arrange);
         // En arrière-plan : fermer les applis quittées, et réappliquer les interdictions.
         final android.content.Context app = getApplicationContext();
         new Thread(() -> {
@@ -315,25 +559,6 @@ public class Launcher extends Activity {
         handler.removeCallbacks(tick);
     }
 
-    private GradientDrawable bg() {
-        return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.parseColor("#23408E"), Color.parseColor("#16233F")});
-    }
-
-    /** Surbrillance de l'appli sélectionnée : carré arrondi lumineux (focus / appui). */
-    private android.graphics.drawable.StateListDrawable selector() {
-        GradientDrawable on = new GradientDrawable();
-        on.setColor(Color.parseColor("#40FFFFFF"));
-        on.setCornerRadius(dp(18));
-        on.setStroke(dp(2), Color.parseColor("#CCFFFFFF"));
-        android.graphics.drawable.StateListDrawable s = new android.graphics.drawable.StateListDrawable();
-        s.addState(new int[]{android.R.attr.state_pressed}, on);
-        s.addState(new int[]{android.R.attr.state_focused}, on);
-        s.addState(new int[]{android.R.attr.state_selected}, on);
-        s.addState(new int[]{}, new GradientDrawable());
-        return s;
-    }
-
     private GradientDrawable pill() {
         GradientDrawable g = new GradientDrawable();
         g.setColor(Color.parseColor("#33FFFFFF"));
@@ -347,7 +572,7 @@ public class Launcher extends Activity {
     private void loadApps() {
         PackageManager pm = getPackageManager();
         Set<String> allow = Policy.getSet(this, "allow");
-        Set<String> discreet = Policy.getSet(this, "discreet");
+        Set<String> inVault = Policy.getSet(this, "discreet");
 
         List<String> pkgs = new ArrayList<>();
         Set<String> base = Policy.alwaysVisible(this);
@@ -355,39 +580,46 @@ public class Launcher extends Activity {
         Set<String> settingsApps = Policy.settingsPackages(this);
         for (String p : base) {
             if (p.equals(getPackageName())) continue;
-            if (settingsApps.contains(p)) continue;        // Paramètres Android : seulement via le Manager
-            if (discreet.contains(p)) continue;            // les discrètes ne sont pas dans le menu
+            if (settingsApps.contains(p)) continue;        // Paramètres Android : seulement dans מתקדם
+            if (inVault.contains(p)) continue;             // rangées dans מתקדם, pas dans le menu
             if (Policy.isBlocked(this, p)) continue;       // Chrome, Play, YouTube… jamais
             if (!pkgs.contains(p)) pkgs.add(p);
         }
 
-        List<App> list = new ArrayList<>();
+        List<AppGrid.Item> list = new ArrayList<>();
         for (String p : pkgs) {
             if (pm.getLaunchIntentForPackage(p) == null) continue;
             try {
-                list.add(new App(p, pm.getApplicationLabel(pm.getApplicationInfo(p, 0)), pm.getApplicationIcon(p)));
+                list.add(new AppGrid.Item(p, pm.getApplicationLabel(pm.getApplicationInfo(p, 0)),
+                        pm.getApplicationIcon(p)));
             } catch (PackageManager.NameNotFoundException ignored) {
             }
         }
         Collections.sort(list, Comparator.comparing(a -> a.label.toString().toLowerCase(Locale.ROOT)));
 
-        // Entrées spéciales à la fin, comme des applis.
+        // Entrées spéciales à la fin par défaut, comme des applis.
         if (Policy.notifInMenu(this)) {
-            list.add(new App(ITEM_NOTIFS, getString(R.string.notifications),
+            list.add(new AppGrid.Item(ITEM_NOTIFS, getString(R.string.notifications),
                     getDrawable(android.R.drawable.ic_popup_reminder)));
         }
-        list.add(new App(ITEM_MANAGER, getString(R.string.manager),
-                getDrawable(android.R.drawable.ic_menu_manage)));
-        apps = list;
+        list.add(new AppGrid.Item(ITEM_MANAGER, getString(R.string.manager), getDrawable(R.drawable.ic_lock)));
 
-        int size = Policy.iconSize(this);
-        grid.setNumColumns(columnsFor(size));
-        grid.setAdapter(new Adapter(iconDpFor(size)));
+        // Ordre choisi par l'utilisateur (mode « bouger »).
+        Map<String, AppGrid.Item> byKey = new HashMap<>();
+        List<String> keys = new ArrayList<>();
+        for (AppGrid.Item it : list) {
+            byKey.put(it.pkg, it);
+            keys.add(it.pkg);
+        }
+        List<AppGrid.Item> sorted = new ArrayList<>();
+        for (String k : MenuOrder.ordered(keys, MenuOrder.load(this))) sorted.add(byKey.get(k));
+        adapter.items = sorted;
+        AppGrid.apply(grid, adapter, Policy.iconSize(this));
     }
 
-    private void open(App a) {
+    private void open(AppGrid.Item a) {
         if (ITEM_MANAGER.equals(a.pkg)) {
-            askPinThenSettings();
+            askPinThenVault();
             return;
         }
         if (ITEM_NOTIFS.equals(a.pkg)) {
@@ -395,19 +627,16 @@ public class Launcher extends Activity {
             return;
         }
         Intent i = getPackageManager().getLaunchIntentForPackage(a.pkg);
-        if (i != null) {
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(i);
-        }
+        if (i != null) startSafely(i);
     }
 
     // ---- taille d'icônes : fonctions pures, testables (petit = plus de colonnes) ----
     static int columnsFor(int size) { return size <= 0 ? 5 : size >= 2 ? 3 : 4; }
     static int iconDpFor(int size) { return size <= 0 ? 40 : size >= 2 ? 64 : 52; }
 
-    // ------------------------------------------------------------ Manager (code PIN)
+    // ------------------------------------------------------------ מתקדם (code PIN)
 
-    private void askPinThenSettings() {
+    private void askPinThenVault() {
         if (!Policy.hasPin(this)) {     // jamais d'accès sans code
             Toast.makeText(this, R.string.need_pin, Toast.LENGTH_LONG).show();
             return;
@@ -419,70 +648,17 @@ public class Launcher extends Activity {
                 .setTitle(R.string.manager)
                 .setView(in)
                 .setPositiveButton(android.R.string.ok, (d, w) -> {
-                    if (Policy.checkPin(this, in.getText().toString())) openSettings();
-                    else Toast.makeText(this, R.string.wrong_pin, Toast.LENGTH_SHORT).show();
+                    if (Policy.checkPin(this, in.getText().toString())) {
+                        startActivity(new Intent(this, VaultActivity.class));
+                    } else {
+                        Toast.makeText(this, R.string.wrong_pin, Toast.LENGTH_SHORT).show();
+                    }
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
 
-    private void openSettings() {
-        startActivity(new Intent(this, AdvancedSettingsActivity.class));
-    }
-
     private int dp(int v) {
-        return Math.round(v * getResources().getDisplayMetrics().density);
-    }
-
-    // ------------------------------------------------------------ grille
-
-    private final class Adapter extends BaseAdapter {
-        private final int iconDp;
-        Adapter(int iconDp) { this.iconDp = iconDp; }
-
-        @Override public int getCount() { return apps.size(); }
-        @Override public Object getItem(int i) { return apps.get(i); }
-        @Override public long getItemId(int i) { return i; }
-
-        @Override
-        public View getView(int pos, View convert, ViewGroup parent) {
-            LinearLayout cell;
-            if (convert instanceof LinearLayout) {
-                cell = (LinearLayout) convert;
-            } else {
-                cell = new LinearLayout(Launcher.this);
-                cell.setOrientation(LinearLayout.VERTICAL);
-                cell.setGravity(Gravity.CENTER);
-                cell.setPadding(dp(4), dp(10), dp(4), dp(10));
-                ImageView icon = new ImageView(Launcher.this);
-                cell.addView(icon);
-                TextView label = new TextView(Launcher.this);
-                label.setTextColor(Color.WHITE);
-                label.setTextSize(13);
-                label.setGravity(Gravity.CENTER);
-                label.setMaxLines(1);
-                label.setPadding(0, dp(8), 0, 0);
-                cell.addView(label);
-            }
-            ImageView icon = (ImageView) cell.getChildAt(0);
-            icon.setLayoutParams(new LinearLayout.LayoutParams(dp(iconDp), dp(iconDp)));
-            App a = apps.get(pos);
-            icon.setImageDrawable(a.icon);
-            if (a.special()) {
-                // Icône ronde claire pour Manager / Notifications, comme une appli.
-                GradientDrawable round = new GradientDrawable();
-                round.setShape(GradientDrawable.OVAL);
-                round.setColor(Color.parseColor("#E8EEFF"));
-                icon.setBackground(round);
-                int p = dp(iconDp / 5);
-                icon.setPadding(p, p, p, p);
-            } else {
-                icon.setBackground(null);
-                icon.setPadding(0, 0, 0, 0);
-            }
-            ((TextView) cell.getChildAt(1)).setText(a.label);
-            cell.setContentDescription(a.label);
-            return cell;
-        }
+        return AppGrid.dp(this, v);
     }
 }

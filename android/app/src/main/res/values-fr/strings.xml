@@ -77,4 +77,22 @@
     <string name="soft_contacts">Contacts</string>
     <string name="adv_soft_labels">Noms des touches en bas de l\'accueil</string>
     <string name="adv_no_keyguard">Pas d\'écran verrouillé (accueil direct)</string>
+    <string name="vault_wifi">Wi-Fi</string>
+    <string name="vault_arrange">Ranger le menu</string>
+    <string name="vault_settings">Réglages</string>
+    <string name="arrange_hint">Choisis une appli, puis sa place</string>
+    <string name="panel_bluetooth">Bluetooth</string>
+    <string name="panel_torch">Lampe</string>
+    <string name="adv_place_menu">Menu</string>
+    <string name="adv_place_vault">Avancé</string>
+    <string name="adv_place_off">Éteinte</string>
+    <string name="adv_open_internet">Internet ouvert (sans filtre)</string>
+    <string name="adv_blocked_header">Sites bloqués récemment</string>
+    <string name="adv_no_blocked">Rien de bloqué récemment</string>
+    <string name="adv_allow">Autoriser</string>
+    <string name="adv_install_header">Installer une appli</string>
+    <string name="adv_install">Installer : %1$s</string>
+    <string name="adv_installing">Installation de %1$s…</string>
+    <string name="adv_all_installed">Tout est installé</string>
+    <string name="adv_reset_order">Revenir à l\'ordre A-Z</string>
 </resources>

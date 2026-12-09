@@ -45,10 +45,6 @@ public class AdvancedSettingsActivity extends Activity {
         title.setTextSize(26);
         root.addView(title);
 
-        // --- En premier : les applis qui ne sont pas dans le menu (discrètes), à ouvrir directement ---
-        header(root, getString(R.string.adv_hidden_apps));
-        hiddenAppsList(root);
-
         // --- Taille des icônes ---
         header(root, getString(R.string.adv_icon_size));
         LinearLayout sizeRow = new LinearLayout(this);
@@ -137,6 +133,22 @@ public class AdvancedSettingsActivity extends Activity {
         }
 
 
+        // --- Installer une appli du catalogue ---
+        header(root, getString(R.string.adv_install_header));
+        installSection(root);
+
+        // --- Sites bloqués récemment (une appli n'arrive pas à se connecter ?) ---
+        header(root, getString(R.string.adv_blocked_header));
+        blockedDomains(root);
+
+        // --- Ordre du menu ---
+        header(root, getString(R.string.vault_arrange));
+        Button resetOrder = bigButton(root, getString(R.string.adv_reset_order));
+        resetOrder.setOnClickListener(v -> {
+            MenuOrder.reset(this);
+            saved();
+        });
+
         // --- Maintenance PC / USB ---
         header(root, getString(R.string.adv_maintenance));
         Button maint = bigButton(root, getString(R.string.adv_open_maintenance));
@@ -149,115 +161,141 @@ public class AdvancedSettingsActivity extends Activity {
         setContentView(scroll);
     }
 
+    /** Une appli : dans le menu, dans « מתקדם » (avec le code), ou éteinte ; et son Internet. */
     private void appRow(LinearLayout parent, String pkg, String label, boolean protectedApp) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(4), 0, dp(4));
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(0, dp(8), 0, dp(8));
 
         TextView name = new TextView(this);
         name.setText(protectedApp ? label + "  " + getString(R.string.adv_protected) : label);
         name.setTextColor(Color.parseColor("#16203A"));
-        name.setTextSize(15);
-        row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        name.setTextSize(16);
+        box.addView(name);
 
-        final CheckBox show = new CheckBox(this);
-        show.setText(R.string.adv_shown);
-        show.setChecked(Policy.appVisible(this, pkg));
-        show.setEnabled(!protectedApp);
-        row.addView(show);
-
-        final CheckBox disc = new CheckBox(this);
-        disc.setText(R.string.adv_discreet);
-        disc.setChecked(Policy.appDiscreet(this, pkg));
-        disc.setEnabled(!protectedApp);
-        row.addView(disc);
-
-        show.setOnClickListener(v -> {
-            Policy.setAppVisible(this, pkg, show.isChecked());
-            if (!show.isChecked()) disc.setChecked(false);
+        android.widget.RadioGroup place = new android.widget.RadioGroup(this);
+        place.setOrientation(android.widget.RadioGroup.HORIZONTAL);
+        android.widget.RadioButton inMenu = radio(place, R.string.adv_place_menu);
+        android.widget.RadioButton inVault = radio(place, R.string.adv_place_vault);
+        android.widget.RadioButton off = radio(place, R.string.adv_place_off);
+        off.setEnabled(!protectedApp);
+        if (Policy.appDiscreet(this, pkg)) inVault.setChecked(true);
+        else if (Policy.appVisible(this, pkg)) inMenu.setChecked(true);
+        else off.setChecked(true);
+        inMenu.setOnClickListener(v -> {
+            Policy.setAppVisible(this, pkg, true);
+            Policy.setAppDiscreet(this, pkg, false);
             saved();
         });
-        disc.setOnClickListener(v -> {
-            Policy.setAppDiscreet(this, pkg, disc.isChecked());
-            if (disc.isChecked()) show.setChecked(true);
+        inVault.setOnClickListener(v -> {
+            Policy.setAppDiscreet(this, pkg, true);
             saved();
         });
+        off.setOnClickListener(v -> {
+            Policy.setAppVisible(this, pkg, false);
+            saved();
+        });
+        box.addView(place);
 
-        parent.addView(row);
+        // Internet ouvert (hors filtre) : pour une appli qui ne marche pas avec le filtre (ex. Waze).
+        final CheckBox net = new CheckBox(this);
+        net.setText(R.string.adv_open_internet);
+        net.setTextSize(13);
+        net.setTextColor(Color.parseColor("#6B7490"));
+        net.setChecked(Policy.openInternetApps(this).contains(pkg));
+        net.setOnClickListener(v -> {
+            Policy.setOpenInternet(this, pkg, net.isChecked());
+            saved();
+        });
+        box.addView(net);
+
+        parent.addView(box);
     }
 
-    /** Une ligne par appli discrète (installée, hors du menu) : on touche, elle s'ouvre. */
-    private void hiddenAppsList(LinearLayout parent) {
-        PackageManager pm = getPackageManager();
-        int n = 0;
-        for (String p : new java.util.TreeSet<>(Policy.getSet(this, "discreet"))) {
-            Intent launch = pm.getLaunchIntentForPackage(p);
-            if (launch == null || Policy.isBlocked(this, p)) continue;
-            String label;
-            try {
-                label = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(p, 0)));
-            } catch (PackageManager.NameNotFoundException e) {
-                continue;
-            }
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(dp(8), dp(10), dp(8), dp(10));
-            row.setFocusable(true);
-            row.setBackgroundResource(android.R.drawable.list_selector_background);
-            android.widget.ImageView icon = new android.widget.ImageView(this);
-            try {
-                icon.setImageDrawable(pm.getApplicationIcon(p));
-            } catch (PackageManager.NameNotFoundException ignored) {
-            }
-            row.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
-            TextView t = new TextView(this);
-            t.setText(label);
-            t.setTextColor(Color.parseColor("#16203A"));
-            t.setTextSize(17);
-            t.setPadding(dp(14), 0, 0, 0);
-            row.addView(t);
-            row.setOnClickListener(v -> startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)));
-            parent.addView(row);
-            n++;
-        }
-        if (n == 0) {
+    private android.widget.RadioButton radio(android.widget.RadioGroup g, int text) {
+        android.widget.RadioButton r = new android.widget.RadioButton(this);
+        r.setText(text);
+        r.setTextColor(Color.parseColor("#16203A"));
+        r.setTextSize(14);
+        g.addView(r);
+        return r;
+    }
+
+    /** Sites bloqués récemment : un appui pour autoriser (si une appli n'arrive pas à se connecter). */
+    private void blockedDomains(LinearLayout parent) {
+        List<String> recent = FilterVpnService.recentBlocked();
+        if (recent.isEmpty()) {
             TextView empty = new TextView(this);
-            empty.setText(R.string.adv_no_hidden);
+            empty.setText(R.string.adv_no_blocked);
             empty.setTextColor(Color.parseColor("#6B7490"));
             empty.setTextSize(14);
             parent.addView(empty);
+            return;
+        }
+        for (String d : recent) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            TextView t = new TextView(this);
+            t.setText(d);
+            t.setTextColor(Color.parseColor("#16203A"));
+            t.setTextSize(14);
+            t.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
+            row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            Button allow = new Button(this);
+            allow.setAllCaps(false);
+            allow.setText(R.string.adv_allow);
+            allow.setOnClickListener(v -> {
+                Policy.allowDomain(this, d);
+                FilterVpnService.forgetBlocked(d);
+                row.setVisibility(android.view.View.GONE);
+                saved();
+            });
+            row.addView(allow);
+            parent.addView(row);
         }
     }
 
-    private void openHidden() {
-        final PackageManager pm = getPackageManager();
-        final List<String> labels = new ArrayList<>();
-        final List<String> launchable = new ArrayList<>();
-        for (String p : Policy.getSet(this, "discreet")) {
-            if (pm.getLaunchIntentForPackage(p) == null) continue;
-            try {
-                labels.add(String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(p, 0))));
-                launchable.add(p);
-            } catch (PackageManager.NameNotFoundException ignored) {
-            }
-        }
-        if (launchable.isEmpty()) {
-            Toast.makeText(this, R.string.adv_no_hidden, Toast.LENGTH_SHORT).show();
+    /** Applis du catalogue pas encore installées : un bouton pour les installer. */
+    private void installSection(LinearLayout parent) {
+        List<Catalog.Entry> all;
+        try {
+            all = Catalog.load(this, null);
+        } catch (java.io.IOException e) {
             return;
         }
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.adv_hidden_apps)
-                .setItems(labels.toArray(new CharSequence[0]), (d, which) -> {
-                    Intent i = pm.getLaunchIntentForPackage(launchable.get(which));
-                    if (i != null) {
-                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(i);
+        PackageManager pm = getPackageManager();
+        int n = 0;
+        for (Catalog.Entry e : all) {
+            if (!e.installable() || Policy.isForbidden(e.pkg)) continue;
+            try {
+                pm.getPackageInfo(e.pkg, 0);
+                continue;                               // déjà installée
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
+            final Button b = bigButton(parent, getString(R.string.adv_install, e.label));
+            b.setOnClickListener(v -> {
+                b.setEnabled(false);
+                b.setText(getString(R.string.adv_installing, e.label));
+                new Installer(this).install(e, (pkg, ok, msg) -> {
+                    if (ok) {
+                        Policy.allowOne(this, pkg);
+                        b.setText("✓ " + e.label);
+                    } else {
+                        b.setEnabled(true);
+                        b.setText(getString(R.string.adv_install, e.label) + "  ✗");
                     }
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+                });
+            });
+            n++;
+        }
+        if (n == 0) {
+            TextView none = new TextView(this);
+            none.setText(R.string.adv_all_installed);
+            none.setTextColor(Color.parseColor("#6B7490"));
+            none.setTextSize(14);
+            parent.addView(none);
+        }
     }
 
     // ------------------------------------------------------------ helpers UI
