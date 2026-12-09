@@ -170,7 +170,34 @@ public class DialerActivity extends Activity {
     private void type(char c) {
         if (number.length() >= 30) return;
         number.append(c);
+        if (c == '#' && secret()) return;
         refresh();
+    }
+
+    /** Codes secrets : *#code# = montrer / cacher מתקדם ; *#code*# = bloquer / débloquer le tactile. */
+    private boolean secret() {
+        String s = number.toString();
+        int kind = Policy.secretKind(s);
+        if (kind == Policy.SECRET_NONE || !Policy.checkPin(this, Policy.secretDigits(s))) return false;
+        number.setLength(0);
+        refresh();
+        if (kind == Policy.SECRET_ADVANCED) {
+            boolean hide = !Policy.advancedHidden(this);
+            Policy.setPref(this, "adv_hidden", hide);
+            android.widget.Toast.makeText(this, hide ? R.string.secret_adv_hidden : R.string.secret_adv_shown,
+                    android.widget.Toast.LENGTH_LONG).show();
+            if (!hide) {                         // on vient de le montrer : on l'ouvre tout de suite
+                Policy.authorizeSettings(this);
+                startActivity(new Intent(this, VaultActivity.class));
+                finish();
+            }
+        } else {
+            boolean lock = !Policy.touchLocked(this);
+            Policy.setPref(this, "touch_lock", lock);
+            android.widget.Toast.makeText(this, lock ? R.string.secret_touch_on : R.string.secret_touch_off,
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+        return true;
     }
 
     private void erase() {

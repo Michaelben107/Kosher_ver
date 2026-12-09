@@ -236,4 +236,13 @@
     <string name="bg_add">Add a photo</string>
     <string name="bg_added">Added to backgrounds</string>
     <string name="bg_remove_q">Remove this photo from the backgrounds?</string>
+    <string name="secret_header">Secret codes in the phone app</string>
+    <string name="secret_adv_title">Hide מתקדם</string>
+    <string name="secret_adv_sub">No מתקדם icon anywhere. To open it: dial *#code# (your code)</string>
+    <string name="secret_touch_title">Block the touch screen</string>
+    <string name="secret_touch_sub">Keys only. To switch: dial *#code*#</string>
+    <string name="secret_adv_hidden">מתקדם hidden</string>
+    <string name="secret_adv_shown">מתקדם shown</string>
+    <string name="secret_touch_on">Touch screen blocked — keys only</string>
+    <string name="secret_touch_off">Touch screen unblocked</string>
 </resources>

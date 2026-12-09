@@ -38,8 +38,56 @@ public class ContentGuardService extends AccessibilityService {
     /** Mise à true quand la liste de mots change, pour la recharger. */
     static volatile boolean DIRTY = false;
 
+    /** Le service en marche (pour poser / enlever la vitre qui bloque l'écran tactile). */
+    static volatile ContentGuardService instance;
+    private android.view.View touchBlocker;
+
+    static void refreshTouchLock() {
+        ContentGuardService s = instance;
+        if (s != null) s.handler.post(s::applyTouchLock);
+    }
+
+    /**
+     * Écran tactile bloqué : une vitre invisible par-dessus tout l'écran avale les doigts.
+     * Elle ne prend pas les touches (elles vont toujours à l'appli en dessous).
+     */
+    void applyTouchLock() {
+        boolean on = Policy.touchLocked(this);
+        android.view.WindowManager wm = getSystemService(android.view.WindowManager.class);
+        if (wm == null) return;
+        try {
+            if (on && touchBlocker == null) {
+                android.view.View v = new android.view.View(this);
+                v.setOnTouchListener((x, e) -> true);
+                android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
+                        android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                        android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                        android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                        android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                                | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                                | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                        android.graphics.PixelFormat.TRANSLUCENT);
+                wm.addView(v, lp);
+                touchBlocker = v;
+            } else if (!on && touchBlocker != null) {
+                wm.removeView(touchBlocker);
+                touchBlocker = null;
+            }
+        } catch (RuntimeException e) {
+            Log.w("ContentGuard", "vitre tactile", e);
+        }
+    }
+
+    @Override
+    public void onDestroy() {
+        if (instance == this) instance = null;
+        super.onDestroy();
+    }
+
     @Override
     protected void onServiceConnected() {
+        instance = this;
+        applyTouchLock();
         reload();
         Policy.watchQsTiles(this);
         new Thread(() -> Policy.enforceQsTiles(this), "qs-tiles").start();

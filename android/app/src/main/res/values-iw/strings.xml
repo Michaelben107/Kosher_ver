@@ -236,4 +236,13 @@
     <string name="bg_add">הוספת תמונה</string>
     <string name="bg_added">נוסף לרקעים</string>
     <string name="bg_remove_q">להוציא את התמונה מהרקעים?</string>
+    <string name="secret_header">קודים סודיים בחייגן</string>
+    <string name="secret_adv_title">להסתיר את מתקדם</string>
+    <string name="secret_adv_sub">אין סמל מתקדם בשום מקום. כדי לפתוח: לחייג *#קוד# (הקוד שלך)</string>
+    <string name="secret_touch_title">חסימת מסך המגע</string>
+    <string name="secret_touch_sub">רק המקשים עובדים. להחליף: לחייג *#קוד*#</string>
+    <string name="secret_adv_hidden">מתקדם הוסתר</string>
+    <string name="secret_adv_shown">מתקדם מוצג</string>
+    <string name="secret_touch_on">מסך המגע חסום — רק מקשים</string>
+    <string name="secret_touch_off">מסך המגע פתוח</string>
 </resources>

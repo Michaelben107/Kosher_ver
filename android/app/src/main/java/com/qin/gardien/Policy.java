@@ -717,6 +717,8 @@ final class Policy {
     static void setPref(Context c, String key, boolean value) {
         prefs(c).edit().putBoolean(key, value).commit();
         enforceKosherLook(c);
+        enforceQsTiles(c);
+        ContentGuardService.refreshTouchLock();
     }
 
     /** 1. Volet du haut (raccourcis Wi-Fi, Bluetooth…) bloqué. */
@@ -764,7 +766,30 @@ final class Policy {
 
     /** Volet du haut : seulement la lampe, le Bluetooth et « מתקדם » (code puis Wi-Fi). */
     static String qsTiles(Context c) {
+        if (advancedHidden(c)) return "flashlight,bt";            // mode caché : aucune trace de מתקדם
         return "flashlight,bt,custom(" + c.getPackageName() + "/" + AdvancedTileService.class.getName() + ")";
+    }
+
+    // ---- Codes secrets tapés dans le téléphone ----
+
+    /** מתקדם invisible partout (menu, volet) : on l'ouvre seulement avec *#code# dans le téléphone. */
+    static boolean advancedHidden(Context c) { return pref(c, "adv_hidden", false); }
+
+    /** Écran tactile bloqué : seulement les touches (code *#code*#). */
+    static boolean touchLocked(Context c) { return pref(c, "touch_lock", false); }
+
+    static final int SECRET_NONE = 0, SECRET_ADVANCED = 1, SECRET_TOUCH = 2;
+
+    /** « *#3420# » → מתקדם ; « *#3420*# » → écran tactile ; sinon rien (pur, testable). */
+    static int secretKind(String typed) {
+        if (typed == null) return SECRET_NONE;
+        if (typed.matches("\\*#[0-9]{4,12}#")) return SECRET_ADVANCED;
+        if (typed.matches("\\*#[0-9]{4,12}\\*#")) return SECRET_TOUCH;
+        return SECRET_NONE;
+    }
+
+    static String secretDigits(String typed) {
+        return typed == null ? "" : typed.replaceAll("[^0-9]", "");
     }
 
     /** Surveille les boutons du volet : si quelqu'un rajoute le Wi-Fi, on le retire aussitôt. */

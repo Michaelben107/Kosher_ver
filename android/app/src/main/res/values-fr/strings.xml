@@ -236,4 +236,13 @@
     <string name="bg_add">Ajouter une photo</string>
     <string name="bg_added">Ajoutée aux fonds</string>
     <string name="bg_remove_q">Retirer cette photo des fonds ?</string>
+    <string name="secret_header">Codes secrets dans le téléphone</string>
+    <string name="secret_adv_title">Cacher מתקדם</string>
+    <string name="secret_adv_sub">Plus d\'icône מתקדם nulle part. Pour l\'ouvrir : taper *#code# (ton code)</string>
+    <string name="secret_touch_title">Bloquer l\'écran tactile</string>
+    <string name="secret_touch_sub">Seulement les touches. Pour changer : taper *#code*#</string>
+    <string name="secret_adv_hidden">מתקדם caché</string>
+    <string name="secret_adv_shown">מתקדם visible</string>
+    <string name="secret_touch_on">Écran tactile bloqué — touches seulement</string>
+    <string name="secret_touch_off">Écran tactile débloqué</string>
 </resources>

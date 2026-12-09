@@ -307,4 +307,14 @@ public class NewFeaturesTest {
         assertTrue(Backgrounds.isUserWallpaper(Backgrounds.FILE + "w1.jpg"));
         assertFalse(Backgrounds.isUserWallpaper(Backgrounds.ASSET + "wallpapers/fond01.jpg"));
     }
+
+    @Test
+    public void secretCodesInThePhoneApp() {
+        assertEquals(Policy.SECRET_ADVANCED, Policy.secretKind("*#3420#"));
+        assertEquals(Policy.SECRET_TOUCH, Policy.secretKind("*#3420*#"));
+        assertEquals(Policy.SECRET_NONE, Policy.secretKind("*#06#"));          // code Android normal (IMEI)
+        assertEquals(Policy.SECRET_NONE, Policy.secretKind("0501234567"));
+        assertEquals(Policy.SECRET_NONE, Policy.secretKind("#3420#"));
+        assertEquals("3420", Policy.secretDigits("*#3420*#"));
+    }
 }

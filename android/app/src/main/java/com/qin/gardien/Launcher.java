@@ -913,7 +913,10 @@ public class Launcher extends Activity {
             list.add(new AppGrid.Item(ITEM_NOTIFS, getString(R.string.notifications),
                     getDrawable(android.R.drawable.ic_popup_reminder)));
         }
-        list.add(new AppGrid.Item(ITEM_MANAGER, getString(R.string.manager), getDrawable(R.drawable.ic_lock)));
+        // Mode caché : pas d'icône מתקדם (on l'ouvre avec *#code# dans le téléphone).
+        if (!Policy.advancedHidden(this)) {
+            list.add(new AppGrid.Item(ITEM_MANAGER, getString(R.string.manager), getDrawable(R.drawable.ic_lock)));
+        }
 
         // Ordre choisi par l'utilisateur (mode « bouger »).
         Map<String, AppGrid.Item> byKey = new HashMap<>();
