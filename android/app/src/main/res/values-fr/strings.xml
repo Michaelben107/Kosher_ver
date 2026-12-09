@@ -79,7 +79,7 @@
     <string name="adv_no_keyguard">Pas d\'écran verrouillé (accueil direct)</string>
     <string name="vault_wifi">Wi-Fi</string>
     <string name="vault_arrange">Ranger le menu</string>
-    <string name="vault_settings">Réglages</string>
+    <string name="vault_settings">Réglages cachère</string>
     <string name="arrange_hint">Choisis une appli, puis sa place</string>
     <string name="panel_bluetooth">Bluetooth</string>
     <string name="panel_torch">Lampe</string>
@@ -126,4 +126,5 @@
     <string name="call_missed">Manqué</string>
     <string name="adv_luach_menu">Calendrier hébreu dans le menu</string>
     <string name="adv_auto_grant">Autoriser les applis d\'office (plus de fenêtres « Autoriser ? »)</string>
+    <string name="vault_phone_settings">Paramètres</string>
 </resources>

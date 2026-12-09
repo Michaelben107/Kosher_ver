@@ -59,6 +59,9 @@ public class VaultActivity extends Activity {
             }
         }
         Collections.sort(list, Comparator.comparing(a -> a.label.toString().toLowerCase(Locale.ROOT)));
+        // Les Paramètres du téléphone, directement ici (comme une appli)
+        AppGrid.Item phoneSettings = androidSettings(pm);
+        if (phoneSettings != null) list.add(phoneSettings);
         list.add(new AppGrid.Item(ITEM_WIFI, getString(R.string.vault_wifi), getDrawable(R.drawable.ic_wifi)));
         list.add(new AppGrid.Item(ITEM_ARRANGE, getString(R.string.vault_arrange), getDrawable(R.drawable.ic_arrange)));
         list.add(new AppGrid.Item(ITEM_SETTINGS, getString(R.string.vault_settings), getDrawable(R.drawable.ic_settings)));
@@ -66,7 +69,24 @@ public class VaultActivity extends Activity {
         AppGrid.apply(grid, adapter, Policy.iconSize(this));
     }
 
+    private AppGrid.Item androidSettings(PackageManager pm) {
+        android.content.pm.ResolveInfo r = pm.resolveActivity(
+                new Intent(android.provider.Settings.ACTION_SETTINGS), 0);
+        if (r == null || r.activityInfo == null) return null;
+        return new AppGrid.Item(r.activityInfo.packageName, getString(R.string.vault_phone_settings),
+                r.loadIcon(pm));
+    }
+
     private void open(AppGrid.Item it) {
+        if (Policy.settingsPackages(this).contains(it.pkg)) {
+            Policy.authorizeSettings(this);
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            } catch (RuntimeException ignored) {
+            }
+            return;
+        }
         Intent i;
         switch (it.pkg) {
             case ITEM_WIFI:

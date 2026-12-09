@@ -79,7 +79,7 @@
     <string name="adv_no_keyguard">בלי מסך נעילה (ישר למסך הבית)</string>
     <string name="vault_wifi">Wi-Fi</string>
     <string name="vault_arrange">סידור התפריט</string>
-    <string name="vault_settings">הגדרות</string>
+    <string name="vault_settings">הגדרות כשר</string>
     <string name="arrange_hint">בחרי אפליקציה ואז את המקום שלה</string>
     <string name="panel_bluetooth">בלוטות\'</string>
     <string name="panel_torch">פנס</string>
@@ -126,4 +126,5 @@
     <string name="call_missed">לא נענתה</string>
     <string name="adv_luach_menu">לוח עברי בתפריט</string>
     <string name="adv_auto_grant">לאשר הרשאות אוטומטית (בלי חלונות „לאפשר?”)</string>
+    <string name="vault_phone_settings">הגדרות</string>
 </resources>
