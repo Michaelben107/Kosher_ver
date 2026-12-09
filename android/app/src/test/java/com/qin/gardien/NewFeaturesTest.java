@@ -361,11 +361,11 @@ public class NewFeaturesTest {
         assertEquals(1733750000000L, CallRecorder.startOf(n));
         assertEquals("501234567", CallRecorder.keyOf(n));
         assertEquals(-1, CallRecorder.startOf("notes.txt"));
-        long[] calls = {5000, 3000, 1000};                // du plus récent au plus ancien
-        assertEquals(1, CallRecorder.callFor(4000, calls));
-        assertEquals(0, CallRecorder.callFor(9000, calls));
-        assertEquals(0, CallRecorder.callFor(2500, new long[]{5000}));   // 3 s de marge
-        assertEquals(-1, CallRecorder.callFor(500, calls));
+        long[] calls = {500_000, 300_000, 100_000};      // du plus récent au plus ancien
+        assertEquals(1, CallRecorder.callFor(400_000, calls));
+        assertEquals(0, CallRecorder.callFor(900_000, calls));
+        assertEquals(0, CallRecorder.callFor(498_000, calls));            // 3 s de marge
+        assertEquals(-1, CallRecorder.callFor(50_000, calls));
     }
 
     @Test
