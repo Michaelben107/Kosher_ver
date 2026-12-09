@@ -126,7 +126,35 @@ final class Calls {
         if (d.hasProperty(Call.Details.PROPERTY_HIGH_DEF_AUDIO)) sb.append(" HD");
         if (d.hasProperty(Call.Details.PROPERTY_WIFI)) sb.append(" WiFi");
         if (d.getAccountHandle() != null) sb.append(" ").append(d.getAccountHandle().getId());
+        sb.append(" ").append(voiceNetwork());
         return sb.length() == 0 ? "" : " (" + sb.toString().trim() + ")";
+    }
+
+    /** Réseau de la voix : « VoLTE » (4G), « 3G » ou « 2G » — pour comprendre si les touches passent. */
+    static String voiceNetwork() {
+        try {
+            Context c = service;
+            if (c == null) return "?";
+            android.telephony.TelephonyManager tm =
+                    (android.telephony.TelephonyManager) c.getSystemService(Context.TELEPHONY_SERVICE);
+            int t = tm.getVoiceNetworkType();
+            switch (t) {
+                case android.telephony.TelephonyManager.NETWORK_TYPE_LTE:
+                case android.telephony.TelephonyManager.NETWORK_TYPE_IWLAN:
+                case android.telephony.TelephonyManager.NETWORK_TYPE_NR:
+                    return "VoLTE";
+                case android.telephony.TelephonyManager.NETWORK_TYPE_GSM:
+                case android.telephony.TelephonyManager.NETWORK_TYPE_GPRS:
+                case android.telephony.TelephonyManager.NETWORK_TYPE_EDGE:
+                    return "2G";
+                case android.telephony.TelephonyManager.NETWORK_TYPE_UNKNOWN:
+                    return "?";
+                default:
+                    return "3G";
+            }
+        } catch (RuntimeException e) {
+            return "?";
+        }
     }
 
     // ---- petit journal de diagnostic (visible dans הגדרות כשר), jamais envoyé nulle part ----

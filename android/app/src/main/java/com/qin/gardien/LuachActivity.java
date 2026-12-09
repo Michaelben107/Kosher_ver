@@ -3,6 +3,7 @@ package com.qin.gardien;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -83,9 +84,10 @@ public class LuachActivity extends Activity {
         today.setOnClickListener(v -> goToday());
         Button next = Keypad.button(this, "מחר ◀", "#26FFFFFF", 15);
         next.setOnClickListener(v -> move(1));
-        nav.addView(prev, Keypad.cell(this));
-        nav.addView(today, Keypad.cell(this));
+        nav.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);   // placé à la main : אתמול à droite, מחר à gauche
         nav.addView(next, Keypad.cell(this));
+        nav.addView(today, Keypad.cell(this));
+        nav.addView(prev, Keypad.cell(this));
         root.addView(nav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
 
         ScrollView scroll = new ScrollView(this);
@@ -227,16 +229,24 @@ public class LuachActivity extends Activity {
         g.setColor(Color.parseColor("#1AFFFFFF"));
         g.setCornerRadius(dp(12));
         row.setBackground(g);
+        // Heure à gauche, nom à droite, avec un vrai espace entre les deux
+        // (l'appli n'active pas le RTL, donc on place les vues explicitement).
+        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView v = new TextView(this);
+        v.setText(f.format(time));
+        v.setTextColor(Color.parseColor("#FFD54F"));
+        v.setTextSize(19);
+        v.setTypeface(Typeface.DEFAULT_BOLD);
+        row.addView(v);
         TextView l = new TextView(this);
         l.setText(label);
         l.setTextColor(Color.WHITE);
         l.setTextSize(17);
-        row.addView(l, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView v = new TextView(this);
-        v.setText(f.format(time));
-        v.setTextColor(Color.WHITE);
-        v.setTextSize(19);
-        row.addView(v);
+        l.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        llp.leftMargin = dp(16);
+        row.addView(l, llp);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = dp(5);

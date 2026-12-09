@@ -67,15 +67,20 @@ public class HebrewCalendarActivity extends Activity {
         hebrewTitle = text(14, "#FFD54F");
         titles.addView(monthTitle);
         titles.addView(hebrewTitle);
-        head.addView(prev, new LinearLayout.LayoutParams(dp(48), dp(48)));
-        head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // L'appli ne bascule pas l'écran en RTL : on place tout nous-mêmes, de droite à gauche
+        // (mois précédent à droite, mois suivant à gauche).
+        head.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         head.addView(next, new LinearLayout.LayoutParams(dp(48), dp(48)));
+        head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        head.addView(prev, new LinearLayout.LayoutParams(dp(48), dp(48)));
         root.addView(head);
 
         // Jours de la semaine (א ... ש), de droite à gauche
         LinearLayout week = new LinearLayout(this);
         week.setOrientation(LinearLayout.HORIZONTAL);
-        for (String w : WEEK) {
+        week.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        for (int k = WEEK.length - 1; k >= 0; k--) {   // ש à gauche … א à droite
+            String w = WEEK[k];
             TextView t = text(13, w.equals("ש") ? "#FFD54F" : "#B9C4E0");
             week.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
@@ -87,7 +92,8 @@ public class HebrewCalendarActivity extends Activity {
         for (int r = 0; r < 6; r++) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
-            for (int c = 0; c < 7; c++) {
+            row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+            for (int c = 6; c >= 0; c--) {                 // dimanche à droite, chabbat à gauche
                 final int i = r * 7 + c;
                 TextView t = new TextView(this);
                 t.setGravity(Gravity.CENTER);
