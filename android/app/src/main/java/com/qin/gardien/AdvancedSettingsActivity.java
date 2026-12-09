@@ -411,7 +411,7 @@ public class AdvancedSettingsActivity extends Activity {
                 Policy.noKeyguard(this));
         prefSwitch(col, R.drawable.ic_shield, Ui.GREEN, R.string.adv_auto_grant, "auto_grant", Policy.autoGrant(this));
         prefSwitch(col, R.drawable.ic_eye_off, Ui.GREY, R.string.adv_hide_net_icons, "hide_net_icons", Policy.hideNetIcons(this));
-        prefSwitch(col, R.drawable.ic_block, Ui.RED, R.string.adv_block_shade, "shade_block2", Policy.shadeBlocked(this));
+        prefSwitch(col, R.drawable.ic_block, Ui.RED, R.string.adv_block_shade, "shade_block3", Policy.shadeBlocked(this));
         prefSwitch(col, R.drawable.ic_apps, Ui.BLUE, R.string.adv_close_apps, "close_on_home", Policy.closeOnHome(this));
         prefSwitch(col, R.drawable.ic_smartphone, Ui.TEAL, R.string.adv_portrait, "portrait_lock", Policy.portraitLock(this));
         first.view.requestFocus();

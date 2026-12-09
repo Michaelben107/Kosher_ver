@@ -720,7 +720,11 @@ final class Policy {
     }
 
     /** 1. Volet du haut (raccourcis Wi-Fi, Bluetooth…) bloqué. */
-    static boolean shadeBlocked(Context c) { return pref(c, "shade_block2", false); }
+    /**
+     * Volet Android du haut fermé (par défaut) : il montrait l'engrenage des Paramètres, « ניהול »,
+     * le crayon… À la place, notre volet à nous (flèche haut / glisser sur l'accueil).
+     */
+    static boolean shadeBlocked(Context c) { return pref(c, "shade_block3", true); }
     /** 2. Case « Notifications » dans le menu. */
     static boolean notifInMenu(Context c) { return pref(c, "notif_menu", false); }
     /** 3. Message sur l'écran de verrouillage. */

@@ -420,7 +420,7 @@ public class Launcher extends Activity {
         card.setColor(Color.parseColor("#E616233F"));
         card.setCornerRadii(new float[]{0, 0, 0, 0, dp(24), dp(24), dp(24), dp(24)});
         panel.setBackground(card);
-        panel.setPadding(dp(16), dp(36), dp(16), dp(22));
+        panel.setPadding(dp(8), dp(36), dp(8), dp(22));
         panel.setVisibility(View.GONE);
 
         btButton = panelButton(R.drawable.ic_bluetooth, getString(R.string.panel_bluetooth));
@@ -432,10 +432,19 @@ public class Launcher extends Activity {
         panel.addView(silentButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         panel.addView(btButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         panel.addView(torchButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // Les notifications (le volet d'Android est fermé : on les lit ici)
+        notifButton = panelButton(R.drawable.ic_bell, getString(R.string.notifications));
+        notifButton.setOnClickListener(v -> {
+            showPanel(false);
+            startSafely(new Intent(this, NotificationsActivity.class));
+        });
+        panel.addView(notifButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         parent.addView(panel, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
     }
+
+    private TextView notifButton;
 
     private TextView panelButton(int icon, String label) {
         TextView t = new TextView(this);
@@ -458,7 +467,7 @@ public class Launcher extends Activity {
         GradientDrawable round = new GradientDrawable();
         round.setShape(GradientDrawable.OVAL);
         round.setColor(on ? Color.parseColor("#E8EEFF") : Color.parseColor("#33FFFFFF"));
-        int size = dp(64), pad = dp(16);
+        int size = dp(56), pad = dp(14);
         android.graphics.drawable.LayerDrawable d =
                 new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{round, ic});
         d.setLayerInset(1, pad, pad, pad, pad);
@@ -498,6 +507,7 @@ public class Launcher extends Activity {
         paintPanelButton(btButton, bluetoothOn());
         paintPanelButton(torchButton, torchOn);
         paintPanelButton(silentButton, isSilent());
+        paintPanelButton(notifButton, false);
     }
 
     private BluetoothAdapter bluetooth() {
