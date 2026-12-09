@@ -89,7 +89,7 @@ public class InCallActivity extends Activity implements Calls.Listener {
         root.addView(simBox, matchWrap());
 
         // Clavier pendant l'appel
-        keypad = Keypad.build(this, this::dtmf);
+        keypad = Keypad.buildHold(this, ch -> Calls.startDtmf(ch), Calls::stopDtmf);
         keypad.setVisibility(View.GONE);
         root.addView(keypad, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -356,6 +356,15 @@ public class InCallActivity extends Activity implements Calls.Listener {
     // ------------------------------------------------------------------ touches
 
     @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (CallKeysService.digitFor(keyCode) != null) {
+            Calls.stopDtmf();
+            return true;
+        }
+        return super.onKeyUp(keyCode, event);
+    }
+
+    @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         Call c = Calls.primary();
         boolean ringing = c != null && Calls.state(c) == Call.STATE_RINGING;
@@ -371,7 +380,7 @@ public class InCallActivity extends Activity implements Calls.Listener {
         if (d != null && !ringing) {
             if (event.getRepeatCount() == 0) {
                 releaseProximity();
-                dtmf(d.charAt(0));
+                Calls.startDtmf(d.charAt(0));
             }
             return true;
         }

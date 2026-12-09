@@ -21,6 +21,7 @@ public class PhoneInCallService extends InCallService {
     private final Call.Callback callback = new Call.Callback() {
         @Override
         public void onStateChanged(Call call, int state) {
+            Calls.diag("appel : état " + state);
             notifyCall();
             Calls.changed();
         }
@@ -50,6 +51,7 @@ public class PhoneInCallService extends InCallService {
 
     @Override
     public void onCallAdded(Call call) {
+        Calls.diag("appel ajouté (état " + Calls.state(call) + ")");
         Calls.calls.add(call);
         call.registerCallback(callback);
         showScreen();

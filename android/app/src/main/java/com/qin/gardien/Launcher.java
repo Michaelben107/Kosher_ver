@@ -57,6 +57,7 @@ public class Launcher extends Activity {
     static final String ITEM_PHONE = "@phone";
     static final String ITEM_LUACH = "@luach";
     static final String ITEM_SIDDUR = "@siddur";
+    static final String ITEM_CALENDAR = "@hcal";
     static final String ITEM_TEHILLIM = "@tehillim";
     /** Extra : ouvrir le menu en mode « bouger ». */
     static final String EXTRA_ARRANGE = "arrange";
@@ -697,7 +698,8 @@ public class Launcher extends Activity {
         // Entrées spéciales, comme des applis : טלפון en premier par défaut, puis לוח עברי.
         list.add(0, new AppGrid.Item(ITEM_PHONE, getString(R.string.phone_app), getDrawable(R.drawable.ic_phone)));
         if (Policy.luachInMenu(this)) {
-            list.add(new AppGrid.Item(ITEM_LUACH, getString(R.string.luach_app), getDrawable(R.drawable.ic_calendar)));
+            list.add(new AppGrid.Item(ITEM_CALENDAR, getString(R.string.luach_app), getDrawable(R.drawable.ic_calendar)));
+            list.add(new AppGrid.Item(ITEM_LUACH, getString(R.string.zmanim_app), getDrawable(R.drawable.ic_zmanim)));
         }
         if (Policy.seferInMenu(this)) {
             list.add(new AppGrid.Item(ITEM_SIDDUR, getString(R.string.siddur_app), getDrawable(R.drawable.ic_book)));
@@ -734,6 +736,10 @@ public class Launcher extends Activity {
         if (ITEM_SIDDUR.equals(a.pkg) || ITEM_TEHILLIM.equals(a.pkg)) {
             startSafely(new Intent(this, SeferActivity.class).putExtra(SeferActivity.EXTRA_MODE,
                     ITEM_TEHILLIM.equals(a.pkg) ? SeferActivity.MODE_TEHILLIM : SeferActivity.MODE_SIDDUR));
+            return;
+        }
+        if (ITEM_CALENDAR.equals(a.pkg)) {
+            startSafely(new Intent(this, HebrewCalendarActivity.class));
             return;
         }
         if (ITEM_LUACH.equals(a.pkg)) {

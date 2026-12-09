@@ -258,6 +258,11 @@ def test_08f_our_phone_app_is_the_dialer():
     sh("am", "start", "-W", "-n", f"{PKG}/.LuachActivity")
     wait_for(lambda: "LuachActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
              what="לוח עברי affiché")
+    sh("am", "start", "-W", "-n", f"{PKG}/.HebrewCalendarActivity")
+    wait_for(lambda: "HebrewCalendarActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
+             what="לוח שנה affiché")
+    sh("input", "keyevent", "DPAD_LEFT")
+    sh("input", "keyevent", "STAR")
     sh("am", "start", "-W", "-n", f"{PKG}/.SeferActivity", "--es", "mode", "tehillim")
     wait_for(lambda: "SeferActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
              what="תהילים affiché")

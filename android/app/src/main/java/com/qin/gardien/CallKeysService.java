@@ -43,6 +43,8 @@ public class CallKeysService extends AccessibilityService {
     }
     /** Touches dont on a « avalé » l'appui : on avale aussi leur relâchement, et seulement elles. */
     private final java.util.Set<Integer> consumed = new java.util.HashSet<>();
+    /** Touches dont la tonalité joue tant qu'elles sont enfoncées. */
+    private final java.util.Set<Integer> pressing = new java.util.HashSet<>();
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
@@ -61,11 +63,20 @@ public class CallKeysService extends AccessibilityService {
         // Journal seulement dans la version de test, et seulement pendant un appel
         // (jamais les touches tapées ailleurs, comme le PIN).
         if (call && e.getAction() == KeyEvent.ACTION_DOWN) log("touche " + digit);
-        if (e.getAction() == KeyEvent.ACTION_UP) return consumed.remove(e.getKeyCode());
+        if (e.getAction() == KeyEvent.ACTION_UP) {
+            boolean mine = consumed.remove(e.getKeyCode());
+            if (mine && pressing.remove(e.getKeyCode())) Calls.stopDtmf();   // touche relâchée : fin du son
+            return mine;
+        }
         if (!call || e.getAction() != KeyEvent.ACTION_DOWN) return false;
         if (e.getRepeatCount() > 0) return consumed.contains(e.getKeyCode());
         // 1) le plus sûr : tonalité envoyée directement dans l'appel (notre écran d'appel, ou compagnon)
-        if (Calls.sendDtmf(digit.charAt(0)) || CallDtmfService.send(digit.charAt(0))) {
+        if (Calls.startDtmf(digit.charAt(0))) {
+            pressing.add(e.getKeyCode());
+            consumed.add(e.getKeyCode());
+            return true;
+        }
+        if (CallDtmfService.send(digit.charAt(0))) {
             log("tonalité : " + digit);
             consumed.add(e.getKeyCode());
             return true;

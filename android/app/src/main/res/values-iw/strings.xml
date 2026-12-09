@@ -104,7 +104,7 @@
     <string name="pin_cancel">ביטול</string>
     <string name="settings_need_code">הגדרות: צריך את הקוד של מתקדם</string>
     <string name="phone_app">טלפון</string>
-    <string name="luach_app">לוח עברי</string>
+    <string name="luach_app">לוח שנה</string>
     <string name="call_log">יומן שיחות</string>
     <string name="call_log_empty">אין שיחות עדיין</string>
     <string name="call_dial">חייג</string>
@@ -134,4 +134,6 @@
     <string name="call_incoming_short">נכנסת</string>
     <string name="day_today">היום</string>
     <string name="day_yesterday">אתמול</string>
+    <string name="adv_call_diag">מקשים בשיחה (בדיקה)</string>
+    <string name="zmanim_app">זמנים</string>
 </resources>

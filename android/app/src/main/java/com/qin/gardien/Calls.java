@@ -56,6 +56,8 @@ final class Calls {
 
     /** Durée d'une tonalité envoyée (comme un vrai appui de touche). */
     static final long DTMF_MS = 250;
+    /** Durée minimale même si la touche est relâchée très vite. */
+    static final long DTMF_MIN_MS = 180;
     private static final Object DTMF_TOKEN = new Object();
     private static Call tonePlaying;
 
@@ -64,31 +66,85 @@ final class Calls {
         return null;
     }
 
-    /** Envoie la tonalité dans l'appel en cours (serveur vocal « tapez 1 »). */
+    /** Envoie la tonalité dans l'appel en cours (serveur vocal « tapez 1 ») : appui + relâchement. */
     static boolean sendDtmf(char ch) {
+        if (!startDtmf(ch)) return false;
+        main.postAtTime(Calls::stopDtmfNow, DTMF_TOKEN, android.os.SystemClock.uptimeMillis() + DTMF_MS);
+        return true;
+    }
+
+    private static long toneStart;
+
+    /** Touche enfoncée : la tonalité commence (comme l'appli Téléphone d'Android). */
+    static boolean startDtmf(char ch) {
         if (!CallDtmfService.dtmfChar(ch)) return false;
         Call a = active();
-        if (a == null) return false;
+        if (a == null) {
+            diag("touche " + ch + " : aucun appel actif (" + calls.size() + " appel(s))");
+            return false;
+        }
         try {
             main.removeCallbacksAndMessages(DTMF_TOKEN);
             if (tonePlaying != null) tonePlaying.stopDtmfTone();
             a.playDtmfTone(ch);
             tonePlaying = a;
-            // La tonalité doit durer un peu, sinon le serveur vocal ne l'entend pas.
-            main.postAtTime(() -> {
-                try {
-                    a.stopDtmfTone();
-                } catch (RuntimeException ignored) {
-                }
-                if (tonePlaying == a) tonePlaying = null;
-            }, DTMF_TOKEN, android.os.SystemClock.uptimeMillis() + DTMF_MS);
+            toneStart = android.os.SystemClock.uptimeMillis();
+            diag("touche " + ch + " envoyée" + describe(a));
         } catch (RuntimeException e) {
+            diag("touche " + ch + " : erreur " + e.getClass().getSimpleName());
             return false;
         }
         main.post(() -> {
             for (Listener l : listeners) l.onDigit(ch);
         });
         return true;
+    }
+
+    /** Touche relâchée : la tonalité s'arrête, après au moins DTMF_MIN_MS. */
+    static void stopDtmf() {
+        long held = android.os.SystemClock.uptimeMillis() - toneStart;
+        main.removeCallbacksAndMessages(DTMF_TOKEN);
+        if (held >= DTMF_MIN_MS) stopDtmfNow();
+        else main.postAtTime(Calls::stopDtmfNow, DTMF_TOKEN,
+                android.os.SystemClock.uptimeMillis() + (DTMF_MIN_MS - held));
+    }
+
+    private static void stopDtmfNow() {
+        Call t = tonePlaying;
+        tonePlaying = null;
+        if (t == null) return;
+        try {
+            t.stopDtmfTone();
+        } catch (RuntimeException ignored) {
+        }
+    }
+
+    private static String describe(Call c) {
+        Call.Details d = c.getDetails();
+        if (d == null) return "";
+        StringBuilder sb = new StringBuilder();
+        if (d.hasProperty(Call.Details.PROPERTY_HIGH_DEF_AUDIO)) sb.append(" HD");
+        if (d.hasProperty(Call.Details.PROPERTY_WIFI)) sb.append(" WiFi");
+        if (d.getAccountHandle() != null) sb.append(" ").append(d.getAccountHandle().getId());
+        return sb.length() == 0 ? "" : " (" + sb.toString().trim() + ")";
+    }
+
+    // ---- petit journal de diagnostic (visible dans הגדרות כשר), jamais envoyé nulle part ----
+    private static final java.util.LinkedList<String> DIAG = new java.util.LinkedList<>();
+
+    static void diag(String line) {
+        String t = new java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.ROOT).format(new java.util.Date());
+        synchronized (DIAG) {
+            DIAG.addFirst(t + "  " + line);
+            while (DIAG.size() > 15) DIAG.removeLast();
+        }
+        android.util.Log.i("QinCall", line);
+    }
+
+    static List<String> diagnostics() {
+        synchronized (DIAG) {
+            return new java.util.ArrayList<>(DIAG);
+        }
     }
 
     static String number(Call c) {

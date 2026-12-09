@@ -17,6 +17,40 @@ final class Keypad {
 
     static final String[][] KEYS = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"*", "0", "#"}};
 
+    interface OnRelease {
+        void onRelease();
+    }
+
+    /** Clavier « appuyer / relâcher » : le son dure tant que le doigt appuie (écran d'appel). */
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
+    static LinearLayout buildHold(Context c, OnKey down, OnRelease up) {
+        LinearLayout pad = build(c, ch -> { });
+        for (int r = 0; r < pad.getChildCount(); r++) {
+            LinearLayout row = (LinearLayout) pad.getChildAt(r);
+            for (int k = 0; k < row.getChildCount(); k++) {
+                Button b = (Button) row.getChildAt(k);
+                final char ch = b.getText().charAt(0);
+                b.setOnClickListener(null);
+                b.setOnTouchListener((v, ev) -> {
+                    switch (ev.getActionMasked()) {
+                        case android.view.MotionEvent.ACTION_DOWN:
+                            v.setPressed(true);
+                            down.onKey(ch);
+                            return true;
+                        case android.view.MotionEvent.ACTION_UP:
+                        case android.view.MotionEvent.ACTION_CANCEL:
+                            v.setPressed(false);
+                            up.onRelease();
+                            return true;
+                        default:
+                            return true;
+                    }
+                });
+            }
+        }
+        return pad;
+    }
+
     static LinearLayout build(Context c, OnKey listener) {
         LinearLayout pad = new LinearLayout(c);
         pad.setOrientation(LinearLayout.VERTICAL);

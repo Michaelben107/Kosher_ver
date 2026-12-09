@@ -224,6 +224,14 @@
             android:theme="@android:style/Theme.Material.NoActionBar"
             android:label="@string/luach_app" />
 
+        <!-- לוח עברי-לועזי : le mois, dates civiles + hébraïques -->
+        <activity
+            android:screenOrientation="portrait"
+            android:name=".HebrewCalendarActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="@string/luach_app" />
+
         <!-- סידור עדות המזרח et תהילים (textes Sefaria, gardés sur le téléphone) -->
         <activity
             android:screenOrientation="portrait"

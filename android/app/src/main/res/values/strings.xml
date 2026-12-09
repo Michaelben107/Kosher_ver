@@ -104,7 +104,7 @@
     <string name="pin_cancel">Cancel</string>
     <string name="settings_need_code">Settings: Advanced code needed</string>
     <string name="phone_app">Phone</string>
-    <string name="luach_app">Hebrew calendar</string>
+    <string name="luach_app">Calendar</string>
     <string name="call_log">Call log</string>
     <string name="call_log_empty">No calls yet</string>
     <string name="call_dial">Call</string>
@@ -134,4 +134,6 @@
     <string name="call_incoming_short">Incoming</string>
     <string name="day_today">Today</string>
     <string name="day_yesterday">Yesterday</string>
+    <string name="adv_call_diag">Call keys (diagnostic)</string>
+    <string name="zmanim_app">Zmanim</string>
 </resources>

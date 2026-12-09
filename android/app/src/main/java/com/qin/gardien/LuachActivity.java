@@ -59,6 +59,7 @@ public class LuachActivity extends Activity {
             {"אילת", 29.5577, 34.9519, 0.0, 20},
     };
 
+    static final String EXTRA_DATE = "date";
     private static final TimeZone TZ = TimeZone.getTimeZone("Asia/Jerusalem");
     private final Calendar day = Calendar.getInstance(TZ);
     private LinearLayout content;
@@ -99,6 +100,8 @@ public class LuachActivity extends Activity {
         root.addView(cityButton, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
 
         setContentView(root);
+        long when = getIntent().getLongExtra(EXTRA_DATE, 0);
+        if (when > 0) day.setTimeInMillis(when);
         render();
     }
 

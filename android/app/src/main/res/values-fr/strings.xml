@@ -104,7 +104,7 @@
     <string name="pin_cancel">Annuler</string>
     <string name="settings_need_code">Réglages : code de מתקדם nécessaire</string>
     <string name="phone_app">Téléphone</string>
-    <string name="luach_app">Calendrier hébreu</string>
+    <string name="luach_app">Calendrier</string>
     <string name="call_log">Journal d\'appels</string>
     <string name="call_log_empty">Aucun appel</string>
     <string name="call_dial">Appeler</string>
@@ -134,4 +134,6 @@
     <string name="call_incoming_short">Reçu</string>
     <string name="day_today">Aujourd\'hui</string>
     <string name="day_yesterday">Hier</string>
+    <string name="adv_call_diag">Touches pendant l\'appel (diagnostic)</string>
+    <string name="zmanim_app">Zmanim</string>
 </resources>

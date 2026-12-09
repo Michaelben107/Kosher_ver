@@ -40,7 +40,7 @@ public class AdvancedSettingsActivity extends Activity {
         scroll.addView(root);
 
         TextView title = new TextView(this);
-        title.setText(R.string.advanced_settings);
+        title.setText(getString(R.string.vault_settings) + "  ·  " + BuildConfig.VERSION_CODE);
         title.setTextColor(Color.parseColor("#16203A"));
         title.setTextSize(26);
         root.addView(title);
@@ -153,6 +153,16 @@ public class AdvancedSettingsActivity extends Activity {
             MenuOrder.reset(this);
             saved();
         });
+
+        // --- Diagnostic des touches pendant les appels (reste sur le téléphone) ---
+        header(root, getString(R.string.adv_call_diag) + (Calls.isDefaultDialer(this) ? "  ✓ " + getString(R.string.phone_app) : "  ✗ " + getString(R.string.phone_app)));
+        java.util.List<String> diag = Calls.diagnostics();
+        TextView diagText = new TextView(this);
+        diagText.setText(diag.isEmpty() ? "—" : android.text.TextUtils.join("\n", diag));
+        diagText.setTextColor(Color.parseColor("#6B7490"));
+        diagText.setTextSize(12);
+        diagText.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
+        root.addView(diagText);
 
         // --- Maintenance PC / USB ---
         header(root, getString(R.string.adv_maintenance));

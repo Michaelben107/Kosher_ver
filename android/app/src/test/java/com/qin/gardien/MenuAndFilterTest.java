@@ -280,4 +280,16 @@ public class MenuAndFilterTest {
     public void setupWizardNeverComesBack() {
         assertTrue(Policy.isForbidden("com.google.android.setupwizard"));
     }
+
+    @Test
+    public void calendarHolidaysAreDetected() {
+        com.kosherjava.zmanim.hebrewcalendar.JewishCalendar jc =
+                new com.kosherjava.zmanim.hebrewcalendar.JewishCalendar(5787, 7, 1);   // ראש השנה
+        jc.setInIsrael(true);
+        assertTrue(jc.isYomTov());
+        com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter f =
+                new com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter();
+        f.setHebrewFormat(true);
+        assertEquals("תשרי", f.formatMonth(jc));
+    }
 }
