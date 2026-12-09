@@ -130,4 +130,8 @@
     <string name="siddur_app">Siddur</string>
     <string name="tehillim_app">Tehillim</string>
     <string name="adv_sefer_menu">Siddur and Tehillim in the menu</string>
+    <string name="call_outgoing">Outgoing</string>
+    <string name="call_incoming_short">Incoming</string>
+    <string name="day_today">Today</string>
+    <string name="day_yesterday">Yesterday</string>
 </resources>

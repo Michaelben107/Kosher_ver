@@ -54,6 +54,11 @@ final class Calls {
                 ? c.getDetails().getState() : c.getState();
     }
 
+    /** Durée d'une tonalité envoyée (comme un vrai appui de touche). */
+    static final long DTMF_MS = 250;
+    private static final Object DTMF_TOKEN = new Object();
+    private static Call tonePlaying;
+
     static Call active() {
         for (Call c : calls) if (state(c) == Call.STATE_ACTIVE) return c;
         return null;
@@ -65,8 +70,18 @@ final class Calls {
         Call a = active();
         if (a == null) return false;
         try {
+            main.removeCallbacksAndMessages(DTMF_TOKEN);
+            if (tonePlaying != null) tonePlaying.stopDtmfTone();
             a.playDtmfTone(ch);
-            a.stopDtmfTone();
+            tonePlaying = a;
+            // La tonalité doit durer un peu, sinon le serveur vocal ne l'entend pas.
+            main.postAtTime(() -> {
+                try {
+                    a.stopDtmfTone();
+                } catch (RuntimeException ignored) {
+                }
+                if (tonePlaying == a) tonePlaying = null;
+            }, DTMF_TOKEN, android.os.SystemClock.uptimeMillis() + DTMF_MS);
         } catch (RuntimeException e) {
             return false;
         }

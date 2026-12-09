@@ -40,7 +40,13 @@ public class CallDtmfService extends InCallService {
         if (active == null) return false;
         try {
             active.playDtmfTone(c);
-            active.stopDtmfTone();   // Android garde la tonalité la durée réglementaire
+            final Call call = active;
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                try {
+                    call.stopDtmfTone();
+                } catch (RuntimeException ignored) {
+                }
+            }, Calls.DTMF_MS);       // assez long pour que le serveur vocal l'entende
             return true;
         } catch (RuntimeException e) {
             Log.w("QinCallKeys", "DTMF impossible", e);

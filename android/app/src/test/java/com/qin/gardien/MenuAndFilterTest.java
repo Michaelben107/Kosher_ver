@@ -254,4 +254,30 @@ public class MenuAndFilterTest {
         Sefaria.flatten(new org.json.JSONArray("[[\"שיר\", \"\"], [\"מזמור\"], \"לדוד\"]"), out);
         assertEquals(java.util.Arrays.asList("שיר", "מזמור", "לדוד"), out);
     }
+
+    @Test
+    public void callLogGroupsRepeatedCalls() {
+        int out = android.provider.CallLog.Calls.OUTGOING_TYPE, miss = android.provider.CallLog.Calls.MISSED_TYPE;
+        java.util.List<CallLogActivity.Entry> raw = new java.util.ArrayList<>();
+        raw.add(new CallLogActivity.Entry("1700707050", "קל קו", out, 4));
+        raw.add(new CallLogActivity.Entry("1700707050", "קל קו", out, 3));
+        raw.add(new CallLogActivity.Entry("1700707050", "קל קו", out, 2));
+        raw.add(new CallLogActivity.Entry("0521111111", "חנה", miss, 1));
+        raw.add(new CallLogActivity.Entry("1700707050", "קל קו", out, 0));
+        java.util.List<CallLogActivity.Entry> g = CallLogActivity.group(raw);
+        assertEquals(3, g.size());
+        assertEquals(3, g.get(0).count);
+        assertEquals("חנה", g.get(1).name);
+        assertEquals(1, g.get(2).count);
+    }
+
+    @Test
+    public void dtmfToneLastsLongEnoughForVoiceServers() {
+        assertTrue(Calls.DTMF_MS >= 150 && Calls.DTMF_MS <= 400);
+    }
+
+    @Test
+    public void setupWizardNeverComesBack() {
+        assertTrue(Policy.isForbidden("com.google.android.setupwizard"));
+    }
 }

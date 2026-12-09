@@ -102,7 +102,9 @@ final class Policy {
             "net.thunderbird.android", "net.thunderbird.android.beta", "com.fsck.k9",
             "com.microsoft.office.outlook", "com.yahoo.mobile.client.android.mail", "me.bluemail.mail",
             "com.easilydo.mail", "ru.mail.mailapp", "com.syntomo.email", "ch.protonmail.android",
-            "com.android.email", "com.google.android.email"
+            "com.android.email", "com.google.android.email",
+            // Assistant de configuration : déjà fini, il ne doit plus revenir (« הטלפון בתהליך הגדרה… »)
+            "com.google.android.setupwizard", "com.android.setupwizard", "com.google.android.apps.restore"
     ));
 
     static boolean isForbidden(String pkg) {
@@ -680,6 +682,14 @@ final class Policy {
     static void enforceStatusIcons(Context c) {
         if (c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        if (setupDone(c)) {
+            // La configuration du téléphone est terminée pour de bon.
+            try {
+                Settings.Secure.putInt(c.getContentResolver(), "user_setup_complete", 1);
+                Settings.Global.putInt(c.getContentResolver(), Settings.Global.DEVICE_PROVISIONED, 1);
+            } catch (RuntimeException ignored) {
+            }
+        }
         try {
             String want = iconBlacklist(setupDone(c) && hideNetIcons(c));
             String cur = Settings.Secure.getString(c.getContentResolver(), "icon_blacklist");

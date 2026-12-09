@@ -41,6 +41,7 @@ public class InCallActivity extends Activity implements Calls.Listener {
     private LinearLayout activeBox;
     private LinearLayout simBox;
     private LinearLayout keypad;
+    private View spacer;
     private Button speaker;
     private Button mute;
     private Button keys;
@@ -64,22 +65,22 @@ public class InCallActivity extends Activity implements Calls.Listener {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setBackground(AppGrid.bg());
-        root.setPadding(dp(14), dp(34), dp(14), dp(14));
+        root.setPadding(dp(12), dp(28), dp(12), dp(10));
 
         status = text(16, "#B9C4E0");
         root.addView(status);
-        name = text(30, "#FFFFFF");
+        name = text(26, "#FFFFFF");
         name.setPadding(0, dp(6), 0, 0);
         root.addView(name);
         numberLine = text(16, "#B9C4E0");
         numberLine.setTextDirection(View.TEXT_DIRECTION_LTR);
         root.addView(numberLine);
-        typed = text(26, "#FFFFFF");
+        typed = text(22, "#FFFFFF");
         typed.setTextDirection(View.TEXT_DIRECTION_LTR);
         typed.setSingleLine(true);
         root.addView(typed);
 
-        View spacer = new View(this);
+        spacer = new View(this);
         root.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
 
         // Choix de la carte SIM (deux cartes, pas de carte par défaut)
@@ -90,7 +91,7 @@ public class InCallActivity extends Activity implements Calls.Listener {
         // Clavier pendant l'appel
         keypad = Keypad.build(this, this::dtmf);
         keypad.setVisibility(View.GONE);
-        root.addView(keypad, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(250)));
+        root.addView(keypad, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // Ça sonne : ענה / דחה
         ringingBox = new LinearLayout(this);
@@ -113,16 +114,15 @@ public class InCallActivity extends Activity implements Calls.Listener {
         mute = Keypad.button(this, getString(R.string.call_mute), "#33FFFFFF", 16);
         mute.setOnClickListener(v -> toggleMute());
         keys = Keypad.button(this, getString(R.string.call_keypad), "#33FFFFFF", 16);
-        keys.setOnClickListener(v -> keypad.setVisibility(
-                keypad.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE));
+        keys.setOnClickListener(v -> showKeypad(keypad.getVisibility() != View.VISIBLE));
         tools.addView(speaker, Keypad.cell(this));
         tools.addView(mute, Keypad.cell(this));
         tools.addView(keys, Keypad.cell(this));
-        activeBox.addView(tools, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(60)));
+        activeBox.addView(tools, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
         Button end = Keypad.button(this, getString(R.string.call_end), "#D64545", 22);
         end.setOnClickListener(v -> hangUp());
-        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(66));
-        el.topMargin = dp(8);
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56));
+        el.topMargin = dp(4);
         activeBox.addView(end, el);
         root.addView(activeBox, matchWrap());
 
@@ -189,7 +189,7 @@ public class InCallActivity extends Activity implements Calls.Listener {
         boolean selecting = st == Call.STATE_SELECT_PHONE_ACCOUNT;
         ringingBox.setVisibility(ringing ? View.VISIBLE : View.GONE);
         activeBox.setVisibility(ringing || selecting ? View.GONE : View.VISIBLE);
-        if (ringing || selecting) keypad.setVisibility(View.GONE);
+        if (ringing || selecting) showKeypad(false);
         showSims(selecting ? c : null);
 
         if (st == Call.STATE_DISCONNECTED) {
@@ -207,7 +207,8 @@ public class InCallActivity extends Activity implements Calls.Listener {
     @Override
     public void onDigit(char c) {
         sent.append(c);
-        typed.setText(sent.toString());
+        String t = sent.toString();
+        typed.setText(t.length() > 14 ? "…" + t.substring(t.length() - 14) : t);
     }
 
     private void refreshStatus() {
@@ -294,6 +295,15 @@ public class InCallActivity extends Activity implements Calls.Listener {
         else c.disconnect();
     }
 
+    /** Clavier ouvert : il prend la place libre, le bouton « נתק » reste toujours visible. */
+    private void showKeypad(boolean show) {
+        keypad.setVisibility(show ? View.VISIBLE : View.GONE);
+        spacer.setVisibility(show ? View.GONE : View.VISIBLE);
+        numberLine.setVisibility(show ? View.GONE : View.VISIBLE);
+        if (show) releaseProximity();
+        refreshTools();
+    }
+
     private void dtmf(char ch) {
         Calls.sendDtmf(ch);
     }
@@ -359,7 +369,10 @@ public class InCallActivity extends Activity implements Calls.Listener {
         }
         String d = CallKeysService.digitFor(keyCode);
         if (d != null && !ringing) {
-            if (event.getRepeatCount() == 0) dtmf(d.charAt(0));
+            if (event.getRepeatCount() == 0) {
+                releaseProximity();
+                dtmf(d.charAt(0));
+            }
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_BACK) {

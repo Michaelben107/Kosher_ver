@@ -5,6 +5,7 @@ import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.provider.CallLog;
@@ -19,14 +20,18 @@ import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * Journal d'appels : reçus, composés, et en rouge « לא נענתה » (manqués).
- * OK / verte / toucher = rappeler ; appui long = modifier le numéro avant d'appeler.
+ * Journal d'appels, lisible d'un coup d'œil : une pastille de couleur (vert reçu, bleu composé,
+ * rouge manqué), le nom en gros, « היום 8:26 » dessous. Les appels qui se suivent au même
+ * numéro sont regroupés « (4) ». OK / verte / toucher = rappeler ; appui long = modifier.
  */
 public class CallLogActivity extends Activity {
 
@@ -35,12 +40,14 @@ public class CallLogActivity extends Activity {
         final String name;
         final int type;
         final long date;
+        int count = 1;
         Entry(String n, String nm, int t, long d) { number = n; name = nm; type = t; date = d; }
     }
 
     private final List<Entry> entries = new ArrayList<>();
     private ListView list;
     private TextView empty;
+
     private final BaseAdapter adapter = new BaseAdapter() {
         @Override public int getCount() { return entries.size(); }
         @Override public Object getItem(int i) { return entries.get(i); }
@@ -55,37 +62,44 @@ public class CallLogActivity extends Activity {
                 row = new LinearLayout(CallLogActivity.this);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(10), dp(12), dp(10), dp(12));
-                TextView icon = new TextView(CallLogActivity.this);
-                icon.setTextSize(22);
-                icon.setGravity(Gravity.CENTER);
-                row.addView(icon, new LinearLayout.LayoutParams(dp(40), ViewGroup.LayoutParams.WRAP_CONTENT));
+                row.setPadding(dp(10), dp(10), dp(10), dp(10));
+                TextView badge = new TextView(CallLogActivity.this);
+                badge.setTextSize(20);
+                badge.setTextColor(Color.WHITE);
+                badge.setGravity(Gravity.CENTER);
+                row.addView(badge, new LinearLayout.LayoutParams(dp(42), dp(42)));
                 LinearLayout texts = new LinearLayout(CallLogActivity.this);
                 texts.setOrientation(LinearLayout.VERTICAL);
-                texts.setPadding(dp(10), 0, dp(10), 0);
+                texts.setPadding(dp(12), 0, dp(4), 0);
                 TextView who = new TextView(CallLogActivity.this);
-                who.setTextSize(18);
+                who.setTextSize(19);
                 who.setSingleLine(true);
+                who.setEllipsize(android.text.TextUtils.TruncateAt.END);
                 texts.addView(who);
                 TextView when = new TextView(CallLogActivity.this);
-                when.setTextSize(13);
-                when.setTextColor(Color.parseColor("#B9C4E0"));
+                when.setTextSize(14);
+                when.setSingleLine(true);
                 texts.addView(when);
                 row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             }
             Entry e = entries.get(pos);
-            TextView icon = (TextView) row.getChildAt(0);
+            TextView badge = (TextView) row.getChildAt(0);
             LinearLayout texts = (LinearLayout) row.getChildAt(1);
             TextView who = (TextView) texts.getChildAt(0);
             TextView when = (TextView) texts.getChildAt(1);
+
             boolean missed = isMissed(e.type);
-            icon.setText(symbol(e.type));
-            icon.setTextColor(Color.parseColor(missed ? "#FF6B6B" : e.type == CallLog.Calls.OUTGOING_TYPE ? "#8FB4FF" : "#6FE3A1"));
-            who.setText(e.name != null ? e.name : (e.number.isEmpty() ? getString(R.string.call_unknown) : e.number));
-            who.setTextColor(missed ? Color.parseColor("#FF8A8A") : Color.WHITE);
-            String time = DateUtils.formatDateTime(CallLogActivity.this, e.date,
-                    DateUtils.FORMAT_SHOW_TIME | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH);
-            when.setText((missed ? getString(R.string.call_missed) + " · " : "") + time);
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(Color.parseColor(color(e.type)));
+            badge.setBackground(circle);
+            badge.setText(symbol(e.type));
+
+            String label = e.name != null ? e.name : (e.number.isEmpty() ? getString(R.string.call_unknown) : e.number);
+            who.setText(e.count > 1 ? label + "  (" + e.count + ")" : label);
+            who.setTextColor(missed ? Color.parseColor("#FF9A9A") : Color.WHITE);
+            when.setText(kind(e.type) + "  ·  " + when(e.date));
+            when.setTextColor(missed ? Color.parseColor("#FFB4B4") : Color.parseColor("#C9D3EE"));
             return row;
         }
     };
@@ -96,27 +110,20 @@ public class CallLogActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(AppGrid.bg());
-        root.setPadding(dp(10), dp(30), dp(10), dp(10));
+        root.setPadding(dp(8), dp(28), dp(8), dp(8));
 
-        LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        top.setGravity(Gravity.CENTER_VERTICAL);
         TextView title = new TextView(this);
         title.setText(R.string.call_log);
         title.setTextColor(Color.WHITE);
         title.setTextSize(22);
-        title.setPadding(dp(8), 0, dp(8), 0);
-        top.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button dial = Keypad.button(this, getString(R.string.call_dial_pad), "#2E9E62", 16);
-        dial.setFocusable(false);
-        dial.setOnClickListener(v -> startActivity(new Intent(this, DialerActivity.class)));
-        top.addView(dial, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(48)));
-        root.addView(top);
+        title.setGravity(Gravity.CENTER);
+        title.setPadding(0, 0, 0, dp(6));
+        root.addView(title);
 
         empty = new TextView(this);
         empty.setText(R.string.call_log_empty);
         empty.setTextColor(Color.parseColor("#B9C4E0"));
-        empty.setTextSize(16);
+        empty.setTextSize(17);
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(0, dp(40), 0, 0);
         root.addView(empty);
@@ -132,6 +139,14 @@ public class CallLogActivity extends Activity {
             return true;
         });
         root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // En bas, discret : le clavier (au doigt). Avec les touches, taper un chiffre suffit.
+        Button dial = Keypad.button(this, getString(R.string.call_dial_pad), "#26FFFFFF", 16);
+        dial.setFocusable(false);
+        dial.setOnClickListener(v -> startActivity(new Intent(this, DialerActivity.class)));
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46));
+        dl.topMargin = dp(6);
+        root.addView(dial, dl);
         setContentView(root);
     }
 
@@ -141,28 +156,46 @@ public class CallLogActivity extends Activity {
         load();
         markMissedSeen();
         list.requestFocus();
+        list.setSelection(0);
     }
 
     private void load() {
-        entries.clear();
+        List<Entry> raw = new ArrayList<>();
         Map<String, String> names = new HashMap<>();
         try (Cursor c = getContentResolver().query(CallLog.Calls.CONTENT_URI,
                 new String[]{CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DATE},
                 null, null, CallLog.Calls.DATE + " DESC")) {
-            while (c != null && c.moveToNext() && entries.size() < 300) {
+            while (c != null && c.moveToNext() && raw.size() < 400) {
                 String number = c.getString(0) == null ? "" : c.getString(0);
                 String name = c.getString(1);
                 if (name == null || name.isEmpty()) {
                     if (!names.containsKey(number)) names.put(number, Calls.contactName(this, number));
                     name = names.get(number);
                 }
-                entries.add(new Entry(number, name, c.getInt(2), c.getLong(3)));
+                raw.add(new Entry(number, name, c.getInt(2), c.getLong(3)));
             }
         } catch (RuntimeException ignored) {
             // pas encore la permission : liste vide
         }
+        entries.clear();
+        entries.addAll(group(raw));
         adapter.notifyDataSetChanged();
         empty.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    /** Regroupe les appels qui se suivent au même numéro et du même genre (pur, testable). */
+    static List<Entry> group(List<Entry> raw) {
+        List<Entry> out = new ArrayList<>();
+        for (Entry e : raw) {
+            Entry last = out.isEmpty() ? null : out.get(out.size() - 1);
+            if (last != null && last.number.equals(e.number) && isMissed(last.type) == isMissed(e.type)
+                    && (isMissed(e.type) || last.type == e.type)) {
+                last.count++;
+            } else {
+                out.add(e);
+            }
+        }
+        return out;
     }
 
     /** Les appels manqués sont « vus » : la notification d'appel manqué disparaît. */
@@ -192,10 +225,33 @@ public class CallLogActivity extends Activity {
         return "↙";
     }
 
+    static String color(int type) {
+        if (isMissed(type)) return "#D64545";
+        if (type == CallLog.Calls.OUTGOING_TYPE) return "#3D7BE0";
+        return "#2E9E62";
+    }
+
+    private String kind(int type) {
+        if (isMissed(type)) return getString(R.string.call_missed);
+        if (type == CallLog.Calls.OUTGOING_TYPE) return getString(R.string.call_outgoing);
+        return getString(R.string.call_incoming_short);
+    }
+
+    /** « היום 8:26 », « אתמול 19:02 », sinon « 3.12 8:26 ». */
+    private String when(long date) {
+        String time = new SimpleDateFormat("H:mm", Locale.ROOT).format(new java.util.Date(date));
+        if (DateUtils.isToday(date)) return getString(R.string.day_today) + " " + time;
+        if (DateUtils.isToday(date + DateUtils.DAY_IN_MILLIS)) return getString(R.string.day_yesterday) + " " + time;
+        Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(date);
+        return c.get(Calendar.DAY_OF_MONTH) + "." + (c.get(Calendar.MONTH) + 1) + "  " + time;
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_CALL) {
             int pos = list.getSelectedItemPosition();
+            if (pos < 0 && !entries.isEmpty()) pos = 0;
             if (pos >= 0 && pos < entries.size()) Calls.placeCall(this, entries.get(pos).number);
             return true;
         }
