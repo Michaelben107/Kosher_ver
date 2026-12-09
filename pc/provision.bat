@@ -19,7 +19,14 @@ echo [1/7] Attente du telephone...
 echo [2/7] Installation de l'application...
 "%ADB%" install -r -t "%~dp0kosher.apk" || (echo Echec de l'installation. & pause & exit /b 1)
 echo [3/7] Le telephone devient proprietaire de l'appareil...
+set UPDATE=0
+"%ADB%" shell dumpsys device_policy | findstr /C:"%PKG%" >nul && set UPDATE=1
+if "%UPDATE%"=="1" goto already_owner
 "%ADB%" shell dpm set-device-owner %PKG%/.AdminReceiver
+goto owner_done
+:already_owner
+echo       Deja fait : c'est une mise a jour, tout est garde.
+:owner_done
 echo [4/7] Enregistrement du code PIN...
 "%ADB%" shell am broadcast -n %PKG%/.CommandReceiver -a %PKG%.CMD --es cmd SET_PIN --es arg "%PIN%" >nul
 echo [5/7] Activation des filtres et services...
@@ -34,8 +41,15 @@ echo [6/7] Ecran toujours vertical (pas de rotation)...
 "%ADB%" shell cmd notification allow_dnd %PKG% >nul 2>&1
 "%ADB%" shell settings put system accelerometer_rotation 0
 "%ADB%" shell settings put system user_rotation 0
+if "%UPDATE%"=="1" goto update_done
 echo [7/7] Ouverture de l'ecran de configuration sur le telephone...
 "%ADB%" shell am start -n %PKG%/.SetupActivity >nul
 echo.
 echo [OK] Pret. Sur le telephone: choisis les applis et le Wi-Fi/4G, puis "Terminer".
+pause
+exit /b 0
+:update_done
+echo [7/7] Mise a jour terminee.
+echo.
+echo [OK] Pret. Le telephone se reverrouille tout seul a la fin des 10 minutes.
 pause
