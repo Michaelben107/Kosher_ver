@@ -314,14 +314,21 @@ public class Launcher extends Activity {
         return menuFrame != null && menuFrame.getVisibility() == View.VISIBLE;
     }
 
+    private String menuBgKey;
+    private android.graphics.Bitmap menuBgBitmap;
+
     /** Applique le fond choisi pour le menu (couleur, fond d'écran du téléphone, photo). */
     private void applyMenuBackground() {
         String key = Backgrounds.menuKey(this);
         android.graphics.Bitmap photo = Backgrounds.PHOTO.equals(key) ? Backgrounds.loadMenuPhoto(this) : null;
-        if (WallpaperArt.isArt(key)) {               // beau fond dessiné (Jérusalem, montagnes…)
-            int[] s = Backgrounds.screen(this);
+        if (Backgrounds.isPicture(key)) {            // photo intégrée ou fond dessiné (Jérusalem…)
+            if (!key.equals(menuBgKey) || menuBgBitmap == null) {
+                int[] s = Backgrounds.screen(this);
+                menuBgBitmap = Backgrounds.render(this, key, s[0], s[1]);
+                menuBgKey = key;
+            }
             menuFrame.setBackground(null);
-            menuPhoto.setImageBitmap(WallpaperArt.draw(key, s[0], s[1]));
+            menuPhoto.setImageBitmap(menuBgBitmap);
             menuPhoto.setVisibility(View.VISIBLE);
             menuScrim.setBackgroundColor(0x40000000);
             menuScrim.setVisibility(View.VISIBLE);

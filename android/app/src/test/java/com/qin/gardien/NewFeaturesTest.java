@@ -293,4 +293,15 @@ public class NewFeaturesTest {
         assertEquals(0, ContactsActivity.letterScore("David", "x"));
         assertEquals(3, ContactsActivity.letterScore("David", "DA"));
     }
+
+    @Test
+    public void herWallpapersAreBuiltIn() {
+        java.io.File dir = new java.io.File("src/main/assets/wallpapers");
+        String[] files = dir.list();
+        assertNotNull(files);
+        assertEquals(14, files.length);
+        assertTrue(Backgrounds.isPicture(Backgrounds.ASSET + "wallpapers/fond01.jpg"));
+        assertTrue(Backgrounds.isPicture("art_sea"));
+        assertFalse(Backgrounds.isPicture("blue"));
+    }
 }

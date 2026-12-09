@@ -70,7 +70,9 @@ final class AppGrid {
                 count.setPadding(dp(ctx, 5), 0, dp(ctx, 5), 0);
                 holder.addView(count, new android.widget.FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 22), Gravity.TOP | Gravity.END));
-                cell.addView(holder);
+                // Taille de l'icône seulement (sinon, en hébreu, l'icône part sur le côté droit)
+                cell.addView(holder, new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                 TextView label = new TextView(ctx);
                 label.setTextColor(Color.WHITE);
                 label.setTextSize(14);

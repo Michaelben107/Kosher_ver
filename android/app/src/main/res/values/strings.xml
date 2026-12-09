@@ -231,4 +231,6 @@
     <string name="set_notifs_off">notifications off</string>
     <string name="set_notifs_turn_off">Turn notifications off</string>
     <string name="set_notifs_turn_on">Turn notifications back on</string>
+    <string name="bg_pictures">Pictures and backgrounds</string>
+    <string name="bg_builtin_photo">Picture</string>
 </resources>

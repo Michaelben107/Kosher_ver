@@ -44,8 +44,54 @@ final class Backgrounds {
         return false;
     }
 
+    /** Photos de fond livrées avec le téléphone (dossier assets/wallpapers). */
+    static final String ASSET = "asset:";
+
+    static String[] builtInPhotos(Context c) {
+        try {
+            String[] names = c.getAssets().list("wallpapers");
+            if (names == null) return new String[0];
+            java.util.Arrays.sort(names);
+            String[] out = new String[names.length];
+            for (int i = 0; i < names.length; i++) out[i] = ASSET + "wallpapers/" + names[i];
+            return out;
+        } catch (java.io.IOException e) {
+            return new String[0];
+        }
+    }
+
+    /** Fond « image » : photo intégrée ou fond dessiné (pas une simple couleur). */
+    static boolean isPicture(String key) {
+        return key != null && (key.startsWith(ASSET) || WallpaperArt.isArt(key));
+    }
+
+    /** L'image d'un fond à la taille demandée (recadrée au centre), ou null pour une couleur. */
+    static Bitmap render(Context c, String key, int w, int h) {
+        if (WallpaperArt.isArt(key)) return WallpaperArt.draw(key, w, h);
+        if (key == null || !key.startsWith(ASSET)) return null;
+        try (java.io.InputStream in = c.getAssets().open(key.substring(ASSET.length()))) {
+            BitmapFactory.Options o = new BitmapFactory.Options();
+            Bitmap b = BitmapFactory.decodeStream(in, null, o);
+            return b == null ? null : cropTo(b, w, h);
+        } catch (java.io.IOException | RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Recadre au centre pour remplir w × h sans déformer. */
+    static Bitmap cropTo(Bitmap b, int w, int h) {
+        float scale = Math.max(w / (float) b.getWidth(), h / (float) b.getHeight());
+        int sw = Math.round(w / scale), sh = Math.round(h / scale);
+        int x = Math.max(0, (b.getWidth() - sw) / 2), y = Math.max(0, (b.getHeight() - sh) / 2);
+        sw = Math.min(sw, b.getWidth() - x);
+        sh = Math.min(sh, b.getHeight() - y);
+        Bitmap part = Bitmap.createBitmap(b, x, y, sw, sh);
+        return Bitmap.createScaledBitmap(part, w, h, true);
+    }
+
     static String colorName(Context c, String key) {
         if (WallpaperArt.isArt(key)) return WallpaperArt.name(c, key);
+        if (key != null && key.startsWith(ASSET)) return c.getString(R.string.bg_builtin_photo);
         switch (key) {
             case "green": return c.getString(R.string.bg_green);
             case "purple": return c.getString(R.string.bg_purple);
@@ -82,9 +128,10 @@ final class Backgrounds {
     /** Fond des écrans en grille (מתקדם…) : la couleur choisie pour le menu, sinon le bleu. */
     static Drawable menuDrawable(Context c) {
         String k = menuKey(c);
-        if (WallpaperArt.isArt(k)) {
+        if (isPicture(k)) {
             int[] s = screen(c);
-            return new android.graphics.drawable.BitmapDrawable(c.getResources(), WallpaperArt.draw(k, s[0], s[1]));
+            Bitmap b = render(c, k, s[0], s[1]);
+            if (b != null) return new android.graphics.drawable.BitmapDrawable(c.getResources(), b);
         }
         return drawable(isColor(k) ? k : "blue");
     }
@@ -124,7 +171,10 @@ final class Backgrounds {
     static boolean setHomeColor(Context c, String key) {
         int[] s = screen(c);
         int w = s[0], h = s[1];
-        if (WallpaperArt.isArt(key)) return setWallpaper(c, WallpaperArt.draw(key, w, h));
+        if (isPicture(key)) {
+            Bitmap pic = render(c, key, w, h);
+            return pic != null && setWallpaper(c, pic);
+        }
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, gradient(key));
         g.setBounds(0, 0, w, h);

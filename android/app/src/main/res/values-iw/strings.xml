@@ -231,4 +231,6 @@
     <string name="set_notifs_off">התראות כבויות</string>
     <string name="set_notifs_turn_off">לכבות את ההתראות</string>
     <string name="set_notifs_turn_on">להחזיר את ההתראות</string>
+    <string name="bg_pictures">תמונות ורקעים</string>
+    <string name="bg_builtin_photo">תמונה</string>
 </resources>

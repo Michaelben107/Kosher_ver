@@ -136,28 +136,33 @@ public class AdvancedSettingsActivity extends Activity {
         first.view.requestFocus();
     }
 
-    /** Les beaux fonds dessinés d'abord, puis les couleurs. */
+    private static final String PICK = "@pick";
+
+    /** Choix : « תמונות ורקעים » (grille d'images) d'abord, puis les couleurs. */
     private static String[] bgKeys(int extra) {
-        int a = WallpaperArt.KEYS.length, b = Backgrounds.COLORS.length;
-        String[] keys = new String[a + b + extra];
-        System.arraycopy(WallpaperArt.KEYS, 0, keys, 0, a);
-        System.arraycopy(Backgrounds.COLORS, 0, keys, a, b);
+        int b = Backgrounds.COLORS.length;
+        String[] keys = new String[1 + b + extra];
+        keys[0] = PICK;
+        System.arraycopy(Backgrounds.COLORS, 0, keys, 1, b);
         return keys;
     }
 
+    private String bgName(String key) {
+        return PICK.equals(key) ? getString(R.string.bg_pictures) : Backgrounds.colorName(this, key);
+    }
+
     private void chooseMenuBg() {
-        String[] keys = bgKeys(2);
-        keys[keys.length - 2] = Backgrounds.WALLPAPER;
-        keys[keys.length - 1] = Backgrounds.PHOTO;
+        String[] keys = bgKeys(1);
+        keys[keys.length - 1] = Backgrounds.WALLPAPER;
         String[] names = new String[keys.length];
-        int checked = 0;
         String cur = Backgrounds.menuKey(this);
+        int checked = Backgrounds.isPicture(cur) || Backgrounds.PHOTO.equals(cur) ? 0 : -1;
         for (int i = 0; i < keys.length; i++) {
-            names[i] = Backgrounds.colorName(this, keys[i]);
+            names[i] = bgName(keys[i]);
             if (keys[i].equals(cur)) checked = i;
         }
         Ui.choose(this, getString(R.string.set_menu_bg), names, checked, w -> {
-            if (Backgrounds.PHOTO.equals(keys[w])) {
+            if (PICK.equals(keys[w])) {
                 startActivityForResult(new Intent(this, PhotoPickerActivity.class), REQ_MENU_PHOTO);
                 return;
             }
@@ -168,27 +173,42 @@ public class AdvancedSettingsActivity extends Activity {
     }
 
     private void chooseHomeBg() {
-        String[] keys = bgKeys(1);
-        keys[keys.length - 1] = Backgrounds.PHOTO;
+        String[] keys = bgKeys(0);
         String[] names = new String[keys.length];
-        for (int i = 0; i < keys.length; i++) names[i] = Backgrounds.colorName(this, keys[i]);
+        for (int i = 0; i < keys.length; i++) names[i] = bgName(keys[i]);
         Ui.choose(this, getString(R.string.set_home_bg), names, -1, w -> {
-            if (Backgrounds.PHOTO.equals(keys[w])) {
+            if (PICK.equals(keys[w])) {
                 startActivityForResult(new Intent(this, PhotoPickerActivity.class), REQ_HOME_PHOTO);
                 return;
             }
-            String key = keys[w];
-            new Thread(() -> {
-                boolean ok = Backgrounds.setHomeColor(getApplicationContext(), key);
-                runOnUiThread(() -> done(ok));
-            }, "wallpaper").start();
+            setHome(keys[w]);
         });
+    }
+
+    private void setHome(String key) {
+        Toast.makeText(this, R.string.set_working, Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            boolean ok = Backgrounds.setHomeColor(getApplicationContext(), key);
+            runOnUiThread(() -> done(ok));
+        }, "wallpaper").start();
     }
 
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
-        if (res != RESULT_OK || data == null || data.getData() == null) return;
+        if (res != RESULT_OK || data == null) return;
+        String key = data.getStringExtra(PhotoPickerActivity.EXTRA_KEY);
+        if (key != null) {                     // fond livré avec le téléphone ou dessiné
+            if (req == REQ_MENU_PHOTO) {
+                Backgrounds.setMenuKey(this, key);
+                saved();
+                build();
+            } else {
+                setHome(key);
+            }
+            return;
+        }
+        if (data.getData() == null) return;
         android.net.Uri uri = data.getData();
         Toast.makeText(this, R.string.set_working, Toast.LENGTH_SHORT).show();
         new Thread(() -> {

@@ -27,11 +27,16 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Choisir une photo de la galerie (pour le fond) : grille de photos, flèches + OK ou au doigt. */
+/**
+ * Choisir un fond : d'abord les belles photos livrées avec le téléphone et les fonds dessinés,
+ * puis les photos de la galerie. Grille d'images, flèches + OK ou au doigt.
+ */
 public class PhotoPickerActivity extends Activity {
 
-    private final List<Long> ids = new ArrayList<>();
-    private final LruCache<Long, Bitmap> cache = new LruCache<>(60);
+    static final String EXTRA_KEY = "bg_key";
+    /** Une case : un fond intégré (String) ou une photo de la galerie (Long). */
+    private final List<Object> ids = new ArrayList<>();
+    private final LruCache<Object, Bitmap> cache = new LruCache<>(60);
     private final ExecutorService pool = Executors.newFixedThreadPool(2);
     private GridView grid;
     private TextView empty;
@@ -39,16 +44,16 @@ public class PhotoPickerActivity extends Activity {
     private final BaseAdapter adapter = new BaseAdapter() {
         @Override public int getCount() { return ids.size(); }
         @Override public Object getItem(int i) { return ids.get(i); }
-        @Override public long getItemId(int i) { return ids.get(i); }
+        @Override public long getItemId(int i) { return i; }
 
         @Override
         public View getView(int pos, View convert, ViewGroup parent) {
             ImageView iv = convert instanceof ImageView ? (ImageView) convert : new ImageView(PhotoPickerActivity.this);
             int size = (grid.getWidth() > 0 ? grid.getWidth() : getResources().getDisplayMetrics().widthPixels) / 3;
-            iv.setLayoutParams(new AbsListView.LayoutParams(size - dp(6), size - dp(6)));
+            iv.setLayoutParams(new AbsListView.LayoutParams(size - dp(6), Math.round((size - dp(6)) * 1.6f)));
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
             iv.setPadding(dp(3), dp(3), dp(3), dp(3));
-            long id = ids.get(pos);
+            Object id = ids.get(pos);
             iv.setTag(id);
             Bitmap b = cache.get(id);
             iv.setImageBitmap(b);
@@ -58,7 +63,7 @@ public class PhotoPickerActivity extends Activity {
                     if (t == null) return;
                     runOnUiThread(() -> {
                         cache.put(id, t);
-                        if (Long.valueOf(id).equals(iv.getTag())) iv.setImageBitmap(t);
+                        if (id.equals(iv.getTag())) iv.setImageBitmap(t);
                     });
                 });
             }
@@ -74,7 +79,7 @@ public class PhotoPickerActivity extends Activity {
         root.setBackground(AppGrid.bg());
         root.setPadding(dp(8), dp(26), dp(8), dp(8));
         TextView title = new TextView(this);
-        title.setText(R.string.bg_photo);
+        title.setText(R.string.bg_pictures);
         title.setTextColor(Ui.WHITE);
         title.setTextSize(24);
         title.setPadding(dp(6), 0, dp(6), dp(10));
@@ -93,8 +98,13 @@ public class PhotoPickerActivity extends Activity {
         grid.setDrawSelectorOnTop(true);
         grid.setAdapter(adapter);
         grid.setOnItemClickListener((p, v, pos, id) -> {
-            Uri uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, ids.get(pos));
-            setResult(RESULT_OK, new Intent().setData(uri));
+            Object o = ids.get(pos);
+            if (o instanceof String) {
+                setResult(RESULT_OK, new Intent().putExtra(EXTRA_KEY, (String) o));
+            } else {
+                Uri uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, (Long) o);
+                setResult(RESULT_OK, new Intent().setData(uri));
+            }
             finish();
         });
         root.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -116,10 +126,12 @@ public class PhotoPickerActivity extends Activity {
 
     private void load() {
         ids.clear();
+        for (String k : Backgrounds.builtInPhotos(this)) ids.add(k);     // les photos livrées
+        for (String k : WallpaperArt.KEYS) ids.add(k);                  // les fonds dessinés
         try (Cursor c = getContentResolver().query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                 new String[]{MediaStore.Images.Media._ID}, null, null,
                 MediaStore.Images.Media.DATE_ADDED + " DESC")) {
-            while (c != null && c.moveToNext() && ids.size() < 600) ids.add(c.getLong(0));
+            while (c != null && c.moveToNext() && ids.size() < 600) ids.add(Long.valueOf(c.getLong(0)));
         } catch (RuntimeException ignored) {
         }
         empty.setVisibility(ids.isEmpty() ? View.VISIBLE : View.GONE);
@@ -127,7 +139,9 @@ public class PhotoPickerActivity extends Activity {
         grid.requestFocus();
     }
 
-    private Bitmap thumb(long id) {
+    private Bitmap thumb(Object o) {
+        if (o instanceof String) return Backgrounds.render(this, (String) o, 240, 384);
+        long id = (Long) o;
         Uri uri = ContentUris.withAppendedId(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id);
         try {
             return getContentResolver().loadThumbnail(uri, new Size(240, 240), null);
