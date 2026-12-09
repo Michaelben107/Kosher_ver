@@ -219,4 +219,6 @@
     <string name="missed_one">Missed call: %1$s</string>
     <string name="missed_many">%1$d missed calls</string>
     <string name="call_channel_quiet">Ongoing call</string>
+    <string name="set_uninstall">Remove from the phone</string>
+    <string name="set_uninstall_q">Remove %1$s from the phone?</string>
 </resources>

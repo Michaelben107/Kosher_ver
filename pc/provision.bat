@@ -88,6 +88,7 @@ mkdir "%TMPD%"
 tar -xf "%~1" -C "%TMPD%" >nul 2>&1
 set "LIST="
 for /r "%TMPD%" %%A in (*.apk) do call set LIST=%%LIST%% "%%A"
+if not defined LIST echo       Fichier illisible : prends plutot la version .apk ou .xapk.
 if defined LIST "%ADB%" install-multiple -r %LIST% && set EXTRA=1
 rmdir /s /q "%TMPD%"
 goto :eof

@@ -219,4 +219,6 @@
     <string name="missed_one">שיחה שלא נענתה: %1$s</string>
     <string name="missed_many">%1$d שיחות שלא נענו</string>
     <string name="call_channel_quiet">שיחה פעילה</string>
+    <string name="set_uninstall">הסרה מהטלפון</string>
+    <string name="set_uninstall_q">להסיר את %1$s מהטלפון?</string>
 </resources>

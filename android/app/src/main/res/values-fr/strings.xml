@@ -219,4 +219,6 @@
     <string name="missed_one">Appel manqué : %1$s</string>
     <string name="missed_many">%1$d appels manqués</string>
     <string name="call_channel_quiet">Appel en cours</string>
+    <string name="set_uninstall">Retirer du téléphone</string>
+    <string name="set_uninstall_q">Retirer %1$s du téléphone ?</string>
 </resources>

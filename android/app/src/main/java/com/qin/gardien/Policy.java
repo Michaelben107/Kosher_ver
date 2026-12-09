@@ -241,6 +241,35 @@ final class Policy {
         return added.toString();
     }
 
+    /** Une appli installée par nous (pas une appli système) : on peut la retirer du téléphone. */
+    static boolean removable(Context c, String pkg) {
+        if (pkg.equals(c.getPackageName()) || alwaysVisible(c).contains(pkg)) return false;
+        try {
+            android.content.pm.ApplicationInfo ai = c.getPackageManager().getApplicationInfo(pkg,
+                    android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES);
+            return (ai.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return false;
+        }
+    }
+
+    /** Désinstalle une appli (le propriétaire de l'appareil le fait sans question). */
+    static void uninstall(Context c, String pkg) {
+        if (!isOwner(c) || !removable(c, pkg)) return;
+        try {
+            dpm(c).setApplicationHidden(admin(c), pkg, false);    // une appli cachée ne se désinstalle pas
+            Intent done = new Intent("com.qin.gardien.UNINSTALLED").setPackage(c.getPackageName());
+            android.app.PendingIntent sender = android.app.PendingIntent.getBroadcast(c, pkg.hashCode(), done,
+                    android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+            c.getPackageManager().getPackageInstaller().uninstall(pkg, sender.getIntentSender());
+        } catch (RuntimeException ignored) {
+        }
+        Set<String> allow = getSet(c, "allow");
+        if (allow.remove(pkg)) putSet(c, "allow", allow);
+        Set<String> d = getSet(c, "discreet");
+        if (d.remove(pkg)) putSet(c, "discreet", d);
+    }
+
     /** Applis remplacées par ce qui est intégré au téléphone (un seul calendrier, un seul carnet). */
     static final String[] BUILT_IN_REPLACED = {"org.fossify.contacts", "org.fossify.calendar"};
 
@@ -907,6 +936,9 @@ final class Policy {
             "organicmaps.app", "omaps.app",
             "f-droid.org",
             "sefaria.org",
+            "claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com",   // Claude
+            "leumi.co.il", "bankleumi.co.il",                                      // בנק לאומי
+            "max.co.il", "leumi-card.co.il",                                       // max
             "time.android.com", "ntp.org", "connectivitycheck.android.com"
     ));
 

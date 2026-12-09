@@ -240,11 +240,24 @@ public class AdvancedSettingsActivity extends Activity {
     }
 
     private void choosePlace(String pkg, String label, boolean protectedApp) {
-        String[] names = {getString(R.string.adv_place_menu), getString(R.string.adv_place_vault),
+        boolean removable = !protectedApp && Policy.removable(this, pkg);
+        String[] names = removable
+                ? new String[]{getString(R.string.adv_place_menu), getString(R.string.adv_place_vault),
+                getString(R.string.adv_place_off), getString(R.string.set_uninstall)}
+                : new String[]{getString(R.string.adv_place_menu), getString(R.string.adv_place_vault),
                 getString(R.string.adv_place_off)};
         int checked = Policy.appDiscreet(this, pkg) ? 1 : Policy.appVisible(this, pkg) ? 0 : 2;
-        boolean[] disabled = {false, false, protectedApp};
+        boolean[] disabled = removable ? new boolean[]{false, false, false, false} : new boolean[]{false, false, protectedApp};
         Ui.choose(this, label, names, checked, disabled, w -> {
+            if (w == 3) {                      // retirer complètement du téléphone
+                Ui.confirm(this, getString(R.string.set_uninstall_q, label), getString(R.string.set_uninstall),
+                        Ui.RED, () -> {
+                            Policy.uninstall(getApplicationContext(), pkg);
+                            saved();
+                            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(this::build, 2500);
+                        });
+                return;
+            }
             if (w == 0) {
                 Policy.setAppVisible(this, pkg, true);
                 Policy.setAppDiscreet(this, pkg, false);

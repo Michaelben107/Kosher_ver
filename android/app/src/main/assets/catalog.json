@@ -91,6 +91,27 @@
       "category": "Torah",
       "default": false,
       "url": ""
+    },
+    {
+      "package": "com.anthropic.claude",
+      "label": "Claude",
+      "category": "Utilitaires",
+      "default": false,
+      "url": ""
+    },
+    {
+      "package": "com.leumi.leumiwallet",
+      "label": "לאומי (Bank Leumi)",
+      "category": "Banque",
+      "default": false,
+      "url": ""
+    },
+    {
+      "package": "com.ideomobile.leumicard",
+      "label": "max",
+      "category": "Banque",
+      "default": false,
+      "url": ""
     }
   ]
 }

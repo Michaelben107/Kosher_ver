@@ -227,4 +227,26 @@ public class NewFeaturesTest {
         assertFalse(by.get("org.fossify.calendar").byDefault);
         assertFalse(by.get("org.fossify.contacts").byDefault);
     }
+
+    // ---------------------------------------------------------- Claude, Leumi, max
+
+    @Test
+    public void claudeLeumiMaxCanConnect() {
+        String[] ok = {"claude.ai", "api.anthropic.com", "www.claudeusercontent.com", "claude.com",
+                "www.leumi.co.il", "hb2.bankleumi.co.il", "online.max.co.il", "www.leumi-card.co.il"};
+        for (String d : ok) assertTrue(d, FilterVpnService.matches(d, Policy.KOSHER_DOMAINS));
+        assertFalse(FilterVpnService.matches("claude.ai.evil.com", Policy.KOSHER_DOMAINS));
+    }
+
+    @Test
+    public void claudeLeumiMaxKnownAndAllowed() throws Exception {
+        String json = new String(Files.readAllBytes(Paths.get("src/main/assets/catalog.json")), StandardCharsets.UTF_8);
+        Map<String, Catalog.Entry> by = new HashMap<>();
+        for (Catalog.Entry e : Catalog.parse(json)) by.put(e.pkg, e);
+        for (String p : new String[]{"com.anthropic.claude", "com.leumi.leumiwallet", "com.ideomobile.leumicard"}) {
+            assertNotNull(p, by.get(p));
+            assertFalse(p, by.get(p).byDefault);
+            assertFalse(p, Policy.isForbidden(p));
+        }
+    }
 }
