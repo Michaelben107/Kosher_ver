@@ -22,6 +22,14 @@
     <!-- Silencieux avec la touche # -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.EXPAND_STATUS_BAR" />
+    <!-- Notre « טלפון » : composer, journal d'appels, écran d'appel -->
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
+    <uses-permission android:name="android.permission.WRITE_CALL_LOG" />
+    <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.READ_PHONE_STATE" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Cacher les icônes réseau / Wi-Fi de la barre du haut (accordé par provision.bat) -->
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS"
         tools:ignore="ProtectedPermissions" />
@@ -144,6 +152,77 @@
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Material.NoActionBar"
             android:label="@string/manager" />
+
+        <!-- Téléphone : composer (remplace l'appli Téléphone d'origine) -->
+        <activity
+            android:screenOrientation="portrait"
+            android:name=".DialerActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="@string/phone_app">
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.DIAL" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="tel" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="tel" />
+            </intent-filter>
+        </activity>
+
+        <!-- Journal d'appels (touche verte, notification d'appel manqué) -->
+        <activity
+            android:screenOrientation="portrait"
+            android:name=".CallLogActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="@string/call_log">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="vnd.android.cursor.dir/calls" />
+            </intent-filter>
+        </activity>
+
+        <!-- Grand écran d'appel -->
+        <activity
+            android:screenOrientation="portrait"
+            android:name=".InCallActivity"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="@string/phone_app" />
+
+        <service
+            android:name=".PhoneInCallService"
+            android:exported="true"
+            android:permission="android.permission.BIND_INCALL_SERVICE">
+            <meta-data
+                android:name="android.telecom.IN_CALL_SERVICE_UI"
+                android:value="true" />
+            <intent-filter>
+                <action android:name="android.telecom.InCallService" />
+            </intent-filter>
+        </service>
+
+        <!-- לוח עברי : calendrier hébreu + zmanim, intégré -->
+        <activity
+            android:screenOrientation="portrait"
+            android:name=".LuachActivity"
+            android:exported="false"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="@string/luach_app" />
 
         <!-- Bouton « מתקדם » du volet du haut : code puis Wi-Fi -->
         <service

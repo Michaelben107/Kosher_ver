@@ -134,6 +134,10 @@ def provision(apk: str, pin: str, launch_setup: bool = True) -> None:
     sh("appops", "set", PKG, "MANAGE_ONGOING_CALLS", "allow")
     # touche # = silencieux (accès « Ne pas déranger »)
     sh("cmd", "notification", "allow_dnd", PKG)
+    # notre « טלפון » devient l'appli Téléphone (écran d'appel avec clavier, journal d'appels)
+    for perm in ("CALL_PHONE", "READ_CALL_LOG", "WRITE_CALL_LOG", "READ_CONTACTS", "READ_PHONE_STATE"):
+        sh("pm", "grant", PKG, "android.permission." + perm)
+    sh("cmd", "role", "add-role-holder", "android.app.role.DIALER", PKG)
     # barre du haut : cacher les icônes réseau / Wi-Fi
     sh("pm", "grant", PKG, "android.permission.WRITE_SECURE_SETTINGS")
     sh("settings", "put", "secure", "icon_blacklist", "rotate,headset,wifi,mobile,vpn,airplane,ethernet,data_saver,hotspot")

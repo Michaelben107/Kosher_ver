@@ -233,6 +233,25 @@ def test_08e_quick_settings_only_torch_bluetooth_advanced():
              timeout=20, what="Wi-Fi retiré du volet")
 
 
+def test_08f_our_phone_app_is_the_dialer():
+    for perm in ("CALL_PHONE", "READ_CALL_LOG", "WRITE_CALL_LOG", "READ_CONTACTS", "READ_PHONE_STATE"):
+        sh("pm", "grant", PKG, "android.permission." + perm)
+    sh("cmd", "role", "add-role-holder", "android.app.role.DIALER", PKG)
+    wait_for(lambda: PKG in sh("cmd", "role", "get-role-holders", "android.app.role.DIALER"),
+             timeout=20, what="notre טלפון = appli Téléphone")
+    # Le journal d'appels et le clavier s'ouvrent.
+    sh("am", "start", "-W", "-n", f"{PKG}/.CallLogActivity")
+    wait_for(lambda: "CallLogActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
+             what="journal d'appels affiché")
+    sh("am", "start", "-W", "-a", "android.intent.action.DIAL", "-d", "tel:1234")
+    wait_for(lambda: "DialerActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
+             what="clavier affiché")
+    sh("am", "start", "-W", "-n", f"{PKG}/.LuachActivity")
+    wait_for(lambda: "LuachActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
+             what="לוח עברי affiché")
+    sh("input", "keyevent", "HOME")
+
+
 CONTENT_SVC = f"{PKG}/{PKG}.ContentGuardService"
 
 

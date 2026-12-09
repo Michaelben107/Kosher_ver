@@ -31,7 +31,7 @@ public class ForbiddenAppsTest {
     @Test
     public void wantedAppsAreNotForbidden() {
         String[] ok = {
-                "com.whatsapp", "com.google.android.gm", "com.hebrewcal", "org.fossify.gallery",
+                "com.whatsapp", "com.google.android.gm", "org.fossify.calendar", "org.fossify.gallery",
                 "org.fossify.contacts", "net.sourceforge.opencamera", "com.waze", "com.qin.gardien",
         };
         for (String p : ok) assertFalse(p + " ne doit pas être interdit", Policy.isForbidden(p));

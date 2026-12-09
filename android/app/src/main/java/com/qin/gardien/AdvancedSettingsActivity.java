@@ -89,6 +89,7 @@ public class AdvancedSettingsActivity extends Activity {
         prefCheck(root, R.string.adv_block_shade, "shade_block2", Policy.shadeBlocked(this));
         prefCheck(root, R.string.adv_hide_net_icons, "hide_net_icons", Policy.hideNetIcons(this));
         prefCheck(root, R.string.adv_notif_menu, "notif_menu", Policy.notifInMenu(this));
+        prefCheck(root, R.string.adv_luach_menu, "luach_menu", Policy.luachInMenu(this));
         prefCheck(root, R.string.adv_no_keyguard, "no_keyguard", Policy.noKeyguard(this));
         prefCheck(root, R.string.adv_lock_msg, "lock_msg", Policy.lockMessageOn(this));
         prefCheck(root, R.string.adv_badge, "badge", Policy.badgeOn(this));

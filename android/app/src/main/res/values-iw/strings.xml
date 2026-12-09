@@ -103,4 +103,26 @@
     <string name="pin_ok">אישור</string>
     <string name="pin_cancel">ביטול</string>
     <string name="settings_need_code">הגדרות: צריך את הקוד של מתקדם</string>
+    <string name="phone_app">טלפון</string>
+    <string name="luach_app">לוח עברי</string>
+    <string name="call_log">יומן שיחות</string>
+    <string name="call_log_empty">אין שיחות עדיין</string>
+    <string name="call_dial">חייג</string>
+    <string name="call_dial_pad">מקלדת</string>
+    <string name="call_channel">שיחות</string>
+    <string name="call_incoming">שיחה נכנסת</string>
+    <string name="call_ongoing">שיחה פעילה</string>
+    <string name="call_answer">ענה</string>
+    <string name="call_reject">דחה</string>
+    <string name="call_end">נתק</string>
+    <string name="call_speaker">רמקול</string>
+    <string name="call_mute">השתק</string>
+    <string name="call_keypad">מקלדת</string>
+    <string name="call_ended">השיחה הסתיימה</string>
+    <string name="call_unknown">מספר לא ידוע</string>
+    <string name="call_dialing">מחייג…</string>
+    <string name="call_choose_sim">בחרי כרטיס SIM</string>
+    <string name="call_holding">בהמתנה</string>
+    <string name="call_missed">לא נענתה</string>
+    <string name="adv_luach_menu">לוח עברי בתפריט</string>
 </resources>

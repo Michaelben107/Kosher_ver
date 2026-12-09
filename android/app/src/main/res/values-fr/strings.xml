@@ -103,4 +103,26 @@
     <string name="pin_ok">Valider</string>
     <string name="pin_cancel">Annuler</string>
     <string name="settings_need_code">Réglages : code de מתקדם nécessaire</string>
+    <string name="phone_app">Téléphone</string>
+    <string name="luach_app">Calendrier hébreu</string>
+    <string name="call_log">Journal d\'appels</string>
+    <string name="call_log_empty">Aucun appel</string>
+    <string name="call_dial">Appeler</string>
+    <string name="call_dial_pad">Clavier</string>
+    <string name="call_channel">Appels</string>
+    <string name="call_incoming">Appel entrant</string>
+    <string name="call_ongoing">Appel en cours</string>
+    <string name="call_answer">Répondre</string>
+    <string name="call_reject">Refuser</string>
+    <string name="call_end">Raccrocher</string>
+    <string name="call_speaker">Haut-parleur</string>
+    <string name="call_mute">Muet</string>
+    <string name="call_keypad">Clavier</string>
+    <string name="call_ended">Appel terminé</string>
+    <string name="call_unknown">Numéro inconnu</string>
+    <string name="call_dialing">Appel…</string>
+    <string name="call_choose_sim">Choisis la carte SIM</string>
+    <string name="call_holding">En attente</string>
+    <string name="call_missed">Manqué</string>
+    <string name="adv_luach_menu">Calendrier hébreu dans le menu</string>
 </resources>

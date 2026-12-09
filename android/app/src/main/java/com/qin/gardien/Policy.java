@@ -96,7 +96,8 @@ final class Policy {
             "com.google.android.apps.docs",              // Drive
             "com.google.android.videos",                 // Google TV
             "com.google.android.apps.magazines",         // Google News
-            "com.google.android.calendar"                // Google Agenda (remplacé par Fossify Calendar)
+            "com.google.android.calendar",               // Google Agenda (remplacé par Fossify Calendar)
+            "com.hebrewcal"                              // remplacé par notre « לוח עברי » (en hébreu)
     ));
 
     static boolean isForbidden(String pkg) {
@@ -596,15 +597,28 @@ final class Policy {
         return "flashlight,bt,custom(" + c.getPackageName() + "/" + AdvancedTileService.class.getName() + ")";
     }
 
-    private static long lastTiles;
+    /** Surveille les boutons du volet : si quelqu'un rajoute le Wi-Fi, on le retire aussitôt. */
+    static android.database.ContentObserver watchQsTiles(Context c) {
+        final Context app = c.getApplicationContext();
+        android.database.ContentObserver o = new android.database.ContentObserver(
+                new android.os.Handler(android.os.Looper.getMainLooper())) {
+            @Override
+            public void onChange(boolean selfChange) {
+                new Thread(() -> enforceQsTiles(app), "qs-tiles").start();
+            }
+        };
+        try {
+            app.getContentResolver().registerContentObserver(
+                    Settings.Secure.getUriFor("sysui_qs_tiles"), false, o);
+        } catch (RuntimeException ignored) {
+        }
+        return o;
+    }
 
     /** Remet les boutons du volet (si quelqu'un a rajouté le Wi-Fi avec le crayon, il repart). */
     static void enforceQsTiles(Context c) {
         if (!setupDone(c) || c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")
                 != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
-        long now = System.currentTimeMillis();
-        if (now - lastTiles < 1500) return;
-        lastTiles = now;
         try {
             String want = qsTiles(c);
             String cur = Settings.Secure.getString(c.getContentResolver(), "sysui_qs_tiles");
@@ -819,6 +833,33 @@ final class Policy {
         Set<String> out = new HashSet<>(KOSHER_DOMAINS);
         out.addAll(getSet(c, "domains"));
         return out;
+    }
+
+    /** Applis capables de composer un numéro (Téléphone d'origine, le nôtre…). */
+    static Set<String> dialerPackages(Context c) {
+        return packagesFor(c, new Intent(Intent.ACTION_DIAL));
+    }
+
+    /** « לוח עברי » (calendrier hébreu intégré, sans pub) dans le menu. */
+    static boolean luachInMenu(Context c) { return pref(c, "luach_menu", true); }
+
+    static final String[] PHONE_PERMISSIONS = {
+            "android.permission.CALL_PHONE", "android.permission.READ_CALL_LOG",
+            "android.permission.WRITE_CALL_LOG", "android.permission.READ_CONTACTS",
+            "android.permission.READ_PHONE_STATE",
+    };
+
+    /** Le propriétaire de l'appareil donne à notre « טלפון » les droits d'appeler et de lire le journal. */
+    static void grantPhonePermissions(Context c) {
+        if (!isOwner(c)) return;
+        for (String p : PHONE_PERMISSIONS) {
+            try {
+                if (c.checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED) continue;
+                dpm(c).setPermissionGrantState(admin(c), c.getPackageName(), p,
+                        DevicePolicyManager.PERMISSION_GRANT_STATE_GRANTED);
+            } catch (RuntimeException ignored) {
+            }
+        }
     }
 
     /** Applis à qui on ouvre Internet entièrement (hors filtre) — choisi derrière le code. */

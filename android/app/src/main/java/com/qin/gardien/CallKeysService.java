@@ -64,8 +64,8 @@ public class CallKeysService extends AccessibilityService {
         if (e.getAction() == KeyEvent.ACTION_UP) return consumed.remove(e.getKeyCode());
         if (!call || e.getAction() != KeyEvent.ACTION_DOWN) return false;
         if (e.getRepeatCount() > 0) return consumed.contains(e.getKeyCode());
-        // 1) le plus sûr : tonalité envoyée directement dans l'appel
-        if (CallDtmfService.send(digit.charAt(0))) {
+        // 1) le plus sûr : tonalité envoyée directement dans l'appel (notre écran d'appel, ou compagnon)
+        if (Calls.sendDtmf(digit.charAt(0)) || CallDtmfService.send(digit.charAt(0))) {
             log("tonalité : " + digit);
             consumed.add(e.getKeyCode());
             return true;

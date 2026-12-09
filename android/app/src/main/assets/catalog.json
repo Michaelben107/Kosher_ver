@@ -86,13 +86,6 @@
       "url": ""
     },
     {
-      "package": "com.hebrewcal",
-      "label": "Loua'h - Calendrier, Zmanim, Siddour, Tehillim (sans pub)",
-      "category": "Torah",
-      "default": true,
-      "url": "https://f-droid.org/repo/com.hebrewcal_32.apk"
-    },
-    {
       "package": "org.sefaria.sefaria",
       "label": "Sefaria (Play Store)",
       "category": "Torah",

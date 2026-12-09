@@ -54,6 +54,8 @@ public class Launcher extends Activity {
     /** Entrées spéciales de la grille (pas de vraies applis). */
     static final String ITEM_MANAGER = "@manager";
     static final String ITEM_NOTIFS = "@notifs";
+    static final String ITEM_PHONE = "@phone";
+    static final String ITEM_LUACH = "@luach";
     /** Extra : ouvrir le menu en mode « bouger ». */
     static final String EXTRA_ARRANGE = "arrange";
     /** Répertoire sans Google, ouvert par la touche « chat ». */
@@ -77,6 +79,7 @@ public class Launcher extends Activity {
     private boolean arrange;
     private boolean torchOn;
     private String torchId;
+    private android.database.ContentObserver qsWatcher;
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
@@ -121,6 +124,8 @@ public class Launcher extends Activity {
         });
         setupTorch();
         grantBluetooth();
+        new Thread(() -> Policy.grantPhonePermissions(getApplicationContext()), "grant-phone").start();
+        qsWatcher = Policy.watchQsTiles(this);
     }
 
     @Override
@@ -501,11 +506,12 @@ public class Launcher extends Activity {
                 showPanel(true);
                 return true;
             case KEY_DIAL:
-                startSafely(new Intent(Intent.ACTION_DIAL,
-                        android.net.Uri.parse("tel:" + android.net.Uri.encode(CallKeysService.digitFor(keyCode)))));
+                startSafely(new Intent(this, DialerActivity.class).setData(
+                        android.net.Uri.fromParts("tel", CallKeysService.digitFor(keyCode), null)));
                 return true;
             case KEY_CALL_LOG:
-                startSafely(new Intent(Intent.ACTION_VIEW).setType(android.provider.CallLog.Calls.CONTENT_TYPE));
+                // Touche verte : directement le journal d'appels (pas l'écran pour taper un numéro).
+                startSafely(new Intent(this, CallLogActivity.class));
                 return true;
             case KEY_CONTACTS:
                 // D'abord le vrai répertoire Android sans Google (Fossify Contacts).
@@ -537,7 +543,7 @@ public class Launcher extends Activity {
     public boolean onKeyUp(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_POUND && !menuOpen() && !panelOpen()) {
             if (!poundLong && !event.isCanceled()) {
-                startSafely(new Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:" + android.net.Uri.encode("#"))));
+                startSafely(new Intent(this, DialerActivity.class).setData(android.net.Uri.fromParts("tel", "#", null)));
             }
             poundLong = false;
             return true;
@@ -633,6 +639,12 @@ public class Launcher extends Activity {
     }
 
     @Override
+    protected void onDestroy() {
+        if (qsWatcher != null) getContentResolver().unregisterContentObserver(qsWatcher);
+        super.onDestroy();
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
         handler.removeCallbacks(tick);
@@ -657,7 +669,11 @@ public class Launcher extends Activity {
         Set<String> base = Policy.alwaysVisible(this);
         base.addAll(allow);
         Set<String> settingsApps = Policy.settingsPackages(this);
+        // Notre « טלפון » remplace l'appli Téléphone d'origine dans le menu.
+        Set<String> otherDialers = Policy.dialerPackages(this);
+        otherDialers.remove(getPackageName());
         for (String p : base) {
+            if (otherDialers.contains(p)) continue;
             if (p.equals(getPackageName())) continue;
             if (settingsApps.contains(p)) continue;        // Paramètres Android : seulement dans מתקדם
             if (inVault.contains(p)) continue;             // rangées dans מתקדם, pas dans le menu
@@ -676,7 +692,11 @@ public class Launcher extends Activity {
         }
         Collections.sort(list, Comparator.comparing(a -> a.label.toString().toLowerCase(Locale.ROOT)));
 
-        // Entrées spéciales à la fin par défaut, comme des applis.
+        // Entrées spéciales, comme des applis : טלפון en premier par défaut, puis לוח עברי.
+        list.add(0, new AppGrid.Item(ITEM_PHONE, getString(R.string.phone_app), getDrawable(R.drawable.ic_phone)));
+        if (Policy.luachInMenu(this)) {
+            list.add(new AppGrid.Item(ITEM_LUACH, getString(R.string.luach_app), getDrawable(R.drawable.ic_calendar)));
+        }
         if (Policy.notifInMenu(this)) {
             list.add(new AppGrid.Item(ITEM_NOTIFS, getString(R.string.notifications),
                     getDrawable(android.R.drawable.ic_popup_reminder)));
@@ -699,6 +719,14 @@ public class Launcher extends Activity {
     private void open(AppGrid.Item a) {
         if (ITEM_MANAGER.equals(a.pkg)) {
             askPinThenVault();
+            return;
+        }
+        if (ITEM_PHONE.equals(a.pkg)) {
+            startSafely(new Intent(this, DialerActivity.class));
+            return;
+        }
+        if (ITEM_LUACH.equals(a.pkg)) {
+            startSafely(new Intent(this, LuachActivity.class));
             return;
         }
         if (ITEM_NOTIFS.equals(a.pkg)) {

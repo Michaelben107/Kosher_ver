@@ -111,4 +111,72 @@ public class MenuAndFilterTest {
         assertFalse(Policy.settingsScreenAllowedWithoutPin("com.android.settings.SubSettings"));
         assertFalse(Policy.settingsScreenAllowedWithoutPin(null));
     }
+
+    // ---------------------------------------------------------- téléphone et calendrier
+
+    @Test
+    public void callDurationsLikeAPhone() {
+        assertEquals("0:00", Calls.duration(0));
+        assertEquals("1:05", Calls.duration(65));
+        assertEquals("1:00:07", Calls.duration(3607));
+        assertEquals("0:00", Calls.duration(-3));
+    }
+
+    @Test
+    public void missedCallsAreMarked() {
+        assertTrue(CallLogActivity.isMissed(android.provider.CallLog.Calls.MISSED_TYPE));
+        assertTrue(CallLogActivity.isMissed(android.provider.CallLog.Calls.REJECTED_TYPE));
+        assertFalse(CallLogActivity.isMissed(android.provider.CallLog.Calls.INCOMING_TYPE));
+        assertEquals("✕", CallLogActivity.symbol(android.provider.CallLog.Calls.MISSED_TYPE));
+        assertEquals("↗", CallLogActivity.symbol(android.provider.CallLog.Calls.OUTGOING_TYPE));
+        assertEquals("↙", CallLogActivity.symbol(android.provider.CallLog.Calls.INCOMING_TYPE));
+    }
+
+    @Test
+    public void oldHebrewCalendarAppIsReplaced() {
+        assertTrue(Policy.isForbidden("com.hebrewcal"));
+    }
+
+    @Test
+    public void jerusalemZmanimAreSane() {
+        java.util.TimeZone tz = java.util.TimeZone.getTimeZone("Asia/Jerusalem");
+        com.kosherjava.zmanim.util.GeoLocation geo =
+                new com.kosherjava.zmanim.util.GeoLocation("ירושלים", 31.7683, 35.2137, 754, tz);
+        com.kosherjava.zmanim.ComplexZmanimCalendar z = new com.kosherjava.zmanim.ComplexZmanimCalendar(geo);
+        java.util.Calendar day = java.util.Calendar.getInstance(tz);
+        day.set(2026, java.util.Calendar.JUNE, 21, 12, 0, 0);
+        z.setCalendar(day);
+        java.util.Calendar sunrise = java.util.Calendar.getInstance(tz);
+        sunrise.setTime(z.getSunrise());
+        java.util.Calendar sunset = java.util.Calendar.getInstance(tz);
+        sunset.setTime(z.getSunset());
+        // Été à Jérusalem : lever vers 5h30, coucher vers 19h50 (heure d'été)
+        assertTrue(sunrise.get(java.util.Calendar.HOUR_OF_DAY) == 5);
+        assertTrue(sunset.get(java.util.Calendar.HOUR_OF_DAY) == 19);
+        assertTrue(z.getSofZmanShmaMGA().before(z.getSofZmanShmaGRA()));
+    }
+
+    @Test
+    public void hebrewDateIsInHebrew() {
+        com.kosherjava.zmanim.hebrewcalendar.JewishCalendar jc =
+                new com.kosherjava.zmanim.hebrewcalendar.JewishCalendar(5787, 1, 15);   // 15 Nissan
+        com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter f =
+                new com.kosherjava.zmanim.hebrewcalendar.HebrewDateFormatter();
+        f.setHebrewFormat(true);
+        String s = f.format(jc);
+        assertTrue(s, s.contains("ניסן"));
+        jc.setInIsrael(true);
+        assertTrue(f.formatYomTov(jc), f.formatYomTov(jc).contains("פסח"));
+    }
+
+    @Test
+    public void luachCitiesAreInIsrael() {
+        assertTrue(LuachActivity.CITIES.length >= 20);
+        for (Object[] c : LuachActivity.CITIES) {
+            double lat = (Double) c[1], lon = (Double) c[2];
+            assertTrue(c[0] + "", lat > 29 && lat < 34 && lon > 34 && lon < 36);
+        }
+        assertEquals("ירושלים", LuachActivity.CITIES[0][0]);
+        assertEquals(40, LuachActivity.CITIES[0][4]);
+    }
 }

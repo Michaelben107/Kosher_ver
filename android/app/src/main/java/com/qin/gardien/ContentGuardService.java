@@ -41,6 +41,8 @@ public class ContentGuardService extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         reload();
+        Policy.watchQsTiles(this);
+        new Thread(() -> Policy.enforceQsTiles(this), "qs-tiles").start();
     }
 
     void reload() {
