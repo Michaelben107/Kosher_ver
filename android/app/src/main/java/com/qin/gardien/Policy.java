@@ -895,7 +895,7 @@ final class Policy {
         DevicePolicyManager d = dpm(c);
         ComponentName a = admin(c);
         try {
-            d.setStatusBarDisabled(a, setupDone(c) && shadeBlocked(c));
+            d.setStatusBarDisabled(a, setupDone(c) && (shadeBlocked(c) || touchLocked(c)));
         } catch (RuntimeException ignored) {
         }
         try {

@@ -126,7 +126,13 @@ public class ContentGuardService extends AccessibilityService {
                 return;
             }
             // Volet du haut : on remet lampe + Bluetooth + מתקדם (le Wi-Fi ne revient pas).
-            if ("com.android.systemui".equals(pkg)) Policy.enforceQsTiles(this);
+            if ("com.android.systemui".equals(pkg)) {
+                Policy.enforceQsTiles(this);
+                // Volet fermé (ou écran tactile bloqué) : s'il s'ouvre quand même, on le referme aussitôt.
+                if (Policy.shadeBlocked(this) || Policy.touchLocked(this)) {
+                    performGlobalAction(GLOBAL_ACTION_DISMISS_NOTIFICATION_SHADE);
+                }
+            }
         }
         if (pkg.isEmpty() || exempt.contains(pkg)) return;
 

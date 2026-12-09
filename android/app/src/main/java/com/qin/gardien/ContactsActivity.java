@@ -227,7 +227,9 @@ public class ContactsActivity extends Activity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (search.hasFocus()) return super.onKeyDown(keyCode, event);   // on écrit dans la case
+        if (keyCode != KeyEvent.KEYCODE_CALL && keyCode != KeyEvent.KEYCODE_BACK && search.hasFocus()) {
+            return super.onKeyDown(keyCode, event);                           // on écrit dans la case
+        }
         if (keyCode == KeyEvent.KEYCODE_STAR) {
             MultiTap.showKeyboard(search);
             return true;
@@ -235,8 +237,13 @@ public class ContactsActivity extends Activity {
         String d = CallKeysService.digitFor(keyCode);
         if (keyCode == KeyEvent.KEYCODE_POUND || (d != null && Character.isDigit(d.charAt(0)))) {
             if (event.getRepeatCount() == 0) {
+                // On passe dans la case de recherche : le petit trait | clignote là où on écrit.
+                search.requestFocus();
+                search.setSelection(search.length());
                 int[] cur = new int[1];
-                searchIn.tap.onKey(keyCode, search.getText(), search.length(), System.currentTimeMillis(), cur);
+                if (searchIn.tap.onKey(keyCode, search.getText(), search.length(), System.currentTimeMillis(), cur)) {
+                    search.setSelection(Math.min(cur[0], search.length()));
+                }
             }
             return true;
         }
