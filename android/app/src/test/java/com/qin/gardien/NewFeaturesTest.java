@@ -338,7 +338,7 @@ public class NewFeaturesTest {
     }
 
     @Test
-    public void sameNumberWrittenDifferently() {
+    public void callLogNumberKey() {
         assertEquals("501234567", CallHistory.key("+972-50-123-4567"));
         assertEquals("501234567", CallHistory.key("0501234567"));
         assertEquals("1234", CallHistory.key("1234"));
