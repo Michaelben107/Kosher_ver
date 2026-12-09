@@ -44,13 +44,6 @@
       "url": "https://f-droid.org/repo/org.fossify.calendar_25.apk"
     },
     {
-      "package": "net.thunderbird.android",
-      "label": "E-mail (Thunderbird)",
-      "category": "Communication",
-      "default": false,
-      "url": "https://f-droid.org/repo/net.thunderbird.android_28.apk"
-    },
-    {
       "package": "app.organicmaps",
       "label": "Cartes hors-ligne (sans pub)",
       "category": "Navigation",

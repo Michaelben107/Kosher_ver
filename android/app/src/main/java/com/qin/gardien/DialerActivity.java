@@ -23,6 +23,40 @@ public class DialerActivity extends Activity {
     private TextView display;
     private TextView nameLine;
 
+    /** Contacts du téléphone (nom + numéro), pour la recherche par touches (T9). */
+    private final java.util.List<String[]> contacts = new java.util.concurrent.CopyOnWriteArrayList<>();
+    private final java.util.List<String[]> results = new java.util.ArrayList<>();
+    private android.widget.ListView resultList;
+    private final android.widget.BaseAdapter resultAdapter = new android.widget.BaseAdapter() {
+        @Override public int getCount() { return results.size(); }
+        @Override public Object getItem(int i) { return results.get(i); }
+        @Override public long getItemId(int i) { return i; }
+
+        @Override
+        public View getView(int pos, View convert, ViewGroup parent) {
+            LinearLayout row = convert instanceof LinearLayout ? (LinearLayout) convert : null;
+            if (row == null) {
+                row = new LinearLayout(DialerActivity.this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(12), dp(8), dp(12), dp(8));
+                TextView n = new TextView(DialerActivity.this);
+                n.setTextColor(Color.WHITE);
+                n.setTextSize(17);
+                n.setSingleLine(true);
+                row.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+                TextView num = new TextView(DialerActivity.this);
+                num.setTextColor(Color.parseColor("#B9C4E0"));
+                num.setTextSize(14);
+                num.setTextDirection(View.TEXT_DIRECTION_LTR);
+                row.addView(num);
+            }
+            ((TextView) row.getChildAt(0)).setText(results.get(pos)[0]);
+            ((TextView) row.getChildAt(1)).setText(results.get(pos)[1]);
+            return row;
+        }
+    };
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -38,6 +72,8 @@ public class DialerActivity extends Activity {
         log.setOnClickListener(v -> startActivity(new Intent(this, CallLogActivity.class)));
         Button contacts = Keypad.button(this, getString(R.string.soft_contacts), "#26FFFFFF", 16);
         contacts.setOnClickListener(v -> openContacts());
+        log.setFocusable(false);
+        contacts.setFocusable(false);       // OK sur le téléphone = appeler, jamais ces boutons
         top.addView(log, Keypad.cell(this));
         top.addView(contacts, Keypad.cell(this));
         root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
@@ -71,11 +107,24 @@ public class DialerActivity extends Activity {
         nameLine.setGravity(Gravity.CENTER);
         root.addView(nameLine);
 
+        // Contacts trouvés par les touches (ex. 2-2-2 = דוד) : flèche bas pour choisir, OK / verte pour appeler.
+        resultList = new android.widget.ListView(this);
+        resultList.setSelector(AppGrid.selector(this));
+        resultList.setDivider(null);
+        resultList.setAdapter(resultAdapter);
+        resultList.setVisibility(View.GONE);
+        resultList.setOnItemClickListener((p, v, pos, id) -> {
+            if (Calls.placeCall(this, results.get(pos)[1])) finish();
+        });
+        root.addView(resultList, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(132)));
+        new Thread(this::loadContacts, "contacts").start();
+
         root.addView(Keypad.build(this, this::type),
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         Button call = Keypad.button(this, "📞  " + getString(R.string.call_dial), "#2E9E62", 22);
         call.setOnClickListener(v -> call());
+        call.setFocusable(false);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(62));
         cl.topMargin = dp(6);
         root.addView(call, cl);
@@ -115,6 +164,44 @@ public class DialerActivity extends Activity {
         display.setText(number.length() == 0 ? "" : number.toString());
         String name = number.length() >= 7 ? Calls.contactName(this, number.toString()) : null;
         nameLine.setText(name == null ? "" : name);
+        search();
+    }
+
+    private void loadContacts() {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        try (android.database.Cursor c = getContentResolver().query(
+                android.provider.ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                new String[]{android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                        android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER},
+                null, null, android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " ASC")) {
+            while (c != null && c.moveToNext()) {
+                String name = c.getString(0), num = c.getString(1);
+                if (num == null) continue;
+                if (seen.add((name == null ? "" : name) + "|" + num.replaceAll("[^0-9+]", ""))) {
+                    contacts.add(new String[]{name == null ? num : name, num});
+                }
+            }
+        } catch (RuntimeException ignored) {
+            // pas encore la permission
+        }
+        runOnUiThread(this::search);
+    }
+
+    /** Recherche par touches : nom (T9) ou numéro. */
+    private void search() {
+        results.clear();
+        String typed = number.toString();
+        if (!typed.isEmpty()) {
+            java.util.List<Object[]> scored = new java.util.ArrayList<>();
+            for (String[] c : contacts) {
+                int sc = T9.score(c[0], c[1], typed);
+                if (sc > 0) scored.add(new Object[]{sc, c});
+            }
+            scored.sort((a, b) -> Integer.compare((Integer) b[0], (Integer) a[0]));
+            for (int i = 0; i < scored.size() && i < 20; i++) results.add((String[]) scored.get(i)[1]);
+        }
+        resultAdapter.notifyDataSetChanged();
+        resultList.setVisibility(results.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     private void call() {
@@ -143,6 +230,16 @@ public class DialerActivity extends Activity {
         String d = CallKeysService.digitFor(keyCode);
         if (d != null) {
             if (event.getRepeatCount() == 0) type(d.charAt(0));
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && !results.isEmpty() && !resultList.hasFocus()) {
+            resultList.requestFocus();
+            resultList.setSelection(0);
+            return true;
+        }
+        if (keyCode == KeyEvent.KEYCODE_CALL && resultList.hasFocus()) {
+            int pos = resultList.getSelectedItemPosition();
+            if (pos >= 0 && pos < results.size() && Calls.placeCall(this, results.get(pos)[1])) finish();
             return true;
         }
         switch (keyCode) {

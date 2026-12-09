@@ -468,8 +468,8 @@ public class Launcher extends Activity {
                 || keyCode == KeyEvent.KEYCODE_SOFT_LEFT
                 || keyCode == KeyEvent.KEYCODE_ASSIST
                 || keyCode == KeyEvent.KEYCODE_VOICE_ASSIST) return KEY_CONTACTS;
-        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return KEY_MENU;             // flèche haut = menu
-        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) return KEY_PANEL;          // flèche bas = volet
+        if (keyCode == KeyEvent.KEYCODE_DPAD_UP) return KEY_PANEL;            // flèche haut = volet (lampe, Bluetooth…)
+        if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN) return KEY_CONTACTS;       // flèche bas = contacts
         return KEY_NONE;
     }
 
@@ -483,7 +483,7 @@ public class Launcher extends Activity {
             return super.onKeyDown(keyCode, event);
         }
         if (panelOpen()) {
-            if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_DPAD_UP) {
+            if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_DPAD_DOWN) {
                 showPanel(false);
                 return true;
             }

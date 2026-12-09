@@ -61,8 +61,9 @@ public class MenuAndFilterTest {
 
     @Test
     public void arrowsOpenMenuAndPanel() {
-        assertEquals(Launcher.KEY_MENU, Launcher.homeAction(KeyEvent.KEYCODE_DPAD_UP));
-        assertEquals(Launcher.KEY_PANEL, Launcher.homeAction(KeyEvent.KEYCODE_DPAD_DOWN));
+        assertEquals(Launcher.KEY_PANEL, Launcher.homeAction(KeyEvent.KEYCODE_DPAD_UP));        // haut = volet
+        assertEquals(Launcher.KEY_CONTACTS, Launcher.homeAction(KeyEvent.KEYCODE_DPAD_DOWN));   // bas = contacts
+        assertEquals(Launcher.KEY_MENU, Launcher.homeAction(KeyEvent.KEYCODE_DPAD_CENTER));     // OK = menu
         assertEquals(Launcher.KEY_CONTACTS, Launcher.homeAction(KeyEvent.KEYCODE_MENU));   // touche « chat »
     }
 
@@ -178,5 +179,45 @@ public class MenuAndFilterTest {
         }
         assertEquals("ירושלים", LuachActivity.CITIES[0][0]);
         assertEquals(40, LuachActivity.CITIES[0][4]);
+    }
+
+    // ---------------------------------------------------------- recherche par lettres (T9)
+
+    @Test
+    public void hebrewLettersFollowTheQinKeypad() {
+        assertEquals("222", T9.digits("דוד"));
+        assertEquals("3", T9.digits("א"));
+        assertEquals("4", T9.digits("ם"));
+        assertEquals("5", T9.digits("ך"));
+        assertEquals("9", T9.digits("ף"));
+        assertEquals("8", T9.digits("ץ"));
+        assertEquals("7", T9.digits("ש"));
+        assertEquals("6", T9.digits("ט"));
+    }
+
+    @Test
+    public void latinLettersLikeOldPhones() {
+        assertEquals("32843", T9.digits("David"));
+        assertEquals("7777", T9.digits("pqrs"));
+        assertEquals("9999", T9.digits("wxyz"));
+    }
+
+    @Test
+    public void findDavidByTypingHisName() {
+        assertEquals(3, T9.score("David Cohen", "0521234567", "328"));
+        assertEquals(2, T9.score("David Cohen", "0521234567", "264"));     // « Coh… »
+        assertEquals(3, T9.score("דוד לוי", "0521234567", "222"));
+        assertEquals(1, T9.score("דוד לוי", "+972521234567", "0521"));    // par le numéro
+        assertEquals(0, T9.score("דוד לוי", "0521234567", "999"));
+        assertEquals(0, T9.score("David", "0521234567", "*2"));
+        assertEquals(0, T9.score("David", "0521234567", ""));
+    }
+
+    @Test
+    public void mailAppsAreForbiddenExceptGmail() {
+        assertTrue(Policy.isForbidden("net.thunderbird.android"));
+        assertTrue(Policy.isForbidden("com.fsck.k9"));
+        assertTrue(Policy.isForbidden("com.microsoft.office.outlook"));
+        assertFalse(Policy.isForbidden("com.google.android.gm"));
     }
 }

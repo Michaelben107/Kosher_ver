@@ -220,7 +220,7 @@
         <activity
             android:screenOrientation="portrait"
             android:name=".LuachActivity"
-            android:exported="false"
+            android:exported="true"
             android:theme="@android:style/Theme.Material.NoActionBar"
             android:label="@string/luach_app" />
 

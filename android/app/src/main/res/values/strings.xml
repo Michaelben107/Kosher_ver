@@ -125,4 +125,5 @@
     <string name="call_holding">On hold</string>
     <string name="call_missed">Missed</string>
     <string name="adv_luach_menu">Hebrew calendar in the menu</string>
+    <string name="adv_auto_grant">Allow apps automatically (no \"Allow?\" windows)</string>
 </resources>

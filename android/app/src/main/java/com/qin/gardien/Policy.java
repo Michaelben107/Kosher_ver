@@ -97,7 +97,12 @@ final class Policy {
             "com.google.android.videos",                 // Google TV
             "com.google.android.apps.magazines",         // Google News
             "com.google.android.calendar",               // Google Agenda (remplacé par Fossify Calendar)
-            "com.hebrewcal"                              // remplacé par notre « לוח עברי » (en hébreu)
+            "com.hebrewcal",                             // remplacé par notre « לוח עברי » (en hébreu)
+            // E-mail : seulement Gmail officiel. Aucune autre appli n'a jamais accès au mail.
+            "net.thunderbird.android", "net.thunderbird.android.beta", "com.fsck.k9",
+            "com.microsoft.office.outlook", "com.yahoo.mobile.client.android.mail", "me.bluemail.mail",
+            "com.easilydo.mail", "ru.mail.mailapp", "com.syntomo.email", "ch.protonmail.android",
+            "com.android.email", "com.google.android.email"
     ));
 
     static boolean isForbidden(String pkg) {
@@ -111,7 +116,6 @@ final class Policy {
     static final Set<String> KEEP_RUNNING = new HashSet<>(Arrays.asList(
             "com.whatsapp",
             "com.google.android.gm",
-            "net.thunderbird.android",
             "org.fossify.messages",
             "org.fossify.phone",
             "com.hebrewcal",
@@ -156,8 +160,35 @@ final class Policy {
         long now = System.currentTimeMillis();
         if (now - lastEnforce < 5 * 60_000L) return;
         lastEnforce = now;
-        if (isOwner(c) && setupDone(c)) applyVisibility(c);
+        if (isOwner(c) && setupDone(c)) {
+            applyVisibility(c);
+            removeForever(c);
+        }
     }
+
+    /** Désinstallées pour de bon (pas seulement cachées) : applis de mail non officielles, ancien calendrier. */
+    static final String[] UNINSTALL = {
+            "net.thunderbird.android", "net.thunderbird.android.beta", "com.fsck.k9", "com.hebrewcal",
+    };
+
+    static void removeForever(Context c) {
+        if (!isOwner(c)) return;
+        android.content.pm.PackageInstaller pi = c.getPackageManager().getPackageInstaller();
+        for (String p : UNINSTALL) {
+            if (!installed(c, p)) continue;
+            try {
+                dpm(c).setApplicationHidden(admin(c), p, false);   // une appli cachée ne se désinstalle pas
+                Intent done = new Intent("com.qin.gardien.UNINSTALLED").setPackage(c.getPackageName());
+                android.app.PendingIntent sender = android.app.PendingIntent.getBroadcast(c, p.hashCode(), done,
+                        android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_UPDATE_CURRENT);
+                pi.uninstall(p, sender.getIntentSender());
+            } catch (RuntimeException ignored) {
+            }
+        }
+    }
+
+    /** Plus de fenêtres « Autoriser ? » (impossibles à choisir avec les touches) : accordé d'office. */
+    static boolean autoGrant(Context c) { return pref(c, "auto_grant", true); }
 
     /** Appli Paramètres d'Android : jamais dans le menu (accessible seulement via le Manager, avec le code). */
     static Set<String> settingsPackages(Context c) {
@@ -676,6 +707,14 @@ final class Policy {
     /** Applique le volet bloqué (une fois la configuration finie) et le message d'écran verrouillé. */
     static void enforceKosherLook(Context c) {
         enforceRotation(c);
+        if (isOwner(c)) {
+            try {
+                dpm(c).setPermissionPolicy(admin(c), autoGrant(c) && setupDone(c)
+                        ? DevicePolicyManager.PERMISSION_POLICY_AUTO_GRANT
+                        : DevicePolicyManager.PERMISSION_POLICY_PROMPT);
+            } catch (RuntimeException ignored) {
+            }
+        }
         enforceStatusIcons(c);
         enforceQsTiles(c);
         if (!isOwner(c)) return;

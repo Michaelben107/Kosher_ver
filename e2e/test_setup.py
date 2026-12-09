@@ -236,18 +236,18 @@ def test_08e_quick_settings_only_torch_bluetooth_advanced():
 def test_08f_our_phone_app_is_the_dialer():
     for perm in ("CALL_PHONE", "READ_CALL_LOG", "WRITE_CALL_LOG", "READ_CONTACTS", "READ_PHONE_STATE"):
         sh("pm", "grant", PKG, "android.permission." + perm)
-    out1 = sh("cmd", "role", "add-role-holder", "android.app.role.DIALER", PKG)
-    out2 = sh("telecom", "set-default-dialer", PKG)
-    print("role:", out1, "| telecom:", out2)
+    sh("cmd", "role", "add-role-holder", "android.app.role.DIALER", PKG)
 
-    def is_dialer():
-        return PKG in sh("telecom", "get-default-dialer")
+    def role_holders():
+        import re
+        m = re.search(r"name=android\.app\.role\.DIALER\s+holders=([^\n]*)", sh("dumpsys", "role"))
+        return m.group(1) if m else ""
     try:
-        wait_for(is_dialer, timeout=20, what="notre טלפון = appli Téléphone")
+        wait_for(lambda: PKG in role_holders(), timeout=20, what="rôle Téléphone attribué")
     except AssertionError:
-        print(sh("dumpsys", "role"))
-        print(sh("dumpsys", "package", PKG)[:6000])
+        print(sh("dumpsys", "role")[:4000])
         raise
+    assert PKG in sh("telecom", "get-default-dialer"), sh("telecom", "get-default-dialer")
     # Le journal d'appels et le clavier s'ouvrent.
     sh("am", "start", "-W", "-n", f"{PKG}/.CallLogActivity")
     wait_for(lambda: "CallLogActivity" in sh("dumpsys", "activity", "activities"), timeout=15,

@@ -125,4 +125,5 @@
     <string name="call_holding">En attente</string>
     <string name="call_missed">Manqué</string>
     <string name="adv_luach_menu">Calendrier hébreu dans le menu</string>
+    <string name="adv_auto_grant">Autoriser les applis d\'office (plus de fenêtres « Autoriser ? »)</string>
 </resources>
