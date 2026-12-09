@@ -78,6 +78,11 @@ public class NotifHider extends NotificationListenerService {
         if (!connected || sbn == null) return;
         String pkg = sbn.getPackageName();
         if (pkg == null || pkg.equals(getPackageName())) return;      // jamais nos propres notifs
+        if (Policy.notificationsMuted(this, pkg)) {                    // « התראות כבויות » pour cette appli
+            Notification m = sbn.getNotification();
+            if (m == null || (m.flags & Notification.FLAG_FOREGROUND_SERVICE) == 0) cancelNotification(sbn.getKey());
+            return;
+        }
         if (!Policy.getSet(this, "discreet").contains(pkg)) return;    // seulement les applis discrètes
         Notification n = sbn.getNotification();
         if (n != null && (n.flags & Notification.FLAG_ONGOING_EVENT) != 0) return;  // pas les notifs permanentes

@@ -318,12 +318,21 @@ public class Launcher extends Activity {
     private void applyMenuBackground() {
         String key = Backgrounds.menuKey(this);
         android.graphics.Bitmap photo = Backgrounds.PHOTO.equals(key) ? Backgrounds.loadMenuPhoto(this) : null;
-        if (photo != null) {
+        if (WallpaperArt.isArt(key)) {               // beau fond dessiné (Jérusalem, montagnes…)
+            int[] s = Backgrounds.screen(this);
+            menuFrame.setBackground(null);
+            menuPhoto.setImageBitmap(WallpaperArt.draw(key, s[0], s[1]));
+            menuPhoto.setVisibility(View.VISIBLE);
+            menuScrim.setBackgroundColor(0x40000000);
+            menuScrim.setVisibility(View.VISIBLE);
+        } else if (photo != null) {
+            menuScrim.setBackgroundColor(0x80000000);
             menuFrame.setBackground(null);
             menuPhoto.setImageBitmap(photo);
             menuPhoto.setVisibility(View.VISIBLE);
             menuScrim.setVisibility(View.VISIBLE);
         } else if (Backgrounds.WALLPAPER.equals(key)) {
+            menuScrim.setBackgroundColor(0x80000000);
             menuFrame.setBackground(null);          // le fond d'écran du téléphone, assombri
             menuPhoto.setImageDrawable(null);
             menuPhoto.setVisibility(View.GONE);

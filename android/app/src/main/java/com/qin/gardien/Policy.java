@@ -241,6 +241,16 @@ final class Policy {
         return added.toString();
     }
 
+    /** Notifications d'une appli coupées (WhatsApp, Gmail…) : rien ne s'affiche, l'appli marche quand même. */
+    static boolean notificationsMuted(Context c, String pkg) {
+        return getSet(c, "muted_notifs").contains(pkg);
+    }
+
+    static void setNotificationsMuted(Context c, String pkg, boolean muted) {
+        Set<String> s = getSet(c, "muted_notifs");
+        if (muted ? s.add(pkg) : s.remove(pkg)) putSet(c, "muted_notifs", s);
+    }
+
     /** Une appli installée par nous (pas une appli système) : on peut la retirer du téléphone. */
     static boolean removable(Context c, String pkg) {
         if (pkg.equals(c.getPackageName()) || alwaysVisible(c).contains(pkg)) return false;

@@ -221,4 +221,14 @@
     <string name="call_channel_quiet">שיחה פעילה</string>
     <string name="set_uninstall">הסרה מהטלפון</string>
     <string name="set_uninstall_q">להסיר את %1$s מהטלפון?</string>
+    <string name="art_jerusalem">ירושלים של זהב</string>
+    <string name="art_sunset">שקיעה בהרים</string>
+    <string name="art_night">לילה עם כוכבים</string>
+    <string name="art_sea">ים</string>
+    <string name="art_hills">גבעות ירוקות</string>
+    <string name="art_desert">מדבר</string>
+    <string name="art_galaxy">שמיים סגולים</string>
+    <string name="set_notifs_off">התראות כבויות</string>
+    <string name="set_notifs_turn_off">לכבות את ההתראות</string>
+    <string name="set_notifs_turn_on">להחזיר את ההתראות</string>
 </resources>

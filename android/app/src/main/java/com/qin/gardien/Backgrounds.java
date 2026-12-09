@@ -45,6 +45,7 @@ final class Backgrounds {
     }
 
     static String colorName(Context c, String key) {
+        if (WallpaperArt.isArt(key)) return WallpaperArt.name(c, key);
         switch (key) {
             case "green": return c.getString(R.string.bg_green);
             case "purple": return c.getString(R.string.bg_purple);
@@ -81,6 +82,10 @@ final class Backgrounds {
     /** Fond des écrans en grille (מתקדם…) : la couleur choisie pour le menu, sinon le bleu. */
     static Drawable menuDrawable(Context c) {
         String k = menuKey(c);
+        if (WallpaperArt.isArt(k)) {
+            int[] s = screen(c);
+            return new android.graphics.drawable.BitmapDrawable(c.getResources(), WallpaperArt.draw(k, s[0], s[1]));
+        }
         return drawable(isColor(k) ? k : "blue");
     }
 
@@ -104,9 +109,22 @@ final class Backgrounds {
 
     // ------------------------------------------------------------ écran d'accueil (vrai fond d'écran)
 
-    static boolean setHomeColor(Context c, String key) {
-        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+    /** Taille réelle de l'écran (barres comprises). */
+    static int[] screen(Context c) {
+        DisplayMetrics dm = new DisplayMetrics();
+        try {
+            c.getSystemService(android.view.WindowManager.class).getDefaultDisplay().getRealMetrics(dm);
+        } catch (RuntimeException e) {
+            dm = c.getResources().getDisplayMetrics();
+        }
         int w = Math.max(dm.widthPixels, 320), h = Math.max(dm.heightPixels, 480);
+        return new int[]{Math.min(w, h), Math.max(w, h)};
+    }
+
+    static boolean setHomeColor(Context c, String key) {
+        int[] s = screen(c);
+        int w = s[0], h = s[1];
+        if (WallpaperArt.isArt(key)) return setWallpaper(c, WallpaperArt.draw(key, w, h));
         Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, gradient(key));
         g.setBounds(0, 0, w, h);

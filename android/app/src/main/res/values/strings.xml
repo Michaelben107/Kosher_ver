@@ -221,4 +221,14 @@
     <string name="call_channel_quiet">Ongoing call</string>
     <string name="set_uninstall">Remove from the phone</string>
     <string name="set_uninstall_q">Remove %1$s from the phone?</string>
+    <string name="art_jerusalem">Golden Jerusalem</string>
+    <string name="art_sunset">Mountain sunset</string>
+    <string name="art_night">Starry night</string>
+    <string name="art_sea">Sea</string>
+    <string name="art_hills">Green hills</string>
+    <string name="art_desert">Desert</string>
+    <string name="art_galaxy">Purple sky</string>
+    <string name="set_notifs_off">notifications off</string>
+    <string name="set_notifs_turn_off">Turn notifications off</string>
+    <string name="set_notifs_turn_on">Turn notifications back on</string>
 </resources>

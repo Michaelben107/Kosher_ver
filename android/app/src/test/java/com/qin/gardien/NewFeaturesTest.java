@@ -250,4 +250,12 @@ public class NewFeaturesTest {
             assertFalse(p, Policy.isForbidden(p));
         }
     }
+
+    @Test
+    public void drawnWallpapersKnown() {
+        assertEquals(7, WallpaperArt.KEYS.length);
+        assertTrue(WallpaperArt.isArt("art_jerusalem"));
+        assertFalse(WallpaperArt.isArt("blue"));
+        assertFalse(Backgrounds.isColor("art_sea"));
+    }
 }

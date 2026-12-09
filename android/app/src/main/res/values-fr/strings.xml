@@ -221,4 +221,14 @@
     <string name="call_channel_quiet">Appel en cours</string>
     <string name="set_uninstall">Retirer du téléphone</string>
     <string name="set_uninstall_q">Retirer %1$s du téléphone ?</string>
+    <string name="art_jerusalem">Jérusalem dorée</string>
+    <string name="art_sunset">Coucher de soleil</string>
+    <string name="art_night">Nuit étoilée</string>
+    <string name="art_sea">Mer</string>
+    <string name="art_hills">Collines vertes</string>
+    <string name="art_desert">Désert</string>
+    <string name="art_galaxy">Ciel violet</string>
+    <string name="set_notifs_off">notifications coupées</string>
+    <string name="set_notifs_turn_off">Couper les notifications</string>
+    <string name="set_notifs_turn_on">Remettre les notifications</string>
 </resources>

@@ -136,9 +136,17 @@ public class AdvancedSettingsActivity extends Activity {
         first.view.requestFocus();
     }
 
+    /** Les beaux fonds dessinés d'abord, puis les couleurs. */
+    private static String[] bgKeys(int extra) {
+        int a = WallpaperArt.KEYS.length, b = Backgrounds.COLORS.length;
+        String[] keys = new String[a + b + extra];
+        System.arraycopy(WallpaperArt.KEYS, 0, keys, 0, a);
+        System.arraycopy(Backgrounds.COLORS, 0, keys, a, b);
+        return keys;
+    }
+
     private void chooseMenuBg() {
-        String[] keys = new String[Backgrounds.COLORS.length + 2];
-        System.arraycopy(Backgrounds.COLORS, 0, keys, 0, Backgrounds.COLORS.length);
+        String[] keys = bgKeys(2);
         keys[keys.length - 2] = Backgrounds.WALLPAPER;
         keys[keys.length - 1] = Backgrounds.PHOTO;
         String[] names = new String[keys.length];
@@ -160,8 +168,7 @@ public class AdvancedSettingsActivity extends Activity {
     }
 
     private void chooseHomeBg() {
-        String[] keys = new String[Backgrounds.COLORS.length + 1];
-        System.arraycopy(Backgrounds.COLORS, 0, keys, 0, Backgrounds.COLORS.length);
+        String[] keys = bgKeys(1);
         keys[keys.length - 1] = Backgrounds.PHOTO;
         String[] names = new String[keys.length];
         for (int i = 0; i < keys.length; i++) names[i] = Backgrounds.colorName(this, keys[i]);
@@ -234,22 +241,33 @@ public class AdvancedSettingsActivity extends Activity {
     }
 
     private String placeText(String pkg) {
-        if (Policy.appDiscreet(this, pkg)) return getString(R.string.adv_place_vault);
-        if (Policy.appVisible(this, pkg)) return getString(R.string.adv_place_menu);
-        return getString(R.string.adv_place_off);
+        String place;
+        if (Policy.appDiscreet(this, pkg)) place = getString(R.string.adv_place_vault);
+        else if (Policy.appVisible(this, pkg)) place = getString(R.string.adv_place_menu);
+        else place = getString(R.string.adv_place_off);
+        return Policy.notificationsMuted(this, pkg) ? place + "  ·  " + getString(R.string.set_notifs_off) : place;
     }
 
     private void choosePlace(String pkg, String label, boolean protectedApp) {
         boolean removable = !protectedApp && Policy.removable(this, pkg);
+        boolean muted = Policy.notificationsMuted(this, pkg);
+        String notifs = getString(muted ? R.string.set_notifs_turn_on : R.string.set_notifs_turn_off);
         String[] names = removable
                 ? new String[]{getString(R.string.adv_place_menu), getString(R.string.adv_place_vault),
-                getString(R.string.adv_place_off), getString(R.string.set_uninstall)}
+                getString(R.string.adv_place_off), notifs, getString(R.string.set_uninstall)}
                 : new String[]{getString(R.string.adv_place_menu), getString(R.string.adv_place_vault),
-                getString(R.string.adv_place_off)};
+                getString(R.string.adv_place_off), notifs};
         int checked = Policy.appDiscreet(this, pkg) ? 1 : Policy.appVisible(this, pkg) ? 0 : 2;
-        boolean[] disabled = removable ? new boolean[]{false, false, false, false} : new boolean[]{false, false, protectedApp};
+        boolean[] disabled = removable ? new boolean[]{false, false, false, false, false}
+                : new boolean[]{false, false, protectedApp, false};
         Ui.choose(this, label, names, checked, disabled, w -> {
-            if (w == 3) {                      // retirer complètement du téléphone
+            if (w == 3) {                      // notifications : couper / remettre
+                Policy.setNotificationsMuted(this, pkg, !muted);
+                saved();
+                build();
+                return;
+            }
+            if (w == 4) {                      // retirer complètement du téléphone
                 Ui.confirm(this, getString(R.string.set_uninstall_q, label), getString(R.string.set_uninstall),
                         Ui.RED, () -> {
                             Policy.uninstall(getApplicationContext(), pkg);

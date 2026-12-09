@@ -73,9 +73,11 @@ final class AppGrid {
                 cell.addView(holder);
                 TextView label = new TextView(ctx);
                 label.setTextColor(Color.WHITE);
-                label.setTextSize(13);
+                label.setTextSize(14);
                 label.setGravity(Gravity.CENTER);
-                label.setMaxLines(1);
+                label.setMaxLines(2);
+                label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                label.setShadowLayer(6, 0, 1, 0xCC000000);   // lisible sur les beaux fonds
                 label.setPadding(0, dp(ctx, 8), 0, 0);
                 cell.addView(label);
             }
@@ -123,6 +125,8 @@ final class AppGrid {
         grid.setDrawSelectorOnTop(false);
         grid.setFocusable(true);
         grid.setVerticalScrollBarEnabled(false);
+        // Le menu se lit de droite à gauche (hébreu) : la 1re appli en haut à droite.
+        if (rtl(c)) grid.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
         return grid;
     }
 
@@ -149,6 +153,13 @@ final class AppGrid {
         s.addState(new int[]{android.R.attr.state_selected}, on);
         s.addState(new int[]{}, new GradientDrawable());
         return s;
+    }
+
+    /** Téléphone en hébreu (ou arabe…) → écrans de droite à gauche. */
+    static boolean rtl(Context c) {
+        String lang = c.getResources().getConfiguration().getLocales().get(0).getLanguage();
+        return lang.equals("iw") || lang.equals("he") || lang.equals("ar") || lang.equals("fa") || lang.equals("yi")
+                || android.text.TextUtils.getLayoutDirectionFromLocale(java.util.Locale.getDefault()) == View.LAYOUT_DIRECTION_RTL;
     }
 
     static int dp(Context c, int v) {
