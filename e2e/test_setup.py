@@ -314,7 +314,18 @@ def test_08g_contacts_and_calendar_events():
     time.sleep(1)
     sh("input", "text", "Dentiste")
     hide_keyboard()
-    assert wait_for(lambda: tap_text("Save"), timeout=15, what="bouton Save")
+
+    def tap_save():
+        if tap_text("Save"):
+            return True
+        sh("input", "swipe", "500", "1500", "500", "300")
+        return False
+    try:
+        wait_for(tap_save, timeout=20, what="bouton Save")
+    except AssertionError:
+        print("ECRAN:", [n.get("text") for n in ui_nodes() if n.get("text")], current_focus())
+        print(sh("dumpsys", "input_method")[:1500])
+        raise
     wait_for(lambda: "Dentiste" in sh("run-as", PKG, "cat", "files/events.txt"), timeout=15,
              what="événement enregistré")
     sh("input", "keyevent", "HOME")
