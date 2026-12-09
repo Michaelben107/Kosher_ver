@@ -47,6 +47,11 @@ public class InCallActivity extends Activity implements Calls.Listener {
     private ImageButton speaker;
     private ImageButton mute;
     private ImageButton keys;
+    private ImageButton record;
+    private TextView recordLabel;
+    private TextView lastLine;
+    private String lastLineFor;
+    private Call autoRecorded;
     private ImageButton answerButton;
     private android.animation.ObjectAnimator pulse;
     private PowerManager.WakeLock proximity;
@@ -88,6 +93,10 @@ public class InCallActivity extends Activity implements Calls.Listener {
         numberLine = text(17, "#B9C4E0");
         numberLine.setTextDirection(View.TEXT_DIRECTION_LTR);
         root.addView(numberLine);
+        // « שיחה אחרונה: לפני 3 שעות · 3 שיחות היום »
+        lastLine = text(15, "#FFD54F");
+        lastLine.setPadding(0, dp(4), 0, 0);
+        root.addView(lastLine, matchWrap());
         typed = text(24, "#FFFFFF");
         typed.setTextDirection(View.TEXT_DIRECTION_LTR);
         typed.setSingleLine(true);
@@ -132,12 +141,17 @@ public class InCallActivity extends Activity implements Calls.Listener {
         mute.setOnClickListener(v -> toggleMute());
         keys = round(R.drawable.ic_dialpad, 0x33FFFFFF, 54);
         keys.setOnClickListener(v -> showKeypad(keypad.getVisibility() != View.VISIBLE));
+        record = round(R.drawable.ic_record, 0x33FFFFFF, 54);
+        record.setOnClickListener(v -> toggleRecord());
         tools.addView(column(speaker, 54, getString(R.string.call_speaker)),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         tools.addView(column(mute, 54, getString(R.string.call_mute)),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         tools.addView(column(keys, 54, getString(R.string.call_keypad)),
                 new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout recCol = column(record, 54, getString(R.string.call_record));
+        recordLabel = (TextView) recCol.getChildAt(1);
+        tools.addView(recCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         activeBox.addView(tools, matchWrap());
         android.widget.Button end = Ui.button(this, getString(R.string.call_end), Ui.RED);
         android.graphics.drawable.Drawable endIcon = getDrawable(R.drawable.ic_call_end).mutate();
@@ -254,6 +268,21 @@ public class InCallActivity extends Activity implements Calls.Listener {
         String shownName = contact != null ? contact : (number.isEmpty() ? getString(R.string.call_unknown) : number);
         name.setText(shownName);
         numberLine.setText(contact != null ? number : "");
+        if (!number.equals(lastLineFor)) {
+            lastLineFor = number;
+            lastLine.setText("");
+            final String n = number;
+            new Thread(() -> {
+                String line = CallHistory.lastCallLine(getApplicationContext(), n);
+                runOnUiThread(() -> { if (n.equals(lastLineFor)) lastLine.setText(line); });
+            }, "last-call").start();
+        }
+        // « להקליט כל שיחה » : l'enregistrement démarre dès que l'appel est en cours.
+        if (st == Call.STATE_ACTIVE && autoRecorded != c && Policy.pref(this, "auto_record", false)
+                && !CallRecorder.isRecording()) {
+            autoRecorded = c;
+            startRecording();
+        }
         if (contact != null) {
             avatar.setText(contact.trim().isEmpty() ? "#" : contact.trim().substring(0, contact.trim().offsetByCodePoints(0, 1)));
             avatar.setBackground(Ui.circle(Ui.avatarColor(contact.trim())));
@@ -328,6 +357,9 @@ public class InCallActivity extends Activity implements Calls.Listener {
                 long start = c.getDetails() == null ? 0 : c.getDetails().getConnectTimeMillis();
                 status.setText(start > 0 ? Calls.duration((System.currentTimeMillis() - start) / 1000) : "");
         }
+        if (CallRecorder.isRecording() && recordLabel != null) {
+            recordLabel.setText("● " + Calls.duration(CallRecorder.seconds()));
+        }
     }
 
     private void showSims(Call c) {
@@ -392,6 +424,7 @@ public class InCallActivity extends Activity implements Calls.Listener {
         keypad.setVisibility(show ? View.VISIBLE : View.GONE);
         spacer.setVisibility(show ? View.GONE : View.VISIBLE);
         numberLine.setVisibility(show ? View.GONE : View.VISIBLE);
+        lastLine.setVisibility(show ? View.GONE : View.VISIBLE);
         avatar.setVisibility(show ? View.GONE : View.VISIBLE);
         if (show) releaseProximity();
         refreshTools();
@@ -428,6 +461,47 @@ public class InCallActivity extends Activity implements Calls.Listener {
         paint(speaker, a != null && a.getRoute() == CallAudioState.ROUTE_SPEAKER);
         paint(mute, a != null && a.isMuted());
         paint(keys, keypad.getVisibility() == View.VISIBLE);
+        boolean rec = CallRecorder.isRecording();
+        record.setBackground(roundBg(rec ? Ui.RED : 0x33FFFFFF));
+        record.setColorFilter(Color.WHITE);
+        recordLabel.setText(rec ? "● " + Calls.duration(CallRecorder.seconds()) : getString(R.string.call_record));
+        recordLabel.setTextColor(rec ? Color.parseColor("#FF8A8A") : Color.WHITE);
+    }
+
+    private static final int REQ_MIC = 21;
+
+    private void toggleRecord() {
+        if (CallRecorder.isRecording()) {
+            CallRecorder.stop(this);
+        } else {
+            startRecording();
+        }
+        handler.postDelayed(this::refreshTools, 400);
+    }
+
+    private void startRecording() {
+        Call c = Calls.primary();
+        if (c == null) return;
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            Policy.grantPhonePermissions(this);
+        }
+        if (checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+            return;
+        }
+        CallRecorder.start(this, Calls.number(c));
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_MIC && results.length > 0
+                && results[0] == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            Call c = Calls.primary();
+            if (c != null) CallRecorder.start(this, Calls.number(c));
+        }
     }
 
     private void paint(ImageButton b, boolean on) {

@@ -246,11 +246,37 @@
     <string name="secret_touch_on">Écran tactile bloqué — touches seulement</string>
     <string name="secret_touch_off">Écran tactile débloqué</string>
     <string name="secret_locked_title">Mode verrouillé</string>
-    <string name="secret_locked_sub">Écran tactile et volet du haut bloqués. Pour changer : taper *#%1$s#</string>
-    <string name="secret_locked_on">Mode verrouillé — touches seulement</string>
-    <string name="secret_locked_off">Mode normal — tactile, מתקדם et volet revenus</string>
+    <string name="secret_locked_sub">Écran tactile et volet du haut bloqués. Pour changer : appui long sur la touche du côté, ou taper *#%1$s#</string>
+    <string name="secret_locked_on">Tactile bloqué 🔒</string>
+    <string name="secret_locked_off">Tactile revenu</string>
     <string name="secret_adv_menu_title">Montrer מתקדם dans le menu</string>
     <string name="secret_adv_menu_sub">Éteint : מתקדם est caché. Pour l\'ouvrir : taper *#code# (ton code)</string>
     <string name="secret_touch_code">Code de l\'écran tactile</string>
     <string name="secret_touch_code_bad">Code de 4 à 12 chiffres, différent du code de מתקדם</string>
+    <string name="call_return">Retour à l\'appel · %1$s</string>
+    <string name="ago_now">à l\'instant</string>
+    <string name="ago_minutes">il y a %1$d minutes</string>
+    <string name="ago_hour">il y a une heure</string>
+    <string name="ago_hours">il y a %1$d heures</string>
+    <string name="call_last">Dernier appel : %1$s</string>
+    <string name="call_last_never">Premier appel avec ce numéro</string>
+    <string name="calls_today">%1$d appels aujourd\'hui</string>
+    <string name="calls_count">%1$d appels</string>
+    <string name="call_duration">Durée %1$s</string>
+    <string name="call_not_answered">Pas de réponse</string>
+    <string name="call_history">Tous les appels</string>
+    <string name="contact_open">Fiche du contact</string>
+    <string name="call_record">Enregistrer</string>
+    <string name="rec_started">Enregistrement de l\'appel</string>
+    <string name="rec_saved">Enregistrement gardé</string>
+    <string name="rec_failed">Le téléphone a refusé l\'enregistrement</string>
+    <string name="rec_channel">Enregistrement d\'appel</string>
+    <string name="rec_row">Enregistrement %1$s</string>
+    <string name="rec_play">OK = écouter · appui long = effacer</string>
+    <string name="rec_playing">Lecture… OK = arrêter</string>
+    <string name="rec_delete_q">Effacer cet enregistrement ?</string>
+    <string name="rec_delete">Effacer</string>
+    <string name="set_auto_record">Enregistrer tous les appels</string>
+    <string name="set_auto_record_sub">Éteint : le bouton Enregistrer pendant l\'appel</string>
+    <string name="touch_lock_app">Blocage du tactile</string>
 </resources>

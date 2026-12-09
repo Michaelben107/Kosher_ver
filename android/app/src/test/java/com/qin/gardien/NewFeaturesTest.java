@@ -1,5 +1,6 @@
 package com.qin.gardien;
 
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
@@ -334,5 +335,49 @@ public class NewFeaturesTest {
     @Test
     public void hebrewDateOnHome() {
         assertFalse(Launcher.hebrewDateToday().isEmpty());
+    }
+
+    @Test
+    public void sameNumberWrittenDifferently() {
+        assertEquals("501234567", CallHistory.key("+972-50-123-4567"));
+        assertEquals("501234567", CallHistory.key("0501234567"));
+        assertEquals("1234", CallHistory.key("1234"));
+        assertEquals("", CallHistory.key(null));
+    }
+
+    @Test
+    public void lastCallSinceToday() {
+        long noon = CallHistory.dayStart(System.currentTimeMillis()) + 12 * 3600_000L;
+        assertEquals(CallHistory.AGO_NOW, CallHistory.agoParts(noon - 20_000, noon)[0]);
+        assertArrayEquals(new int[]{CallHistory.AGO_MINUTES, 25}, CallHistory.agoParts(noon - 25 * 60_000L, noon));
+        assertArrayEquals(new int[]{CallHistory.AGO_HOURS, 3}, CallHistory.agoParts(noon - 3 * 3600_000L - 60_000, noon));
+        assertEquals(CallHistory.AGO_OTHER_DAY, CallHistory.agoParts(noon - 13 * 3600_000L, noon)[0]);
+    }
+
+    @Test
+    public void recordingFilesAndTheirCall() {
+        String n = CallRecorder.fileName(1733750000000L, "+972501234567");
+        assertEquals("rec_1733750000000_501234567.m4a", n);
+        assertEquals(1733750000000L, CallRecorder.startOf(n));
+        assertEquals("501234567", CallRecorder.keyOf(n));
+        assertEquals(-1, CallRecorder.startOf("notes.txt"));
+        long[] calls = {5000, 3000, 1000};                // du plus récent au plus ancien
+        assertEquals(1, CallRecorder.callFor(4000, calls));
+        assertEquals(0, CallRecorder.callFor(9000, calls));
+        assertEquals(0, CallRecorder.callFor(2500, new long[]{5000}));   // 3 s de marge
+        assertEquals(-1, CallRecorder.callFor(500, calls));
+    }
+
+    @Test
+    public void sideKeyIsNotAnOrdinaryKey() {
+        assertTrue(CallKeysService.isSideKey(android.view.KeyEvent.KEYCODE_CAMERA));
+        assertTrue(CallKeysService.isSideKey(android.view.KeyEvent.KEYCODE_F12));
+        assertFalse(CallKeysService.isSideKey(android.view.KeyEvent.KEYCODE_5));
+        assertFalse(CallKeysService.isSideKey(android.view.KeyEvent.KEYCODE_POUND));
+        assertFalse(CallKeysService.isSideKey(android.view.KeyEvent.KEYCODE_DPAD_CENTER));
+        assertFalse(CallKeysService.isSideKey(android.view.KeyEvent.KEYCODE_CALL));
+        assertFalse(CallKeysService.isSideKey(android.view.KeyEvent.KEYCODE_BACK));
+        assertFalse(CallKeysService.isSideKey(android.view.KeyEvent.KEYCODE_VOLUME_UP));
+        assertFalse(CallKeysService.isSideKey(android.view.KeyEvent.KEYCODE_MENU));
     }
 }

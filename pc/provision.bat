@@ -47,6 +47,7 @@ echo [6/8] Ecran toujours vertical (pas de rotation)...
 "%ADB%" shell pm grant %PKG% android.permission.READ_PHONE_STATE >nul 2>&1
 "%ADB%" shell pm grant %PKG% android.permission.WRITE_CONTACTS >nul 2>&1
 "%ADB%" shell pm grant %PKG% android.permission.READ_EXTERNAL_STORAGE >nul 2>&1
+"%ADB%" shell pm grant %PKG% android.permission.RECORD_AUDIO >nul 2>&1
 "%ADB%" shell cmd role add-role-holder android.app.role.DIALER %PKG% >nul 2>&1
 "%ADB%" shell telecom set-default-dialer %PKG% >nul 2>&1
 "%ADB%" shell settings put secure icon_blacklist rotate,headset,wifi,vpn,airplane,ethernet,data_saver,hotspot
@@ -67,6 +68,19 @@ for %%F in ("%~dp0apps\*.apkm" "%~dp0apps\*.xapk" "%~dp0apps\*.apks") do call :b
 for /d %%D in ("%~dp0apps\*") do call :folder "%%~fD"
 if "%EXTRA%"=="1" "%ADB%" shell am broadcast -n %PKG%/.CommandReceiver -a %PKG%.CMD --es cmd ALLOW_RECENT >nul
 :apps_done
+rem Fiche technique du telephone (reglages, touches) pour le depannage : diag_telephone.txt
+(
+echo === system ===
+"%ADB%" shell settings list system
+echo === secure ===
+"%ADB%" shell settings list secure
+echo === global ===
+"%ADB%" shell settings list global
+echo === touches ===
+"%ADB%" shell getevent -pl
+echo === dialer ===
+"%ADB%" shell cmd package resolve-activity --brief -a android.intent.action.DIAL
+) > "%~dp0diag_telephone.txt" 2>&1
 if "%UPDATE%"=="1" goto update_done
 echo [8/8] Ouverture de l'ecran de configuration sur le telephone...
 "%ADB%" shell am start -n %PKG%/.SetupActivity >nul

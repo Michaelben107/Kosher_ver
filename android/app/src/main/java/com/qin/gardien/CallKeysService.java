@@ -55,9 +55,123 @@ public class CallKeysService extends AccessibilityService {
     public void onInterrupt() {
     }
 
+    // ------------------------------------------------------------ touche du côté, touche verte
+
+    /** Touche du côté tenue ~2 s : bloque / débloque le tactile (comme le code). */
+    static final long SIDE_LONG_MS = 2000;
+    private int sideKey = -1;
+    private boolean sideDone;
+    private final Runnable sideLong = () -> {
+        sideDone = true;
+        TouchLockActivity.toggle(this);
+    };
+
+    /**
+     * Une touche « spéciale » (côté, raccourci…) : ni chiffre, ni flèche, ni OK, ni les touches
+     * ordinaires du clavier. Ce sont celles dont l'appui long bloque le tactile (pur, testable).
+     */
+    static boolean isSideKey(int k) {
+        if (digitFor(k) != null) return false;
+        if (k >= KeyEvent.KEYCODE_A && k <= KeyEvent.KEYCODE_Z) return false;
+        switch (k) {
+            case KeyEvent.KEYCODE_UNKNOWN:
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+            case KeyEvent.KEYCODE_BACK:
+            case KeyEvent.KEYCODE_MENU:
+            case KeyEvent.KEYCODE_SOFT_LEFT:
+            case KeyEvent.KEYCODE_SOFT_RIGHT:
+            case KeyEvent.KEYCODE_CALL:
+            case KeyEvent.KEYCODE_ENDCALL:
+            case KeyEvent.KEYCODE_HOME:
+            case KeyEvent.KEYCODE_APP_SWITCH:
+            case KeyEvent.KEYCODE_POWER:
+            case KeyEvent.KEYCODE_VOLUME_UP:
+            case KeyEvent.KEYCODE_VOLUME_DOWN:
+            case KeyEvent.KEYCODE_VOLUME_MUTE:
+            case KeyEvent.KEYCODE_DEL:
+            case KeyEvent.KEYCODE_FORWARD_DEL:
+            case KeyEvent.KEYCODE_CLEAR:
+            case KeyEvent.KEYCODE_SPACE:
+            case KeyEvent.KEYCODE_TAB:
+            case KeyEvent.KEYCODE_ESCAPE:
+            case KeyEvent.KEYCODE_SHIFT_LEFT:
+            case KeyEvent.KEYCODE_SHIFT_RIGHT:
+            case KeyEvent.KEYCODE_ALT_LEFT:
+            case KeyEvent.KEYCODE_ALT_RIGHT:
+            case KeyEvent.KEYCODE_SYM:
+            case KeyEvent.KEYCODE_NUM:
+            case KeyEvent.KEYCODE_ASSIST:
+            case KeyEvent.KEYCODE_VOICE_ASSIST:
+            case KeyEvent.KEYCODE_SEARCH:
+            case KeyEvent.KEYCODE_HEADSETHOOK:
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+            case KeyEvent.KEYCODE_MEDIA_STOP:
+            case KeyEvent.KEYCODE_COMMA:
+            case KeyEvent.KEYCODE_PERIOD:
+                return false;
+            default:
+                return true;
+        }
+    }
+
+    /** Touche du côté : on observe (sans gêner l'appui court) ; tenue 2 s → tactile bloqué/débloqué. */
+    private boolean sideKeyEvent(KeyEvent e) {
+        int k = e.getKeyCode();
+        if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0) {
+            Calls.diag("touche spéciale : " + KeyEvent.keyCodeToString(k));
+            sideKey = k;
+            sideDone = false;
+            handler.removeCallbacks(sideLong);
+            handler.postDelayed(sideLong, SIDE_LONG_MS);
+            return false;
+        }
+        if (k != sideKey) return false;
+        if (e.getAction() == KeyEvent.ACTION_UP) {
+            handler.removeCallbacks(sideLong);
+            sideKey = -1;
+            boolean done = sideDone;
+            sideDone = false;
+            return done;               // appui long : l'appli du Qin ne reçoit pas la fin
+        }
+        return sideDone;               // répétitions après le blocage : avalées
+    }
+
+    /** Une de nos pages est au premier plan : elle gère la touche verte elle-même. */
+    private boolean ourScreenInFront() {
+        try {
+            AccessibilityNodeInfo r = getRootInActiveWindow();
+            return r != null && r.getPackageName() != null && getPackageName().contentEquals(r.getPackageName());
+        } catch (RuntimeException e) {
+            return false;
+        }
+    }
+
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
-        String digit = digitFor(e.getKeyCode());
+        int code = e.getKeyCode();
+        if (isSideKey(code)) return sideKeyEvent(e);
+        // Touche verte dans une autre appli pendant un appel : retour à l'écran d'appel.
+        if (code == KeyEvent.KEYCODE_CALL) {
+            if (e.getAction() == KeyEvent.ACTION_UP) return consumed.remove(code);
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 && Calls.ongoing() != null
+                    && !Calls.screenShown && !ourScreenInFront()) {
+                Calls.openCallScreen(this);
+                consumed.add(code);
+                return true;
+            }
+            return consumed.contains(code);
+        }
+        String digit = digitFor(code);
         if (digit == null) return false;
         boolean call = inCall();
         // Journal seulement dans la version de test, et seulement pendant un appel

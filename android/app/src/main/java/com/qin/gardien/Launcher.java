@@ -78,6 +78,7 @@ public class Launcher extends Activity {
     private View menuScrim;
     private LinearLayout menuView;
     private TextView missedView;
+    private CallBanner callBanner;
     private TextView agendaView;
     private android.database.ContentObserver callLogWatcher;
     /** Rangement lancé par un appui long dans le menu (fini dès qu'on pose l'appli). */
@@ -182,6 +183,14 @@ public class Launcher extends Activity {
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bl.topMargin = dp(18);
         homeView.addView(badge, bl);
+
+        // Appel en cours : bandeau vert pour revenir à l'appel (toucher ou touche verte)
+        callBanner = new CallBanner(this);
+        callBanner.setFocusable(false);
+        LinearLayout.LayoutParams cbl = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cbl.topMargin = dp(18);
+        homeView.addView(callBanner, cbl);
 
         // Appel manqué : bien visible sur l'accueil (touche verte ou toucher = journal d'appels)
         missedView = new TextView(this);
@@ -656,7 +665,11 @@ public class Launcher extends Activity {
                         android.net.Uri.fromParts("tel", CallKeysService.digitFor(keyCode), null)));
                 return true;
             case KEY_CALL_LOG:
-                // Touche verte : directement le journal d'appels (pas l'écran pour taper un numéro).
+                // Touche verte : retour à l'appel en cours ; sinon le journal d'appels.
+                if (Calls.ongoing() != null) {
+                    Calls.openCallScreen(this);
+                    return true;
+                }
                 startSafely(new Intent(this, CallLogActivity.class));
                 return true;
             case KEY_CONTACTS:

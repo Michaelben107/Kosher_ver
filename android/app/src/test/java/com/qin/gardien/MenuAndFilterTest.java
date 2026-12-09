@@ -256,19 +256,22 @@ public class MenuAndFilterTest {
     }
 
     @Test
-    public void callLogGroupsRepeatedCalls() {
+    public void callLogGroupsByPersonAndDay() {
         int out = android.provider.CallLog.Calls.OUTGOING_TYPE, miss = android.provider.CallLog.Calls.MISSED_TYPE;
-        java.util.List<CallLogActivity.Entry> raw = new java.util.ArrayList<>();
-        raw.add(new CallLogActivity.Entry("1700707050", "קל קו", out, 4));
-        raw.add(new CallLogActivity.Entry("1700707050", "קל קו", out, 3));
-        raw.add(new CallLogActivity.Entry("1700707050", "קל קו", out, 2));
-        raw.add(new CallLogActivity.Entry("0521111111", "חנה", miss, 1));
-        raw.add(new CallLogActivity.Entry("1700707050", "קל קו", out, 0));
-        java.util.List<CallLogActivity.Entry> g = CallLogActivity.group(raw);
+        long day = CallHistory.dayStart(System.currentTimeMillis()) + 12 * 3600_000L;
+        java.util.List<CallHistory.Item> raw = new java.util.ArrayList<>();
+        raw.add(new CallHistory.Item(1, "+972501234567", "חנה", miss, day + 3000, 0));
+        raw.add(new CallHistory.Item(2, "1700707050", "קל קו", out, day + 2000, 65));
+        raw.add(new CallHistory.Item(3, "050-1234567", "חנה", out, day + 1000, 30));
+        raw.add(new CallHistory.Item(4, "0501234567", "חנה", miss, day - 86_400_000L, 0));
+        java.util.List<CallHistory.Group> g = CallHistory.group(raw);
         assertEquals(3, g.size());
-        assertEquals(3, g.get(0).count);
-        assertEquals("חנה", g.get(1).name);
-        assertEquals(1, g.get(2).count);
+        assertEquals(2, g.get(0).count());            // חנה aujourd'hui : 2 appels (deux écritures du numéro)
+        assertEquals(1, g.get(0).missed());
+        assertEquals("חנה", g.get(0).name());
+        assertEquals(1, g.get(1).count());            // קל קו
+        assertEquals(1, g.get(2).count());            // חנה hier : à part
+        assertTrue(g.get(2).day < g.get(0).day);
     }
 
     @Test

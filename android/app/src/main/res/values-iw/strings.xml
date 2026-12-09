@@ -246,11 +246,37 @@
     <string name="secret_touch_on">מסך המגע חסום — רק מקשים</string>
     <string name="secret_touch_off">מסך המגע פתוח</string>
     <string name="secret_locked_title">מצב נעול</string>
-    <string name="secret_locked_sub">מסך המגע והווילון העליון חסומים. להחליף: לחייג *#%1$s#</string>
-    <string name="secret_locked_on">מצב נעול — רק מקשים</string>
-    <string name="secret_locked_off">מצב רגיל — מגע, מתקדם והווילון חזרו</string>
+    <string name="secret_locked_sub">מסך המגע והווילון העליון חסומים. להחליף: לחיצה ארוכה על המקש בצד, או לחייג *#%1$s#</string>
+    <string name="secret_locked_on">המגע נחסם 🔒</string>
+    <string name="secret_locked_off">המגע חזר</string>
     <string name="secret_adv_menu_title">להציג את מתקדם בתפריט</string>
     <string name="secret_adv_menu_sub">כבוי: מתקדם מוסתר. לפתוח: לחייג *#קוד# (הקוד שלך)</string>
     <string name="secret_touch_code">קוד למסך המגע</string>
     <string name="secret_touch_code_bad">קוד של 4 עד 12 ספרות, שונה מהקוד של מתקדם</string>
+    <string name="call_return">חזרה לשיחה · %1$s</string>
+    <string name="ago_now">ממש עכשיו</string>
+    <string name="ago_minutes">לפני %1$d דקות</string>
+    <string name="ago_hour">לפני שעה</string>
+    <string name="ago_hours">לפני %1$d שעות</string>
+    <string name="call_last">שיחה אחרונה: %1$s</string>
+    <string name="call_last_never">שיחה ראשונה עם המספר הזה</string>
+    <string name="calls_today">%1$d שיחות היום</string>
+    <string name="calls_count">%1$d שיחות</string>
+    <string name="call_duration">משך %1$s</string>
+    <string name="call_not_answered">לא נענתה</string>
+    <string name="call_history">כל השיחות</string>
+    <string name="contact_open">כרטיס איש קשר</string>
+    <string name="call_record">הקלטה</string>
+    <string name="rec_started">מקליט את השיחה</string>
+    <string name="rec_saved">ההקלטה נשמרה</string>
+    <string name="rec_failed">הטלפון לא איפשר להקליט</string>
+    <string name="rec_channel">הקלטת שיחה</string>
+    <string name="rec_row">הקלטה %1$s</string>
+    <string name="rec_play">OK = להאזין · לחיצה ארוכה = למחוק</string>
+    <string name="rec_playing">מנגן… OK = לעצור</string>
+    <string name="rec_delete_q">למחוק את ההקלטה?</string>
+    <string name="rec_delete">למחוק</string>
+    <string name="set_auto_record">להקליט כל שיחה</string>
+    <string name="set_auto_record_sub">כבוי: כפתור הקלטה בזמן השיחה</string>
+    <string name="touch_lock_app">נעילת מגע</string>
 </resources>

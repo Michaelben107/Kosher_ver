@@ -246,11 +246,37 @@
     <string name="secret_touch_on">Touch screen blocked — keys only</string>
     <string name="secret_touch_off">Touch screen unblocked</string>
     <string name="secret_locked_title">Locked mode</string>
-    <string name="secret_locked_sub">Touch screen and top shade blocked. To switch: dial *#%1$s#</string>
-    <string name="secret_locked_on">Locked mode — keys only</string>
-    <string name="secret_locked_off">Normal mode — touch, מתקדם and shade are back</string>
+    <string name="secret_locked_sub">Touch screen and top shade blocked. To switch: long press on the side key, or dial *#%1$s#</string>
+    <string name="secret_locked_on">Touch blocked 🔒</string>
+    <string name="secret_locked_off">Touch is back</string>
     <string name="secret_adv_menu_title">Show מתקדם in the menu</string>
     <string name="secret_adv_menu_sub">Off: מתקדם is hidden. To open it: dial *#code# (your code)</string>
     <string name="secret_touch_code">Touch screen code</string>
     <string name="secret_touch_code_bad">4 to 12 digits, different from the מתקדם code</string>
+    <string name="call_return">Back to the call · %1$s</string>
+    <string name="ago_now">just now</string>
+    <string name="ago_minutes">%1$d minutes ago</string>
+    <string name="ago_hour">an hour ago</string>
+    <string name="ago_hours">%1$d hours ago</string>
+    <string name="call_last">Last call: %1$s</string>
+    <string name="call_last_never">First call with this number</string>
+    <string name="calls_today">%1$d calls today</string>
+    <string name="calls_count">%1$d calls</string>
+    <string name="call_duration">Duration %1$s</string>
+    <string name="call_not_answered">Not answered</string>
+    <string name="call_history">All calls</string>
+    <string name="contact_open">Contact card</string>
+    <string name="call_record">Record</string>
+    <string name="rec_started">Recording the call</string>
+    <string name="rec_saved">Recording saved</string>
+    <string name="rec_failed">This phone refused the recording</string>
+    <string name="rec_channel">Call recording</string>
+    <string name="rec_row">Recording %1$s</string>
+    <string name="rec_play">OK = listen · long press = delete</string>
+    <string name="rec_playing">Playing… OK = stop</string>
+    <string name="rec_delete_q">Delete this recording?</string>
+    <string name="rec_delete">Delete</string>
+    <string name="set_auto_record">Record every call</string>
+    <string name="set_auto_record_sub">Off: the Record button during the call</string>
+    <string name="touch_lock_app">Touch lock</string>
 </resources>

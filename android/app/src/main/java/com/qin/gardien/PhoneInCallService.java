@@ -82,6 +82,7 @@ public class PhoneInCallService extends InCallService {
         call.unregisterCallback(callback);
         Calls.calls.remove(call);
         if (Calls.calls.isEmpty()) {
+            CallRecorder.stop(this);
             getSystemService(NotificationManager.class).cancel(NOTIF_ID);
             postedLoud = false;
         } else {

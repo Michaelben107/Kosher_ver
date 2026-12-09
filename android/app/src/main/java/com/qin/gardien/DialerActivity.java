@@ -65,6 +65,14 @@ public class DialerActivity extends Activity {
         root.setBackground(AppGrid.bg());
         root.setPadding(dp(14), dp(30), dp(14), dp(12));
 
+        // Appel en cours : « חזרה לשיחה » tout en haut
+        CallBanner back = new CallBanner(this);
+        back.setFocusable(false);
+        LinearLayout.LayoutParams bb = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        bb.bottomMargin = dp(6);
+        root.addView(back, bb);
+
         // Appel manqué : bien visible dès qu'on ouvre le téléphone (toucher = journal d'appels)
         missedBanner = new TextView(this);
         missedBanner.setTextColor(Color.WHITE);
@@ -252,6 +260,10 @@ public class DialerActivity extends Activity {
     }
 
     private void call() {
+        if (number.length() == 0 && Calls.ongoing() != null) {
+            Calls.openCallScreen(this);          // un appel en cours : on y retourne
+            return;
+        }
         if (number.length() == 0) {
             startActivity(new Intent(this, CallLogActivity.class));   // vide : le journal, comme un Nokia
             return;

@@ -359,6 +359,8 @@ public class AdvancedSettingsActivity extends Activity {
                 getString(dialer ? R.string.set_dialer_ok : R.string.set_dialer_no));
         Ui.row(col, R.drawable.ic_sim, Ui.TEAL, getString(R.string.set_sim), getString(R.string.set_sim_sub))
                 .chevron().onClick(v -> androidSettings(android.provider.Settings.ACTION_NETWORK_OPERATOR_SETTINGS));
+        prefSwitch(col, R.drawable.ic_record, Ui.RED, R.string.set_auto_record, "auto_record",
+                Policy.pref(this, "auto_record", false)).summary(getString(R.string.set_auto_record_sub));
 
         Ui.section(col, getString(R.string.adv_call_diag));
         List<String> diag = Calls.diagnostics();

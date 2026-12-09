@@ -50,6 +50,24 @@ final class Calls {
         return calls.isEmpty() ? null : calls.get(0);
     }
 
+    /** Un appel pas encore terminé (en cours, en attente, qui compose ou qui sonne), sinon null. */
+    static Call ongoing() {
+        Call c = primary();
+        if (c == null) return null;
+        int st = state(c);
+        return st == Call.STATE_DISCONNECTED || st == Call.STATE_DISCONNECTING ? null : c;
+    }
+
+    /** Revenir à l'écran d'appel (depuis l'accueil, le téléphone, ou n'importe quelle appli). */
+    static void openCallScreen(android.content.Context c) {
+        try {
+            c.startActivity(new android.content.Intent(c, InCallActivity.class)
+                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                            | android.content.Intent.FLAG_ACTIVITY_SINGLE_TOP));
+        } catch (RuntimeException ignored) {
+        }
+    }
+
     @SuppressWarnings("deprecation")
     static int state(Call c) {
         return c.getDetails() != null && android.os.Build.VERSION.SDK_INT >= 31

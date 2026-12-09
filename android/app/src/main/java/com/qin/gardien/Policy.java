@@ -1083,6 +1083,7 @@ final class Policy {
             "android.permission.WRITE_CALL_LOG", "android.permission.READ_CONTACTS",
             "android.permission.WRITE_CONTACTS", "android.permission.READ_PHONE_STATE",
             "android.permission.READ_EXTERNAL_STORAGE", "android.permission.READ_MEDIA_IMAGES",
+            "android.permission.RECORD_AUDIO",
     };
 
     /** Le propriétaire de l'appareil donne à notre « טלפון » les droits d'appeler et de lire le journal. */
