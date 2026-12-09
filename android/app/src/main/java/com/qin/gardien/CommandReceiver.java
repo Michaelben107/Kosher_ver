@@ -82,6 +82,13 @@ public class CommandReceiver extends BroadcastReceiver {
                     Policy.applyVisibility(c);
                     break;
 
+                case "ALLOW_RECENT": {
+                    // Applis installées à l'instant par le PC (dossier « apps », ex. Waze) → dans le menu.
+                    String added = Policy.allowRecentlyInstalled(c, 30 * 60 * 1000L);
+                    reply(1, added);
+                    return;
+                }
+
                 case "NETWORK": {
                     // arg = "wifi,data" avec 1 = autorisé, 0 = coupé. Ex : "1,0".
                     String[] parts = (arg == null ? "" : arg).split(",");

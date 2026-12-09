@@ -31,7 +31,7 @@ public class VaultActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         FrameLayout root = new FrameLayout(this);
-        root.setBackground(AppGrid.bg());
+        root.setBackground(Backgrounds.menuDrawable(this));
         root.setPadding(dp(12), dp(30), dp(12), dp(10));
         grid = AppGrid.make(this);
         grid.setOnItemClickListener((p, v, pos, id) -> open(adapter.items.get(pos)));

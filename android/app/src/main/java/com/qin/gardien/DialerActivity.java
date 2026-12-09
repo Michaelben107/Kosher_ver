@@ -65,6 +65,24 @@ public class DialerActivity extends Activity {
         root.setBackground(AppGrid.bg());
         root.setPadding(dp(14), dp(30), dp(14), dp(12));
 
+        // Appel manqué : bien visible dès qu'on ouvre le téléphone (toucher = journal d'appels)
+        missedBanner = new TextView(this);
+        missedBanner.setTextColor(Color.WHITE);
+        missedBanner.setTextSize(17);
+        missedBanner.setGravity(Gravity.CENTER_VERTICAL);
+        missedBanner.setCompoundDrawablePadding(dp(10));
+        android.graphics.drawable.GradientDrawable red = new android.graphics.drawable.GradientDrawable();
+        red.setColor(Color.parseColor("#D64545"));
+        red.setCornerRadius(dp(16));
+        missedBanner.setBackground(red);
+        missedBanner.setPadding(dp(14), dp(10), dp(14), dp(10));
+        missedBanner.setVisibility(View.GONE);
+        missedBanner.setOnClickListener(v -> startActivity(new Intent(this, CallLogActivity.class)));
+        LinearLayout.LayoutParams mb = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        mb.bottomMargin = dp(6);
+        root.addView(missedBanner, mb);
+
         // En haut : יומן שיחות / אנשי קשר
         LinearLayout top = new LinearLayout(this);
         top.setOrientation(LinearLayout.HORIZONTAL);
@@ -217,12 +235,33 @@ public class DialerActivity extends Activity {
     }
 
     private void openContacts() {
-        Intent f = getPackageManager().getLaunchIntentForPackage(Launcher.CONTACTS_APP);
-        try {
-            startActivity(f != null ? f : new Intent(Intent.ACTION_VIEW,
-                    android.provider.ContactsContract.Contacts.CONTENT_URI));
-        } catch (RuntimeException ignored) {
+        startActivity(new Intent(this, ContactsActivity.class));
+    }
+
+    private TextView missedBanner;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        new Thread(() -> {
+            Calls.Missed m = Calls.missed(getApplicationContext());
+            runOnUiThread(() -> showMissed(m));
+        }, "missed").start();
+    }
+
+    private void showMissed(Calls.Missed m) {
+        if (m.count <= 0) {
+            missedBanner.setVisibility(View.GONE);
+            return;
         }
+        android.graphics.drawable.Drawable ic = getDrawable(R.drawable.ic_missed).mutate();
+        ic.setTint(Color.WHITE);
+        ic.setBounds(0, 0, dp(24), dp(24));
+        missedBanner.setCompoundDrawablesRelative(ic, null, null, null);
+        String time = new java.text.SimpleDateFormat("H:mm", java.util.Locale.ROOT).format(new java.util.Date(m.when));
+        missedBanner.setText(m.count == 1 ? getString(R.string.missed_one, m.who) + "  ·  " + time
+                : getString(R.string.missed_many, m.count));
+        missedBanner.setVisibility(View.VISIBLE);
     }
 
     @Override

@@ -104,7 +104,19 @@ public class LuachActivity extends Activity {
         setContentView(root);
         long when = getIntent().getLongExtra(EXTRA_DATE, 0);
         if (when > 0) day.setTimeInMillis(when);
-        render();
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        long when = intent.getLongExtra(EXTRA_DATE, 0);
+        if (when > 0) day.setTimeInMillis(when);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        render();     // après avoir ajouté / modifié un événement
     }
 
     private int cityIndex() {
@@ -161,6 +173,22 @@ public class LuachActivity extends Activity {
         if (omer > 0) add(line("ספירת העומר: היום " + omer + " יום לעומר", 16, "#FFFFFF"));
         String daf = safe(() -> hdf.formatDafYomiBavli(jc.getDafYomiBavli()));
         if (!daf.isEmpty()) add(line("דף יומי: " + daf, 15, "#B9C4E0"));
+
+        // Rendez-vous et rappels de ce jour (le même calendrier pour tout)
+        header(getString(R.string.events_header));
+        java.util.List<Events.Event> events = Events.on(Events.load(this),
+                day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH));
+        for (Events.Event e : events) {
+            String when = e.allDay() ? getString(R.string.event_all_day) : Events.time(e.minute);
+            if (e.repeat != Events.REPEAT_NONE) when += "  ·  " + EventEditActivity.repeatTexts(this)[e.repeat];
+            Ui.row(content, e.remind >= 0 ? R.drawable.ic_bell : R.drawable.ic_event, Ui.ORANGE, e.title, when)
+                    .onClick(v -> startActivity(new android.content.Intent(this, EventEditActivity.class)
+                            .putExtra(EventEditActivity.EXTRA_ID, e.id)));
+        }
+        Ui.Row add = Ui.row(content, R.drawable.ic_add, Ui.BLUE, getString(R.string.event_new), null)
+                .onClick(v -> startActivity(new android.content.Intent(this, EventEditActivity.class)
+                        .putExtra(EventEditActivity.EXTRA_DATE, day.getTimeInMillis())));
+        add.view.requestFocus();
 
         // Zmanim
         GeoLocation geo = new GeoLocation((String) city[0], (Double) city[1], (Double) city[2], (Double) city[3], TZ);

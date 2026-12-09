@@ -21,9 +21,9 @@ import java.util.Calendar;
 import java.util.TimeZone;
 
 /**
- * « לוח עברי-לועזי » : le mois en grille, chaque jour avec sa date civile (gros) et hébraïque
- * (petit), Chabbat et fêtes en couleur. Flèches = changer de jour (le mois suit tout seul),
- * OK (ou toucher deux fois) = les זמנים de ce jour.
+ * « לוח עברי » : le seul calendrier du téléphone. Le mois en grille, chaque jour avec sa date
+ * civile (gros) et hébraïque (petit), Chabbat et fêtes en couleur, un point orange les jours
+ * avec un rendez-vous. Flèches = changer de jour, OK = le jour (rendez-vous + זמנים).
  */
 public class HebrewCalendarActivity extends Activity {
 
@@ -112,15 +112,33 @@ public class HebrewCalendarActivity extends Activity {
         // Le jour choisi : date hébraïque complète, fête, paracha — et le bouton זמנים
         details = text(15, "#FFFFFF");
         details.setPadding(0, dp(6), 0, dp(4));
+        details.setMaxLines(4);
+        details.setEllipsize(android.text.TextUtils.TruncateAt.END);
         root.addView(details);
-        Button zmanim = Keypad.button(this, getString(R.string.zmanim_app) + " ›", "#3D63C9", 17);
-        zmanim.setFocusable(false);
-        zmanim.setOnClickListener(v -> openZmanim());
-        root.addView(zmanim, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+        // En bas : « + אירוע חדש » et « פתיחת היום » (zmanim + rendez-vous du jour)
+        LinearLayout actions = new LinearLayout(this);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        Button add = Keypad.button(this, "+  " + getString(R.string.event_new), "#2E9E62", 16);
+        add.setFocusable(false);
+        add.setOnClickListener(v -> newEvent());
+        Button open = Keypad.button(this, getString(R.string.day_open), "#3D63C9", 16);
+        open.setFocusable(false);
+        open.setOnClickListener(v -> openDay());
+        actions.addView(add, Keypad.cell(this));
+        actions.addView(open, Keypad.cell(this));
+        root.addView(actions, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
 
         setContentView(root);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        events = Events.load(this);
         render();
     }
+
+    private java.util.List<Events.Event> events = new java.util.ArrayList<>();
 
     private void render() {
         Calendar first = (Calendar) selected.clone();
@@ -150,7 +168,17 @@ public class HebrewCalendarActivity extends Activity {
                     || jc.getYomTovIndex() == JewishCalendar.PURIM;
 
             String heb = Sefaria.hebrewNumber(jc.getJewishDayOfMonth());
-            cells[i].setText(day.get(Calendar.DAY_OF_MONTH) + "\n" + heb);
+            boolean has = !Events.on(events, day.get(Calendar.YEAR), day.get(Calendar.MONTH),
+                    day.get(Calendar.DAY_OF_MONTH)).isEmpty();
+            android.text.SpannableStringBuilder sb0 = new android.text.SpannableStringBuilder(
+                    day.get(Calendar.DAY_OF_MONTH) + "\n" + heb);
+            if (has) {                               // un point orange = il y a un rendez-vous ce jour-là
+                int at = sb0.length();
+                sb0.append("•");
+                sb0.setSpan(new android.text.style.ForegroundColorSpan(Color.parseColor("#FF8A3D")), at, sb0.length(), 0);
+                sb0.setSpan(new android.text.style.StyleSpan(Typeface.BOLD), at, sb0.length(), 0);
+            }
+            cells[i].setText(sb0);
             int color = !inMonth ? Color.parseColor("#667AA6")
                     : (shabbat || holiday) ? Color.parseColor("#FFD54F") : Color.WHITE;
             cells[i].setTextColor(isSelected ? Color.parseColor("#16233F") : color);
@@ -173,6 +201,10 @@ public class HebrewCalendarActivity extends Activity {
         if (selected.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY) {
             String p = safe(() -> hdf.formatParsha(sel));
             if (!p.isEmpty()) sb.append("  ·  פרשת ").append(p);
+        }
+        for (Events.Event e : Events.on(events, selected.get(Calendar.YEAR), selected.get(Calendar.MONTH),
+                selected.get(Calendar.DAY_OF_MONTH))) {
+            sb.append("\n● ").append(e.allDay() ? "" : Events.time(e.minute) + "  ").append(e.title);
         }
         details.setText(sb.toString());
     }
@@ -198,7 +230,7 @@ public class HebrewCalendarActivity extends Activity {
         Calendar c = Calendar.getInstance(TZ);
         c.setTimeInMillis(cellDates[i]);
         if (sameDay(c, selected)) {
-            openZmanim();
+            openDay();
             return;
         }
         selected.setTimeInMillis(cellDates[i]);
@@ -215,8 +247,14 @@ public class HebrewCalendarActivity extends Activity {
         render();
     }
 
-    private void openZmanim() {
+    /** Le jour choisi : date hébraïque, fêtes, rendez-vous et zmanim. */
+    private void openDay() {
         startActivity(new Intent(this, LuachActivity.class).putExtra(LuachActivity.EXTRA_DATE, selected.getTimeInMillis()));
+    }
+
+    private void newEvent() {
+        startActivity(new Intent(this, EventEditActivity.class)
+                .putExtra(EventEditActivity.EXTRA_DATE, selected.getTimeInMillis()));
     }
 
     @Override
@@ -236,7 +274,11 @@ public class HebrewCalendarActivity extends Activity {
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:
-                openZmanim();
+                openDay();
+                return true;
+            case KeyEvent.KEYCODE_MENU:          // touche « chat » : nouveau rendez-vous ce jour-là
+            case KeyEvent.KEYCODE_SOFT_LEFT:
+                newEvent();
                 return true;
             case KeyEvent.KEYCODE_STAR:          // * = mois précédent, # = mois suivant
                 moveMonth(-1);

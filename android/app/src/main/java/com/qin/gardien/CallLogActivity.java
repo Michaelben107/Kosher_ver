@@ -133,9 +133,9 @@ public class CallLogActivity extends Activity {
         list.setDivider(null);
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, pos, id) -> Calls.placeCall(this, entries.get(pos).number));
+        // Appui long (OK ou doigt) : appeler, message, ajouter aux contacts, modifier le numéro.
         list.setOnItemLongClickListener((p, v, pos, id) -> {
-            startActivity(new Intent(this, DialerActivity.class)
-                    .setData(Uri.fromParts("tel", entries.get(pos).number, null)));
+            actions(entries.get(pos));
             return true;
         });
         root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -181,6 +181,31 @@ public class CallLogActivity extends Activity {
         entries.addAll(group(raw));
         adapter.notifyDataSetChanged();
         empty.setVisibility(entries.isEmpty() ? View.VISIBLE : View.GONE);
+    }
+
+    private void actions(Entry e) {
+        boolean known = e.name != null;
+        java.util.List<String> names = new java.util.ArrayList<>();
+        names.add(getString(R.string.contact_call));
+        names.add(getString(R.string.contact_message));
+        if (!known) names.add(getString(R.string.contact_add));
+        names.add(getString(R.string.call_edit_number));
+        String title = known ? e.name : e.number;
+        Ui.choose(this, title, names.toArray(new String[0]), -1, w -> {
+            String n = names.get(w);
+            if (n.equals(getString(R.string.contact_call))) {
+                Calls.placeCall(this, e.number);
+            } else if (n.equals(getString(R.string.contact_message))) {
+                try {
+                    startActivity(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", e.number, null)));
+                } catch (RuntimeException ignored) {
+                }
+            } else if (n.equals(getString(R.string.contact_add))) {
+                startActivity(new Intent(this, ContactEditActivity.class).putExtra(ContactEditActivity.EXTRA_NUMBER, e.number));
+            } else {
+                startActivity(new Intent(this, DialerActivity.class).setData(Uri.fromParts("tel", e.number, null)));
+            }
+        });
     }
 
     /** Regroupe les appels qui se suivent au même numéro et du même genre (pur, testable). */

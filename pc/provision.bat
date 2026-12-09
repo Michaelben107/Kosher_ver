@@ -14,11 +14,11 @@ set /p "PIN=Choisis un code PIN (4 a 12 chiffres): "
 echo %PIN%| findstr /r "^[0-9][0-9][0-9][0-9]*$" >nul || (echo PIN invalide. & goto askpin)
 
 echo.
-echo [1/7] Attente du telephone...
+echo [1/8] Attente du telephone...
 "%ADB%" wait-for-device
-echo [2/7] Installation de l'application...
+echo [2/8] Installation de l'application...
 "%ADB%" install -r -t "%~dp0kosher.apk" || (echo Echec de l'installation. & pause & exit /b 1)
-echo [3/7] Le telephone devient proprietaire de l'appareil...
+echo [3/8] Le telephone devient proprietaire de l'appareil...
 set UPDATE=0
 "%ADB%" shell dumpsys device_policy | findstr /C:"%PKG%" >nul && set UPDATE=1
 if "%UPDATE%"=="1" goto already_owner
@@ -27,15 +27,15 @@ goto owner_done
 :already_owner
 echo       Deja fait : c'est une mise a jour, tout est garde.
 :owner_done
-echo [4/7] Enregistrement du code PIN...
+echo [4/8] Enregistrement du code PIN...
 "%ADB%" shell am broadcast -n %PKG%/.CommandReceiver -a %PKG%.CMD --es cmd SET_PIN --es arg "%PIN%" >nul
-echo [5/7] Activation des filtres et services...
+echo [5/8] Activation des filtres et services...
 "%ADB%" shell settings put secure enabled_accessibility_services %PKG%/%PKG%.ContentGuardService:%PKG%/%PKG%.CallKeysService
 "%ADB%" shell settings put secure accessibility_enabled 1
 "%ADB%" shell settings put secure enabled_notification_listeners %PKG%/%PKG%.NotifHider
 "%ADB%" shell cmd notification allow_listener %PKG%/%PKG%.NotifHider >nul
 "%ADB%" shell pm grant %PKG% android.permission.POST_NOTIFICATIONS
-echo [6/7] Ecran toujours vertical (pas de rotation)...
+echo [6/8] Ecran toujours vertical (pas de rotation)...
 "%ADB%" shell appops set %PKG% WRITE_SETTINGS allow
 "%ADB%" shell appops set %PKG% MANAGE_ONGOING_CALLS allow >nul 2>&1
 "%ADB%" shell cmd notification allow_dnd %PKG% >nul 2>&1
@@ -45,20 +45,49 @@ echo [6/7] Ecran toujours vertical (pas de rotation)...
 "%ADB%" shell pm grant %PKG% android.permission.WRITE_CALL_LOG >nul 2>&1
 "%ADB%" shell pm grant %PKG% android.permission.READ_CONTACTS >nul 2>&1
 "%ADB%" shell pm grant %PKG% android.permission.READ_PHONE_STATE >nul 2>&1
+"%ADB%" shell pm grant %PKG% android.permission.WRITE_CONTACTS >nul 2>&1
+"%ADB%" shell pm grant %PKG% android.permission.READ_EXTERNAL_STORAGE >nul 2>&1
 "%ADB%" shell cmd role add-role-holder android.app.role.DIALER %PKG% >nul 2>&1
 "%ADB%" shell telecom set-default-dialer %PKG% >nul 2>&1
 "%ADB%" shell settings put secure icon_blacklist rotate,headset,wifi,mobile,vpn,airplane,ethernet,data_saver,hotspot
 "%ADB%" shell settings put system accelerometer_rotation 0
 "%ADB%" shell settings put system user_rotation 0
+echo [7/8] Applis du dossier apps (ex. Waze)...
+set EXTRA=0
+if not exist "%~dp0apps\" goto apps_done
+for %%F in ("%~dp0apps\*.apk") do call :one_apk "%%~fF"
+for %%F in ("%~dp0apps\*.apkm" "%~dp0apps\*.xapk" "%~dp0apps\*.apks") do call :bundle "%%~fF"
+if "%EXTRA%"=="1" "%ADB%" shell am broadcast -n %PKG%/.CommandReceiver -a %PKG%.CMD --es cmd ALLOW_RECENT >nul
+:apps_done
 if "%UPDATE%"=="1" goto update_done
-echo [7/7] Ouverture de l'ecran de configuration sur le telephone...
+echo [8/8] Ouverture de l'ecran de configuration sur le telephone...
 "%ADB%" shell am start -n %PKG%/.SetupActivity >nul
 echo.
 echo [OK] Pret. Sur le telephone: choisis les applis et le Wi-Fi/4G, puis "Terminer".
 pause
 exit /b 0
 :update_done
-echo [7/7] Mise a jour terminee.
+echo [8/8] Mise a jour terminee.
 echo.
 echo [OK] Pret. Le telephone se reverrouille tout seul a la fin des 10 minutes.
 pause
+exit /b 0
+
+:one_apk
+if /i not "%~x1"==".apk" goto :eof
+echo       Installation de %~nx1 ...
+"%ADB%" install -r "%~1" && set EXTRA=1
+goto :eof
+
+:bundle
+if not exist "%~1" goto :eof
+echo       Installation de %~nx1 ...
+set "TMPD=%TEMP%\kosher_bundle"
+if exist "%TMPD%" rmdir /s /q "%TMPD%"
+mkdir "%TMPD%"
+tar -xf "%~1" -C "%TMPD%" >nul 2>&1
+set "LIST="
+for /r "%TMPD%" %%A in (*.apk) do call set LIST=%%LIST%% "%%A"
+if defined LIST "%ADB%" install-multiple -r %LIST% && set EXTRA=1
+rmdir /s /q "%TMPD%"
+goto :eof

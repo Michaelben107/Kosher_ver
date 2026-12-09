@@ -59,6 +59,7 @@ public class Launcher extends Activity {
     static final String ITEM_SIDDUR = "@siddur";
     static final String ITEM_CALENDAR = "@hcal";
     static final String ITEM_TEHILLIM = "@tehillim";
+    static final String ITEM_CONTACTS = "@contacts";
     /** Extra : ouvrir le menu en mode « bouger ». */
     static final String EXTRA_ARRANGE = "arrange";
     /** Répertoire sans Google, ouvert par la touche « chat ». */
@@ -72,7 +73,15 @@ public class Launcher extends Activity {
     private GridView grid;
     private final AppGrid.Adapter adapter = new AppGrid.Adapter(this);
     private LinearLayout homeView;
+    private FrameLayout menuFrame;
+    private ImageView menuPhoto;
+    private View menuScrim;
     private LinearLayout menuView;
+    private TextView missedView;
+    private TextView agendaView;
+    private android.database.ContentObserver callLogWatcher;
+    /** Rangement lancé par un appui long dans le menu (fini dès qu'on pose l'appli). */
+    private boolean arrangeOnce;
     private TextView arrangeBar;
     private LinearLayout panel;
     private TextView btButton;
@@ -173,6 +182,39 @@ public class Launcher extends Activity {
         bl.topMargin = dp(18);
         homeView.addView(badge, bl);
 
+        // Appel manqué : bien visible sur l'accueil (touche verte ou toucher = journal d'appels)
+        missedView = new TextView(this);
+        missedView.setTextColor(Color.WHITE);
+        missedView.setTextSize(17);
+        missedView.setGravity(Gravity.CENTER);
+        missedView.setCompoundDrawablePadding(dp(10));
+        GradientDrawable red = new GradientDrawable();
+        red.setColor(Color.parseColor("#E6D64545"));
+        red.setCornerRadius(dp(999));
+        missedView.setBackground(red);
+        missedView.setPadding(dp(18), dp(10), dp(18), dp(10));
+        missedView.setVisibility(View.GONE);
+        missedView.setOnClickListener(v -> startSafely(new Intent(this, CallLogActivity.class)));
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ml.topMargin = dp(18);
+        homeView.addView(missedView, ml);
+
+        // Prochain rendez-vous d'aujourd'hui (לוח עברי)
+        agendaView = new TextView(this);
+        agendaView.setTextColor(Color.WHITE);
+        agendaView.setTextSize(16);
+        agendaView.setGravity(Gravity.CENTER);
+        agendaView.setShadowLayer(6, 0, 1, 0x99000000);
+        agendaView.setBackground(pill());
+        agendaView.setPadding(dp(18), dp(8), dp(18), dp(8));
+        agendaView.setVisibility(View.GONE);
+        agendaView.setOnClickListener(v -> startSafely(new Intent(this, LuachActivity.class)));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        al.topMargin = dp(12);
+        homeView.addView(agendaView, al);
+
         // Étiquettes en bas, au-dessus des touches (comme un Nokia) : gauche = contacts, centre = menu.
         View spacer = new View(this);
         homeView.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
@@ -206,12 +248,23 @@ public class Launcher extends Activity {
     // ------------------------------------------------------------ menu plein écran (sans titre)
 
     private void buildMenu(FrameLayout parent) {
+        // Le menu a son propre fond, au choix : couleur, fond d'écran du téléphone ou photo.
+        menuFrame = new FrameLayout(this);
+        menuFrame.setVisibility(View.GONE);
+        parent.addView(menuFrame, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        menuPhoto = new ImageView(this);
+        menuPhoto.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        menuFrame.addView(menuPhoto, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        menuScrim = new View(this);
+        menuScrim.setBackgroundColor(0x80000000);
+        menuFrame.addView(menuScrim, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         menuView = new LinearLayout(this);
         menuView.setOrientation(LinearLayout.VERTICAL);
-        menuView.setVisibility(View.GONE);
-        menuView.setBackground(AppGrid.bg());
         menuView.setPadding(dp(12), dp(30), dp(12), dp(10));
-        parent.addView(menuView, new FrameLayout.LayoutParams(
+        menuFrame.addView(menuView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         // Bandeau visible seulement en mode « bouger ».
@@ -229,19 +282,77 @@ public class Launcher extends Activity {
             if (arrange) arrangeTap(pos);
             else open(adapter.items.get(pos));
         });
+        // Appui long (OK ou doigt) sur une appli : on la déplace avec les flèches, OK pour la poser.
+        grid.setOnItemLongClickListener((p, v, pos, id) -> {
+            if (!arrange) {
+                arrange = true;
+                arrangeOnce = true;
+            }
+            adapter.picked = pos;
+            arrangeBar.setText(R.string.arrange_move_hint);
+            arrangeBar.setVisibility(View.VISIBLE);
+            adapter.notifyDataSetChanged();
+            return true;
+        });
+        grid.setOnKeyListener((v, code, ev) -> {
+            if (!arrange || adapter.picked < 0 || ev.getAction() != KeyEvent.ACTION_DOWN) return false;
+            int step = moveStep(code, grid.getNumColumns(), grid.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL);
+            if (step == 0) return false;
+            int to = adapter.picked + step;
+            if (to < 0 || to >= adapter.items.size()) return true;
+            java.util.Collections.swap(adapter.items, adapter.picked, to);
+            adapter.picked = to;
+            adapter.notifyDataSetChanged();
+            grid.setSelection(to);
+            return true;
+        });
         menuView.addView(grid, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     private boolean menuOpen() {
-        return menuView != null && menuView.getVisibility() == View.VISIBLE;
+        return menuFrame != null && menuFrame.getVisibility() == View.VISIBLE;
+    }
+
+    /** Applique le fond choisi pour le menu (couleur, fond d'écran du téléphone, photo). */
+    private void applyMenuBackground() {
+        String key = Backgrounds.menuKey(this);
+        android.graphics.Bitmap photo = Backgrounds.PHOTO.equals(key) ? Backgrounds.loadMenuPhoto(this) : null;
+        if (photo != null) {
+            menuFrame.setBackground(null);
+            menuPhoto.setImageBitmap(photo);
+            menuPhoto.setVisibility(View.VISIBLE);
+            menuScrim.setVisibility(View.VISIBLE);
+        } else if (Backgrounds.WALLPAPER.equals(key)) {
+            menuFrame.setBackground(null);          // le fond d'écran du téléphone, assombri
+            menuPhoto.setImageDrawable(null);
+            menuPhoto.setVisibility(View.GONE);
+            menuScrim.setVisibility(View.VISIBLE);
+        } else {
+            menuFrame.setBackground(Backgrounds.drawable(Backgrounds.isColor(key) ? key : "blue"));
+            menuPhoto.setImageDrawable(null);
+            menuPhoto.setVisibility(View.GONE);
+            menuScrim.setVisibility(View.GONE);
+        }
+    }
+
+    /** Déplacement d'une appli dans la grille selon la flèche (pur, testable). */
+    static int moveStep(int keyCode, int columns, boolean rtl) {
+        switch (keyCode) {
+            case KeyEvent.KEYCODE_DPAD_LEFT: return rtl ? 1 : -1;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: return rtl ? -1 : 1;
+            case KeyEvent.KEYCODE_DPAD_UP: return -columns;
+            case KeyEvent.KEYCODE_DPAD_DOWN: return columns;
+            default: return 0;
+        }
     }
 
     private void showMenu(boolean open) {
-        if (menuView == null || homeView == null) return;
+        if (menuFrame == null || homeView == null) return;
         if (open) showPanel(false);
-        menuView.setVisibility(open ? View.VISIBLE : View.GONE);
+        menuFrame.setVisibility(open ? View.VISIBLE : View.GONE);
         homeView.setVisibility(open ? View.GONE : View.VISIBLE);
+        if (open && arrange) arrangeBar.setText(adapter.picked >= 0 ? R.string.arrange_move_hint : R.string.arrange_hint);
         arrangeBar.setVisibility(open && arrange ? View.VISIBLE : View.GONE);
         if (open) {
             grid.setSelection(0);
@@ -255,6 +366,7 @@ public class Launcher extends Activity {
     private void arrangeTap(int pos) {
         if (adapter.picked < 0) {
             adapter.picked = pos;
+            arrangeBar.setText(R.string.arrange_move_hint);
             adapter.notifyDataSetChanged();
             return;
         }
@@ -263,12 +375,16 @@ public class Launcher extends Activity {
         List<String> order = MenuOrder.moved(keys, adapter.picked, pos);
         MenuOrder.save(this, order);
         adapter.picked = -1;
+        if (arrangeOnce) endArrange();
+        else arrangeBar.setText(R.string.arrange_hint);
         loadApps();
         grid.setSelection(pos);
+        Toast.makeText(this, R.string.adv_saved, Toast.LENGTH_SHORT).show();
     }
 
     private void endArrange() {
         arrange = false;
+        arrangeOnce = false;
         adapter.picked = -1;
         Intent cleared = new Intent(getIntent());
         cleared.removeExtra(EXTRA_ARRANGE);
@@ -517,13 +633,8 @@ public class Launcher extends Activity {
                 startSafely(new Intent(this, CallLogActivity.class));
                 return true;
             case KEY_CONTACTS:
-                // D'abord le vrai répertoire Android sans Google (Fossify Contacts).
-                Intent fossify = getPackageManager().getLaunchIntentForPackage(CONTACTS_APP);
-                if (fossify != null && startSafely(fossify)) return true;
-                Intent c = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_CONTACTS);
-                if (!startSafely(c)) {
-                    startSafely(new Intent(Intent.ACTION_VIEW, android.provider.ContactsContract.Contacts.CONTENT_URI));
-                }
+                // Nos « אנשי קשר », faits pour les touches.
+                startSafely(new Intent(this, ContactsActivity.class));
                 return true;
             default:
                 return super.onKeyDown(keyCode, event);
@@ -598,9 +709,11 @@ public class Launcher extends Activity {
     @Override
     public void onBackPressed() {
         if (menuOpen() && arrange) {
-            if (adapter.picked >= 0) {           // annuler le choix en cours
+            if (adapter.picked >= 0) {           // annuler : l'appli revient à sa place
                 adapter.picked = -1;
-                adapter.notifyDataSetChanged();
+                if (arrangeOnce) endArrange();
+                else arrangeBar.setText(R.string.arrange_hint);
+                loadApps();
             } else {
                 endArrange();                    // fin du rangement
                 showMenu(false);
@@ -626,10 +739,25 @@ public class Launcher extends Activity {
         badge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
         if (showBadge) badge.setText(kosherText);
         softKeys.setVisibility(Policy.softLabels(this) ? View.VISIBLE : View.GONE);
+        if (arrangeOnce) endArrange();          // rangement par appui long laissé en cours
         adapter.picked = -1;
+        applyMenuBackground();
         loadApps();
         showPanel(false);
         showMenu(arrange);
+        refreshHomeInfo();
+        if (callLogWatcher == null) {
+            callLogWatcher = new android.database.ContentObserver(handler) {
+                @Override
+                public void onChange(boolean selfChange) {
+                    refreshHomeInfo();
+                }
+            };
+            try {
+                getContentResolver().registerContentObserver(android.provider.CallLog.Calls.CONTENT_URI, true, callLogWatcher);
+            } catch (RuntimeException ignored) {
+            }
+        }
         // En arrière-plan : fermer les applis quittées, et réappliquer les interdictions.
         final android.content.Context app = getApplicationContext();
         new Thread(() -> {
@@ -638,12 +766,59 @@ public class Launcher extends Activity {
             Policy.enforceStatusIcons(app);
             Policy.enforceQsTiles(app);
             Policy.enforceNow(app);
+            Policy.migrateBuiltins(app);
         }, "home-cleanup").start();
+    }
+
+    /** Accueil : appels manqués (en rouge) et prochain rendez-vous du jour. */
+    private void refreshHomeInfo() {
+        final android.content.Context app = getApplicationContext();
+        new Thread(() -> {
+            Calls.Missed m = Calls.missed(app);
+            String agenda = nextEventToday(app);
+            handler.post(() -> {
+                if (m.count > 0) {
+                    android.graphics.drawable.Drawable ic = getDrawable(R.drawable.ic_missed).mutate();
+                    ic.setTint(Color.WHITE);
+                    ic.setBounds(0, 0, dp(22), dp(22));
+                    missedView.setCompoundDrawablesRelative(ic, null, null, null);
+                    missedView.setText(m.count == 1 ? getString(R.string.missed_one, m.who)
+                            : getString(R.string.missed_many, m.count));
+                    missedView.setVisibility(View.VISIBLE);
+                } else {
+                    missedView.setVisibility(View.GONE);
+                }
+                agendaView.setText(agenda);
+                agendaView.setVisibility(agenda == null ? View.GONE : View.VISIBLE);
+                for (AppGrid.Item it : adapter.items) {
+                    if (ITEM_PHONE.equals(it.pkg) && it.badge != m.count) {
+                        it.badge = m.count;
+                        adapter.notifyDataSetChanged();
+                    }
+                }
+                missedCount = m.count;
+            });
+        }, "home-info").start();
+    }
+
+    private int missedCount;
+
+    /** « 15:00 רופא » : le prochain rendez-vous d'aujourd'hui (ou null). */
+    static String nextEventToday(android.content.Context c) {
+        java.util.Calendar now = java.util.Calendar.getInstance();
+        int minuteNow = now.get(java.util.Calendar.HOUR_OF_DAY) * 60 + now.get(java.util.Calendar.MINUTE);
+        for (Events.Event e : Events.on(Events.load(c), now.get(java.util.Calendar.YEAR),
+                now.get(java.util.Calendar.MONTH), now.get(java.util.Calendar.DAY_OF_MONTH))) {
+            if (e.allDay()) return "● " + e.title;
+            if (e.minute >= minuteNow - 30) return "● " + Events.time(e.minute) + "  " + e.title;
+        }
+        return null;
     }
 
     @Override
     protected void onDestroy() {
         if (qsWatcher != null) getContentResolver().unregisterContentObserver(qsWatcher);
+        if (callLogWatcher != null) getContentResolver().unregisterContentObserver(callLogWatcher);
         super.onDestroy();
     }
 
@@ -696,7 +871,10 @@ public class Launcher extends Activity {
         Collections.sort(list, Comparator.comparing(a -> a.label.toString().toLowerCase(Locale.ROOT)));
 
         // Entrées spéciales, comme des applis : טלפון en premier par défaut, puis לוח עברי.
-        list.add(0, new AppGrid.Item(ITEM_PHONE, getString(R.string.phone_app), getDrawable(R.drawable.ic_phone)));
+        AppGrid.Item phoneItem = new AppGrid.Item(ITEM_PHONE, getString(R.string.phone_app), getDrawable(R.drawable.ic_phone));
+        phoneItem.badge = missedCount;
+        list.add(0, phoneItem);
+        list.add(1, new AppGrid.Item(ITEM_CONTACTS, getString(R.string.soft_contacts), getDrawable(R.drawable.ic_contacts)));
         if (Policy.luachInMenu(this)) {
             list.add(new AppGrid.Item(ITEM_CALENDAR, getString(R.string.luach_app), getDrawable(R.drawable.ic_calendar)));
             list.add(new AppGrid.Item(ITEM_LUACH, getString(R.string.zmanim_app), getDrawable(R.drawable.ic_zmanim)));
@@ -731,6 +909,10 @@ public class Launcher extends Activity {
         }
         if (ITEM_PHONE.equals(a.pkg)) {
             startSafely(new Intent(this, DialerActivity.class));
+            return;
+        }
+        if (ITEM_CONTACTS.equals(a.pkg)) {
+            startSafely(new Intent(this, ContactsActivity.class));
             return;
         }
         if (ITEM_SIDDUR.equals(a.pkg) || ITEM_TEHILLIM.equals(a.pkg)) {

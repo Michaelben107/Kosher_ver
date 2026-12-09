@@ -17,6 +17,7 @@ import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -34,6 +35,7 @@ public class InCallActivity extends Activity implements Calls.Listener {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private TextView status;
+    private TextView avatar;
     private TextView name;
     private TextView numberLine;
     private TextView typed;
@@ -42,9 +44,11 @@ public class InCallActivity extends Activity implements Calls.Listener {
     private LinearLayout simBox;
     private LinearLayout keypad;
     private View spacer;
-    private Button speaker;
-    private Button mute;
-    private Button keys;
+    private ImageButton speaker;
+    private ImageButton mute;
+    private ImageButton keys;
+    private ImageButton answerButton;
+    private android.animation.ObjectAnimator pulse;
     private PowerManager.WakeLock proximity;
     private final StringBuilder sent = new StringBuilder();
 
@@ -64,18 +68,27 @@ public class InCallActivity extends Activity implements Calls.Listener {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setBackground(AppGrid.bg());
-        root.setPadding(dp(12), dp(28), dp(12), dp(10));
+        root.setBackground(new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Color.parseColor("#1F3B80"), Color.parseColor("#0C1530")}));
+        root.setPadding(dp(12), dp(26), dp(12), dp(12));
 
         status = text(16, "#B9C4E0");
         root.addView(status);
-        name = text(26, "#FFFFFF");
-        name.setPadding(0, dp(6), 0, 0);
-        root.addView(name);
-        numberLine = text(16, "#B9C4E0");
+        avatar = Ui.avatar(this, "", 92);
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(92), dp(92));
+        al.topMargin = dp(14);
+        root.addView(avatar, al);
+        name = text(28, "#FFFFFF");
+        name.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        name.setPadding(0, dp(10), 0, 0);
+        name.setSingleLine(true);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        root.addView(name, matchWrap());
+        numberLine = text(17, "#B9C4E0");
         numberLine.setTextDirection(View.TEXT_DIRECTION_LTR);
         root.addView(numberLine);
-        typed = text(22, "#FFFFFF");
+        typed = text(24, "#FFFFFF");
         typed.setTextDirection(View.TEXT_DIRECTION_LTR);
         typed.setSingleLine(true);
         root.addView(typed);
@@ -93,36 +106,50 @@ public class InCallActivity extends Activity implements Calls.Listener {
         keypad.setVisibility(View.GONE);
         root.addView(keypad, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Ça sonne : ענה / דחה
+        // Ça sonne : ענה à gauche (comme la touche verte), דחה à droite (comme la touche rouge)
         ringingBox = new LinearLayout(this);
         ringingBox.setOrientation(LinearLayout.HORIZONTAL);
-        Button answer = Keypad.button(this, getString(R.string.call_answer), "#2E9E62", 22);
-        answer.setOnClickListener(v -> answer());
-        Button reject = Keypad.button(this, getString(R.string.call_reject), "#D64545", 22);
+        ringingBox.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        ringingBox.setPadding(0, 0, 0, dp(8));
+        answerButton = round(R.drawable.ic_call, Ui.GREEN, 78);
+        answerButton.setOnClickListener(v -> answer());
+        ImageButton reject = round(R.drawable.ic_call_end, Ui.RED, 78);
         reject.setOnClickListener(v -> hangUp());
-        ringingBox.addView(reject, Keypad.cell(this));
-        ringingBox.addView(answer, Keypad.cell(this));
-        root.addView(ringingBox, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(74)));
+        ringingBox.addView(column(answerButton, 78, getString(R.string.call_answer)),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        ringingBox.addView(column(reject, 78, getString(R.string.call_reject)),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(ringingBox, matchWrap());
 
-        // En appel : רמקול / השתק / מקלדת, puis נתק
+        // En appel : רמקול / השתק / מקלדת (ronds), puis le grand bouton rouge « נתק »
         activeBox = new LinearLayout(this);
         activeBox.setOrientation(LinearLayout.VERTICAL);
         LinearLayout tools = new LinearLayout(this);
         tools.setOrientation(LinearLayout.HORIZONTAL);
-        speaker = Keypad.button(this, getString(R.string.call_speaker), "#33FFFFFF", 16);
+        speaker = round(R.drawable.ic_speaker, 0x33FFFFFF, 54);
         speaker.setOnClickListener(v -> toggleSpeaker());
-        mute = Keypad.button(this, getString(R.string.call_mute), "#33FFFFFF", 16);
+        mute = round(R.drawable.ic_mic_off, 0x33FFFFFF, 54);
         mute.setOnClickListener(v -> toggleMute());
-        keys = Keypad.button(this, getString(R.string.call_keypad), "#33FFFFFF", 16);
+        keys = round(R.drawable.ic_dialpad, 0x33FFFFFF, 54);
         keys.setOnClickListener(v -> showKeypad(keypad.getVisibility() != View.VISIBLE));
-        tools.addView(speaker, Keypad.cell(this));
-        tools.addView(mute, Keypad.cell(this));
-        tools.addView(keys, Keypad.cell(this));
-        activeBox.addView(tools, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
-        Button end = Keypad.button(this, getString(R.string.call_end), "#D64545", 22);
+        tools.addView(column(speaker, 54, getString(R.string.call_speaker)),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tools.addView(column(mute, 54, getString(R.string.call_mute)),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        tools.addView(column(keys, 54, getString(R.string.call_keypad)),
+                new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        activeBox.addView(tools, matchWrap());
+        android.widget.Button end = Ui.button(this, getString(R.string.call_end), Ui.RED);
+        android.graphics.drawable.Drawable endIcon = getDrawable(R.drawable.ic_call_end).mutate();
+        endIcon.setTint(Color.WHITE);
+        endIcon.setBounds(0, 0, dp(28), dp(28));
+        end.setCompoundDrawablesRelative(endIcon, null, null, null);
+        end.setCompoundDrawablePadding(dp(10));
+        end.setPadding(dp(40), 0, dp(40), 0);
+        end.setTextSize(21);
         end.setOnClickListener(v -> hangUp());
-        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56));
-        el.topMargin = dp(4);
+        LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58));
+        el.topMargin = dp(8);
         activeBox.addView(end, el);
         root.addView(activeBox, matchWrap());
 
@@ -133,6 +160,41 @@ public class InCallActivity extends Activity implements Calls.Listener {
             proximity = pm.newWakeLock(PowerManager.PROXIMITY_SCREEN_OFF_WAKE_LOCK, "gardien:call");
         }
         handleAction(getIntent());
+    }
+
+    /** Bouton rond avec une icône blanche ; cadre blanc quand il est choisi avec les flèches. */
+    private ImageButton round(int icon, int color, int sizeDp) {
+        ImageButton b = new ImageButton(this);
+        b.setImageResource(icon);
+        b.setColorFilter(Color.WHITE);
+        b.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+        int p = dp(sizeDp / 4);
+        b.setPadding(p, p, p, p);
+        b.setBackground(roundBg(color));
+        return b;
+    }
+
+    private android.graphics.drawable.StateListDrawable roundBg(int color) {
+        android.graphics.drawable.GradientDrawable on = Ui.circle(color);
+        on.setStroke(dp(3), Color.WHITE);
+        android.graphics.drawable.StateListDrawable s = new android.graphics.drawable.StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_pressed}, on);
+        s.addState(new int[]{android.R.attr.state_focused}, on);
+        s.addState(new int[]{}, Ui.circle(color));
+        return s;
+    }
+
+    /** Le rond + son nom dessous, centrés dans leur colonne. */
+    private LinearLayout column(View button, int sizeDp, String label) {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setGravity(Gravity.CENTER_HORIZONTAL);
+        c.addView(button, new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp)));
+        TextView t = text(sizeDp >= 70 ? 17 : 13, "#FFFFFF");
+        t.setText(label);
+        t.setPadding(0, dp(5), 0, 0);
+        c.addView(t);
+        return c;
     }
 
     @Override
@@ -150,6 +212,9 @@ public class InCallActivity extends Activity implements Calls.Listener {
     @Override
     protected void onResume() {
         super.onResume();
+        Calls.screenShown = true;
+        PhoneInCallService svc = Calls.service;
+        if (svc != null) svc.notifyCall();         // plus de bandeau en haut : notre écran est là
         Calls.add(this);
         handler.post(tick);
         onCallsChanged();
@@ -158,8 +223,12 @@ public class InCallActivity extends Activity implements Calls.Listener {
     @Override
     protected void onPause() {
         super.onPause();
+        Calls.screenShown = false;
+        PhoneInCallService svc = Calls.service;
+        if (svc != null) svc.notifyCall();
         Calls.remove(this);
         handler.removeCallbacks(tick);
+        if (pulse != null) pulse.cancel();
     }
 
     @Override
@@ -182,12 +251,35 @@ public class InCallActivity extends Activity implements Calls.Listener {
         int st = Calls.state(c);
         String number = Calls.number(c);
         String contact = Calls.contactName(this, number);
-        name.setText(contact != null ? contact : (number.isEmpty() ? getString(R.string.call_unknown) : number));
+        String shownName = contact != null ? contact : (number.isEmpty() ? getString(R.string.call_unknown) : number);
+        name.setText(shownName);
         numberLine.setText(contact != null ? number : "");
+        if (contact != null) {
+            avatar.setText(contact.trim().isEmpty() ? "#" : contact.trim().substring(0, contact.trim().offsetByCodePoints(0, 1)));
+            avatar.setBackground(Ui.circle(Ui.avatarColor(contact.trim())));
+            avatar.setCompoundDrawables(null, null, null, null);
+        } else {
+            avatar.setText("");
+            avatar.setBackground(Ui.roundIcon(this, R.drawable.ic_person, Ui.GREY));
+        }
 
         boolean ringing = st == Call.STATE_RINGING;
         boolean selecting = st == Call.STATE_SELECT_PHONE_ACCOUNT;
         ringingBox.setVisibility(ringing ? View.VISIBLE : View.GONE);
+        if (ringing && (pulse == null || !pulse.isRunning())) {
+            // Le bouton vert « respire » doucement tant que ça sonne.
+            pulse = android.animation.ObjectAnimator.ofPropertyValuesHolder(answerButton,
+                    android.animation.PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, 1.1f),
+                    android.animation.PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, 1.1f));
+            pulse.setDuration(700);
+            pulse.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+            pulse.setRepeatMode(android.animation.ValueAnimator.REVERSE);
+            pulse.start();
+        } else if (!ringing && pulse != null) {
+            pulse.cancel();
+            answerButton.setScaleX(1f);
+            answerButton.setScaleY(1f);
+        }
         activeBox.setVisibility(ringing || selecting ? View.GONE : View.VISIBLE);
         if (ringing || selecting) showKeypad(false);
         showSims(selecting ? c : null);
@@ -300,6 +392,7 @@ public class InCallActivity extends Activity implements Calls.Listener {
         keypad.setVisibility(show ? View.VISIBLE : View.GONE);
         spacer.setVisibility(show ? View.GONE : View.VISIBLE);
         numberLine.setVisibility(show ? View.GONE : View.VISIBLE);
+        avatar.setVisibility(show ? View.GONE : View.VISIBLE);
         if (show) releaseProximity();
         refreshTools();
     }
@@ -337,12 +430,9 @@ public class InCallActivity extends Activity implements Calls.Listener {
         paint(keys, keypad.getVisibility() == View.VISIBLE);
     }
 
-    private void paint(Button b, boolean on) {
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-        g.setColor(Color.parseColor(on ? "#E8EEFF" : "#33FFFFFF"));
-        g.setCornerRadius(dp(16));
-        b.setBackground(g);
-        b.setTextColor(on ? Color.parseColor("#16233F") : Color.WHITE);
+    private void paint(ImageButton b, boolean on) {
+        b.setBackground(roundBg(on ? Color.parseColor("#E8EEFF") : 0x33FFFFFF));
+        b.setColorFilter(on ? Color.parseColor("#16233F") : Color.WHITE);
     }
 
     private void acquireProximity() {

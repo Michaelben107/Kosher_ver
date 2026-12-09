@@ -75,10 +75,8 @@ final class Keypad {
         b.setAllCaps(false);
         b.setTextSize(sp);
         b.setTextColor(Color.WHITE);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.parseColor(color));
-        g.setCornerRadius(AppGrid.dp(c, 16));
-        b.setBackground(g);
+        b.setBackground(Ui.stateBg(c, Color.parseColor(color), 16));   // cadre blanc quand choisi
+        b.setStateListAnimator(null);
         return b;
     }
 

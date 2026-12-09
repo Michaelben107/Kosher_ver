@@ -93,6 +93,35 @@ def broadcast(cmd: str, arg: str | None = None) -> bool:
     return bool(m) and m.group(1) == "1"
 
 
+def install_extra_apps(folder: str) -> None:
+    """Applis posées dans le dossier « apps » (ex. Waze téléchargé sur le PC) : .apk, ou .apkm / .xapk / .apks."""
+    if not os.path.isdir(folder):
+        return
+    import tempfile
+    import zipfile
+    done = False
+    for name in sorted(os.listdir(folder)):
+        path = os.path.join(folder, name)
+        low = name.lower()
+        if low.endswith(".apk"):
+            step(f"Installation de {name}…")
+            done |= "Success" in adb("install", "-r", path)
+        elif low.endswith((".apkm", ".xapk", ".apks")):
+            step(f"Installation de {name}…")
+            with tempfile.TemporaryDirectory() as tmp:
+                try:
+                    with zipfile.ZipFile(path) as z:
+                        z.extractall(tmp)
+                except zipfile.BadZipFile:
+                    print("   fichier illisible, ignoré", flush=True)
+                    continue
+                splits = [os.path.join(r, f) for r, _, fs in os.walk(tmp) for f in fs if f.lower().endswith(".apk")]
+                if splits:
+                    done |= "Success" in adb("install-multiple", "-r", *splits)
+    if done:
+        broadcast("ALLOW_RECENT")
+
+
 def provision(apk: str, pin: str, launch_setup: bool = True) -> None:
     if not re.fullmatch(r"[0-9]{4,12}", pin or ""):
         fail("Le code PIN doit contenir de 4 à 12 chiffres.")
@@ -135,7 +164,8 @@ def provision(apk: str, pin: str, launch_setup: bool = True) -> None:
     # touche # = silencieux (accès « Ne pas déranger »)
     sh("cmd", "notification", "allow_dnd", PKG)
     # notre « טלפון » devient l'appli Téléphone (écran d'appel avec clavier, journal d'appels)
-    for perm in ("CALL_PHONE", "READ_CALL_LOG", "WRITE_CALL_LOG", "READ_CONTACTS", "READ_PHONE_STATE"):
+    for perm in ("CALL_PHONE", "READ_CALL_LOG", "WRITE_CALL_LOG", "READ_CONTACTS", "WRITE_CONTACTS",
+                 "READ_PHONE_STATE", "READ_EXTERNAL_STORAGE"):
         sh("pm", "grant", PKG, "android.permission." + perm)
     sh("cmd", "role", "add-role-holder", "android.app.role.DIALER", PKG)
     sh("telecom", "set-default-dialer", PKG)
@@ -144,6 +174,8 @@ def provision(apk: str, pin: str, launch_setup: bool = True) -> None:
     sh("settings", "put", "secure", "icon_blacklist", "rotate,headset,wifi,mobile,vpn,airplane,ethernet,data_saver,hotspot")
     sh("settings", "put", "system", "accelerometer_rotation", "0")
     sh("settings", "put", "system", "user_rotation", "0")
+
+    install_extra_apps(os.path.join(base_dir(), "apps"))
 
     if launch_setup:
         step("Ouverture de l'écran de configuration sur le téléphone…")

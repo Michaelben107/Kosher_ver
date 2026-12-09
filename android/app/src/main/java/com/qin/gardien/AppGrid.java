@@ -24,6 +24,8 @@ final class AppGrid {
         final String pkg;
         final CharSequence label;
         final Drawable icon;
+        /** Petit chiffre rouge sur l'icône (ex. appels manqués), 0 = rien. */
+        int badge;
         Item(String p, CharSequence l, Drawable i) { pkg = p; label = l; icon = i; }
         /** Entrée spéciale (pas une vraie appli) : icône ronde claire. */
         boolean special() { return pkg.startsWith("@"); }
@@ -52,7 +54,23 @@ final class AppGrid {
                 cell.setOrientation(LinearLayout.VERTICAL);
                 cell.setGravity(Gravity.CENTER);
                 cell.setPadding(dp(ctx, 4), dp(ctx, 10), dp(ctx, 4), dp(ctx, 10));
-                cell.addView(new ImageView(ctx));
+                android.widget.FrameLayout holder = new android.widget.FrameLayout(ctx);
+                holder.addView(new ImageView(ctx));
+                TextView count = new TextView(ctx);
+                count.setTextColor(Color.WHITE);
+                count.setTextSize(12);
+                count.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                count.setGravity(Gravity.CENTER);
+                GradientDrawable dot = new GradientDrawable();
+                dot.setColor(Color.parseColor("#E53935"));
+                dot.setCornerRadius(dp(ctx, 12));
+                dot.setStroke(dp(ctx, 2), Color.WHITE);
+                count.setBackground(dot);
+                count.setMinWidth(dp(ctx, 22));
+                count.setPadding(dp(ctx, 5), 0, dp(ctx, 5), 0);
+                holder.addView(count, new android.widget.FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, dp(ctx, 22), Gravity.TOP | Gravity.END));
+                cell.addView(holder);
                 TextView label = new TextView(ctx);
                 label.setTextColor(Color.WHITE);
                 label.setTextSize(13);
@@ -61,9 +79,15 @@ final class AppGrid {
                 label.setPadding(0, dp(ctx, 8), 0, 0);
                 cell.addView(label);
             }
-            ImageView icon = (ImageView) cell.getChildAt(0);
-            icon.setLayoutParams(new LinearLayout.LayoutParams(dp(ctx, iconDp), dp(ctx, iconDp)));
+            android.widget.FrameLayout holder = (android.widget.FrameLayout) cell.getChildAt(0);
+            ImageView icon = (ImageView) holder.getChildAt(0);
+            TextView count = (TextView) holder.getChildAt(1);
+            int pad = dp(ctx, 6);                    // place pour la pastille en haut
+            icon.setLayoutParams(new android.widget.FrameLayout.LayoutParams(dp(ctx, iconDp), dp(ctx, iconDp)));
+            ((android.widget.FrameLayout.LayoutParams) icon.getLayoutParams()).setMargins(pad, pad, pad, 0);
             Item a = items.get(pos);
+            count.setText(a.badge > 9 ? "9+" : String.valueOf(a.badge));
+            count.setVisibility(a.badge > 0 ? View.VISIBLE : View.GONE);
             icon.setImageDrawable(a.icon);
             if (a.special()) {
                 GradientDrawable round = new GradientDrawable();

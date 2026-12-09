@@ -25,6 +25,8 @@ final class Calls {
 
     static final List<Call> calls = new CopyOnWriteArrayList<>();
     static volatile PhoneInCallService service;
+    /** Notre grand écran d'appel est affiché (alors pas de bandeau en haut par-dessus). */
+    static volatile boolean screenShown;
     private static final Set<Listener> listeners = new CopyOnWriteArraySet<>();
     private static final Handler main = new Handler(Looper.getMainLooper());
 
@@ -128,6 +130,38 @@ final class Calls {
         if (d.getAccountHandle() != null) sb.append(" ").append(d.getAccountHandle().getId());
         sb.append(" ").append(voiceNetwork());
         return sb.length() == 0 ? "" : " (" + sb.toString().trim() + ")";
+    }
+
+    /** Appels manqués pas encore vus : combien, et de qui le dernier. */
+    static final class Missed {
+        int count;
+        String who = "";
+        long when;
+    }
+
+    static Missed missed(Context c) {
+        Missed m = new Missed();
+        try (android.database.Cursor cur = c.getContentResolver().query(android.provider.CallLog.Calls.CONTENT_URI,
+                new String[]{android.provider.CallLog.Calls.NUMBER, android.provider.CallLog.Calls.CACHED_NAME,
+                        android.provider.CallLog.Calls.DATE},
+                android.provider.CallLog.Calls.TYPE + "=" + android.provider.CallLog.Calls.MISSED_TYPE
+                        + " AND " + android.provider.CallLog.Calls.NEW + "=1",
+                null, android.provider.CallLog.Calls.DATE + " DESC")) {
+            while (cur != null && cur.moveToNext()) {
+                if (m.count == 0) {
+                    String number = cur.getString(0) == null ? "" : cur.getString(0);
+                    String name = cur.getString(1);
+                    if (name == null || name.isEmpty()) name = contactName(c, number);
+                    m.who = name != null && !name.isEmpty() ? name
+                            : (number.isEmpty() ? c.getString(R.string.call_unknown) : number);
+                    m.when = cur.getLong(2);
+                }
+                m.count++;
+            }
+        } catch (RuntimeException ignored) {
+            // pas encore la permission
+        }
+        return m;
     }
 
     /** Réseau de la voix : « VoLTE » (4G), « 3G » ou « 2G » — pour comprendre si les touches passent. */

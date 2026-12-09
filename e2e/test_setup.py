@@ -269,6 +269,45 @@ def test_08f_our_phone_app_is_the_dialer():
     sh("input", "keyevent", "HOME")
 
 
+def hide_keyboard():
+    if "mInputShown=true" in sh("dumpsys", "input_method"):
+        sh("input", "keyevent", "BACK")
+        time.sleep(1)
+
+
+def test_08g_contacts_and_calendar_events():
+    for perm in ("READ_CONTACTS", "WRITE_CONTACTS"):
+        sh("pm", "grant", PKG, "android.permission." + perm)
+    # Nos « אנשי קשר » s'ouvrent
+    sh("am", "start", "-W", "-n", f"{PKG}/.ContactsActivity")
+    wait_for(lambda: "ContactsActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
+             what="אנשי קשר affiché")
+    # « Ajouter aux contacts » venant d'une autre appli : prérempli, on enregistre
+    sh("am", "start", "-W", "-n", f"{PKG}/.ContactEditActivity", "-a", "android.intent.action.INSERT",
+       "-t", "vnd.android.cursor.dir/contact", "--es", "name", "Kosher Test", "--es", "phone", "0501234567")
+    wait_for(lambda: "ContactEditActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
+             what="fiche contact affichée")
+    time.sleep(1)
+    hide_keyboard()
+    assert wait_for(lambda: tap_text("Save"), timeout=15, what="bouton Save")
+    wait_for(lambda: "Kosher Test" in sh("content", "query", "--uri", "content://com.android.contacts/contacts",
+                                         "--projection", "display_name"), timeout=20, what="contact enregistré")
+    # לוח עברי : touche « menu » = nouveau rendez-vous ce jour-là
+    sh("am", "start", "-W", "-n", f"{PKG}/.HebrewCalendarActivity")
+    wait_for(lambda: "HebrewCalendarActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
+             what="לוח עברי affiché")
+    sh("input", "keyevent", "MENU")
+    wait_for(lambda: "EventEditActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
+             what="nouvel événement")
+    time.sleep(1)
+    sh("input", "text", "Dentiste")
+    hide_keyboard()
+    assert wait_for(lambda: tap_text("Save"), timeout=15, what="bouton Save")
+    wait_for(lambda: "Dentiste" in sh("run-as", PKG, "cat", "files/events.txt"), timeout=15,
+             what="événement enregistré")
+    sh("input", "keyevent", "HOME")
+
+
 CONTENT_SVC = f"{PKG}/{PKG}.ContentGuardService"
 
 

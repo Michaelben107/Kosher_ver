@@ -1,0 +1,151 @@
+package com.qin.gardien;
+
+import android.app.WallpaperManager;
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.ImageDecoder;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.util.DisplayMetrics;
+
+import java.io.File;
+import java.io.FileOutputStream;
+
+/**
+ * Fonds d'écran : derrière le menu (couleur, fond du téléphone ou photo de la galerie)
+ * et sur l'écran d'accueil (couleur ou photo, posée comme vrai fond d'écran Android).
+ */
+final class Backgrounds {
+
+    static final String WALLPAPER = "wallpaper";
+    static final String PHOTO = "photo";
+    /** Couleurs proposées (dégradé du haut vers le bas). */
+    static final String[] COLORS = {"blue", "green", "purple", "wine", "teal", "gold", "black"};
+    private static final int[][] GRADIENTS = {
+            {0xFF23408E, 0xFF16233F},
+            {0xFF1E7A4D, 0xFF0D2B20},
+            {0xFF5B3A9E, 0xFF20143D},
+            {0xFF8E2342, 0xFF34101C},
+            {0xFF13777E, 0xFF0A2C30},
+            {0xFF8A6420, 0xFF2B1F0A},
+            {0xFF2B2D33, 0xFF0B0B0E},
+    };
+
+    static int[] gradient(String key) {
+        for (int i = 0; i < COLORS.length; i++) if (COLORS[i].equals(key)) return GRADIENTS[i];
+        return GRADIENTS[0];
+    }
+
+    static boolean isColor(String key) {
+        for (String k : COLORS) if (k.equals(key)) return true;
+        return false;
+    }
+
+    static String colorName(Context c, String key) {
+        switch (key) {
+            case "green": return c.getString(R.string.bg_green);
+            case "purple": return c.getString(R.string.bg_purple);
+            case "wine": return c.getString(R.string.bg_wine);
+            case "teal": return c.getString(R.string.bg_teal);
+            case "gold": return c.getString(R.string.bg_gold);
+            case "black": return c.getString(R.string.bg_black);
+            case WALLPAPER: return c.getString(R.string.bg_wallpaper);
+            case PHOTO: return c.getString(R.string.bg_photo);
+            default: return c.getString(R.string.bg_blue);
+        }
+    }
+
+    static GradientDrawable drawable(String key) {
+        return new GradientDrawable(GradientDrawable.Orientation.TL_BR, gradient(key));
+    }
+
+    // ------------------------------------------------------------ menu
+
+    static String menuKey(Context c) {
+        String k = Policy.prefs(c).getString("menu_bg", "blue");
+        if (PHOTO.equals(k) && !menuPhoto(c).exists()) return "blue";
+        return k == null ? "blue" : k;
+    }
+
+    static void setMenuKey(Context c, String key) {
+        Policy.prefs(c).edit().putString("menu_bg", key).apply();
+    }
+
+    static File menuPhoto(Context c) {
+        return new File(c.getFilesDir(), "menu_bg.jpg");
+    }
+
+    /** Fond des écrans en grille (מתקדם…) : la couleur choisie pour le menu, sinon le bleu. */
+    static Drawable menuDrawable(Context c) {
+        String k = menuKey(c);
+        return drawable(isColor(k) ? k : "blue");
+    }
+
+    static Bitmap loadMenuPhoto(Context c) {
+        File f = menuPhoto(c);
+        return f.exists() ? BitmapFactory.decodeFile(f.getAbsolutePath()) : null;
+    }
+
+    /** Photo choisie → copie à la taille de l'écran, pour le menu. */
+    static boolean saveMenuPhoto(Context c, Uri uri) {
+        Bitmap b = decode(c, uri);
+        if (b == null) return false;
+        File tmp = new File(c.getFilesDir(), "menu_bg.tmp");
+        try (FileOutputStream out = new FileOutputStream(tmp)) {
+            b.compress(Bitmap.CompressFormat.JPEG, 88, out);
+        } catch (Exception e) {
+            return false;
+        }
+        return tmp.renameTo(menuPhoto(c));
+    }
+
+    // ------------------------------------------------------------ écran d'accueil (vrai fond d'écran)
+
+    static boolean setHomeColor(Context c, String key) {
+        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        int w = Math.max(dm.widthPixels, 320), h = Math.max(dm.heightPixels, 480);
+        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, gradient(key));
+        g.setBounds(0, 0, w, h);
+        g.draw(new Canvas(b));
+        return setWallpaper(c, b);
+    }
+
+    static boolean setHomePhoto(Context c, Uri uri) {
+        Bitmap b = decode(c, uri);
+        return b != null && setWallpaper(c, b);
+    }
+
+    private static boolean setWallpaper(Context c, Bitmap b) {
+        try {
+            WallpaperManager.getInstance(c).setBitmap(b, null, true,
+                    WallpaperManager.FLAG_SYSTEM | WallpaperManager.FLAG_LOCK);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Photo réduite à environ deux fois l'écran (assez net, sans saturer la mémoire). */
+    static Bitmap decode(Context c, Uri uri) {
+        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        int target = Math.max(dm.widthPixels, dm.heightPixels) * 2;
+        try {
+            ImageDecoder.Source src = ImageDecoder.createSource(c.getContentResolver(), uri);
+            return ImageDecoder.decodeBitmap(src, (decoder, info, s) -> {
+                int big = Math.max(info.getSize().getWidth(), info.getSize().getHeight());
+                int sample = 1;
+                while (big / (sample * 2) >= target) sample *= 2;
+                decoder.setTargetSampleSize(sample);
+                decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
+            });
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private Backgrounds() {}
+}

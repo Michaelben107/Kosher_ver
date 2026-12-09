@@ -206,15 +206,54 @@ final class Policy {
 
     /** Applis Google remplacées par une vraie appli Android sans Google, dès que celle-ci est installée. */
     static final String[][] REPLACEMENTS = {
-            {"com.google.android.contacts", "org.fossify.contacts"},
+            // Nos « אנשי קשר » (faits pour les touches) remplacent Google Contacts.
+            {"com.google.android.contacts", "@self"},
     };
 
     static Set<String> replaced(Context c) {
         Set<String> out = new HashSet<>();
         for (String[] r : REPLACEMENTS) {
-            if (installed(c, r[1])) out.add(r[0]);
+            if (r[1].equals("@self") || installed(c, r[1])) out.add(r[0]);
         }
         return out;
+    }
+
+    /** Autorise les applis (non interdites) installées depuis peu — ex. Waze posé par le PC. */
+    static String allowRecentlyInstalled(Context c, long withinMs) {
+        long since = System.currentTimeMillis() - withinMs;
+        android.content.pm.PackageManager pm = c.getPackageManager();
+        Set<String> allow = getSet(c, "allow");
+        StringBuilder added = new StringBuilder();
+        for (android.content.pm.PackageInfo pi : pm.getInstalledPackages(
+                android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES)) {
+            String p = pi.packageName;
+            if (p.equals(c.getPackageName()) || pi.applicationInfo == null) continue;
+            if ((pi.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0) continue;
+            if (Math.max(pi.firstInstallTime, pi.lastUpdateTime) < since) continue;
+            if (isBlocked(c, p)) continue;
+            Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(p);
+            if (pm.queryIntentActivities(launcher, android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES
+                    | android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS).isEmpty()) continue;
+            if (allow.add(p)) added.append(added.length() == 0 ? "" : ",").append(p);
+        }
+        putSet(c, "allow", allow);
+        applyVisibility(c);
+        return added.toString();
+    }
+
+    /** Applis remplacées par ce qui est intégré au téléphone (un seul calendrier, un seul carnet). */
+    static final String[] BUILT_IN_REPLACED = {"org.fossify.contacts", "org.fossify.calendar"};
+
+    /** Une seule fois : on retire du menu Fossify Contacts / Calendar (on peut les remettre dans les réglages). */
+    static void migrateBuiltins(Context c) {
+        if (!isOwner(c) || prefs(c).getBoolean("builtins_v1", false)) return;
+        for (String p : BUILT_IN_REPLACED) {
+            try {
+                if (getSet(c, "allow").contains(p) && !alwaysVisible(c).contains(p)) setAppVisible(c, p, false);
+            } catch (RuntimeException ignored) {
+            }
+        }
+        prefs(c).edit().putBoolean("builtins_v1", true).apply();
     }
 
     static boolean installed(Context c, String pkg) {
@@ -898,7 +937,8 @@ final class Policy {
     static final String[] PHONE_PERMISSIONS = {
             "android.permission.CALL_PHONE", "android.permission.READ_CALL_LOG",
             "android.permission.WRITE_CALL_LOG", "android.permission.READ_CONTACTS",
-            "android.permission.READ_PHONE_STATE",
+            "android.permission.WRITE_CONTACTS", "android.permission.READ_PHONE_STATE",
+            "android.permission.READ_EXTERNAL_STORAGE", "android.permission.READ_MEDIA_IMAGES",
     };
 
     /** Le propriétaire de l'appareil donne à notre « טלפון » les droits d'appeler et de lire le journal. */

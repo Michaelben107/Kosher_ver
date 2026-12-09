@@ -12,7 +12,7 @@
       "package": "org.fossify.contacts",
       "label": "Contacts (local)",
       "category": "Téléphone",
-      "default": true,
+      "default": false,
       "url": "https://f-droid.org/repo/org.fossify.contacts_13.apk"
     },
     {
@@ -40,7 +40,7 @@
       "package": "org.fossify.calendar",
       "label": "Agenda (sans Google, sans pub)",
       "category": "Utilitaires",
-      "default": true,
+      "default": false,
       "url": "https://f-droid.org/repo/org.fossify.calendar_25.apk"
     },
     {

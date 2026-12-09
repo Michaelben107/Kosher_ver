@@ -1,0 +1,230 @@
+package com.qin.gardien;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+
+import android.view.KeyEvent;
+
+import com.kosherjava.zmanim.hebrewcalendar.JewishCalendar;
+
+import org.junit.Test;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Rendez-vous du לוח עברי, rangement du menu, contacts, fonds d'écran. */
+public class NewFeaturesTest {
+
+    private static Events.Event event(int y, int m, int d, int minute, int remind, int repeat) {
+        Events.Event e = new Events.Event();
+        e.id = 1;
+        e.title = "רופא";
+        e.year = y;
+        e.month = m;
+        e.day = d;
+        e.minute = minute;
+        e.remind = remind;
+        e.repeat = repeat;
+        return e;
+    }
+
+    // ---------------------------------------------------------- répétitions
+
+    @Test
+    public void oneTimeEventOnlyOnItsDay() {
+        Events.Event e = event(2026, Calendar.DECEMBER, 9, 600, 0, Events.REPEAT_NONE);
+        assertTrue(Events.occursOn(e, 2026, Calendar.DECEMBER, 9));
+        assertFalse(Events.occursOn(e, 2026, Calendar.DECEMBER, 10));
+        assertFalse(Events.occursOn(e, 2026, Calendar.DECEMBER, 16));
+    }
+
+    @Test
+    public void weeklyEventSameWeekdayOnlyAfterStart() {
+        Events.Event e = event(2026, Calendar.DECEMBER, 9, 600, 0, Events.REPEAT_WEEK);
+        assertTrue(Events.occursOn(e, 2026, Calendar.DECEMBER, 16));
+        assertTrue(Events.occursOn(e, 2027, Calendar.JANUARY, 6));
+        assertFalse(Events.occursOn(e, 2026, Calendar.DECEMBER, 2));     // avant le début
+        assertFalse(Events.occursOn(e, 2026, Calendar.DECEMBER, 17));
+    }
+
+    @Test
+    public void monthlyAndYearlyCivil() {
+        Events.Event m = event(2026, Calendar.JANUARY, 15, -1, 0, Events.REPEAT_MONTH);
+        assertTrue(Events.occursOn(m, 2026, Calendar.MARCH, 15));
+        assertFalse(Events.occursOn(m, 2026, Calendar.MARCH, 16));
+        Events.Event y = event(2026, Calendar.MAY, 3, -1, 0, Events.REPEAT_YEAR);
+        assertTrue(Events.occursOn(y, 2030, Calendar.MAY, 3));
+        assertFalse(Events.occursOn(y, 2030, Calendar.JUNE, 3));
+    }
+
+    private static int[] civil(int jy, int jm, int jd) {
+        Calendar g = new JewishCalendar(jy, jm, jd).getGregorianCalendar();
+        return new int[]{g.get(Calendar.YEAR), g.get(Calendar.MONTH), g.get(Calendar.DAY_OF_MONTH)};
+    }
+
+    @Test
+    public void hebrewYearlyFollowsTheHebrewDate() {
+        int[] start = civil(5787, JewishCalendar.KISLEV, 29);
+        Events.Event e = event(start[0], start[1], start[2], -1, 0, Events.REPEAT_HEBREW_YEAR);
+        int[] next = civil(5788, JewishCalendar.KISLEV, 29);
+        assertTrue(Events.occursOn(e, next[0], next[1], next[2]));
+        int[] sameCivil = {start[0] + 1, start[1], start[2]};
+        assertFalse(Events.occursOn(e, sameCivil[0], sameCivil[1], sameCivil[2]));
+    }
+
+    @Test
+    public void adarGoesToAdarBetInLeapYear() {
+        int[] purim = civil(5786, JewishCalendar.ADAR, 14);           // année simple
+        Events.Event e = event(purim[0], purim[1], purim[2], -1, 0, Events.REPEAT_HEBREW_YEAR);
+        int[] adarBet = civil(5787, JewishCalendar.ADAR_II, 14);      // année embolismique
+        int[] adarAleph = civil(5787, JewishCalendar.ADAR, 14);
+        assertTrue(Events.occursOn(e, adarBet[0], adarBet[1], adarBet[2]));
+        assertFalse(Events.occursOn(e, adarAleph[0], adarAleph[1], adarAleph[2]));
+    }
+
+    // ---------------------------------------------------------- rappels
+
+    private static long at(int y, int m, int d, int h, int min) {
+        Calendar c = Calendar.getInstance();
+        c.clear();
+        c.set(y, m, d, h, min, 0);
+        return c.getTimeInMillis();
+    }
+
+    @Test
+    public void reminderBeforeTheEvent() {
+        Events.Event e = event(2026, Calendar.DECEMBER, 9, 10 * 60, 30, Events.REPEAT_NONE);
+        assertEquals(at(2026, Calendar.DECEMBER, 9, 9, 30), Events.reminderTime(e, 2026, Calendar.DECEMBER, 9));
+        assertEquals(at(2026, Calendar.DECEMBER, 9, 9, 30),
+                Events.nextReminder(e, at(2026, Calendar.DECEMBER, 9, 8, 0)));
+        assertEquals(-1, Events.nextReminder(e, at(2026, Calendar.DECEMBER, 9, 9, 31)));
+    }
+
+    @Test
+    public void allDayReminderAtEightAndDayBefore() {
+        Events.Event e = event(2026, Calendar.DECEMBER, 10, -1, 0, Events.REPEAT_NONE);
+        assertEquals(at(2026, Calendar.DECEMBER, 10, 8, 0), Events.reminderTime(e, 2026, Calendar.DECEMBER, 10));
+        e.remind = 1440;
+        assertEquals(at(2026, Calendar.DECEMBER, 9, 8, 0),
+                Events.nextReminder(e, at(2026, Calendar.DECEMBER, 9, 7, 0)));
+    }
+
+    @Test
+    public void weeklyReminderGoesToNextWeek() {
+        Events.Event e = event(2026, Calendar.DECEMBER, 9, 10 * 60, 0, Events.REPEAT_WEEK);
+        assertEquals(at(2026, Calendar.DECEMBER, 16, 10, 0),
+                Events.nextReminder(e, at(2026, Calendar.DECEMBER, 9, 10, 0)));
+    }
+
+    @Test
+    public void noReminderMeansNoAlarm() {
+        Events.Event e = event(2026, Calendar.DECEMBER, 9, 600, -1, Events.REPEAT_WEEK);
+        assertEquals(-1, Events.nextReminder(e, at(2026, Calendar.DECEMBER, 1, 0, 0)));
+        assertEquals(-1, Events.reminderTime(e, 2026, Calendar.DECEMBER, 9));
+    }
+
+    @Test
+    public void eventsOfADaySortedAllDayFirst() {
+        List<Events.Event> all = new ArrayList<>();
+        all.add(event(2026, Calendar.DECEMBER, 9, 15 * 60, 0, Events.REPEAT_NONE));
+        all.add(event(2026, Calendar.DECEMBER, 9, -1, 0, Events.REPEAT_NONE));
+        all.add(event(2026, Calendar.DECEMBER, 9, 8 * 60, 0, Events.REPEAT_NONE));
+        all.add(event(2026, Calendar.DECEMBER, 10, 8 * 60, 0, Events.REPEAT_NONE));
+        List<Events.Event> on = Events.on(all, 2026, Calendar.DECEMBER, 9);
+        assertEquals(3, on.size());
+        assertEquals(-1, on.get(0).minute);
+        assertEquals(8 * 60, on.get(1).minute);
+        assertEquals(15 * 60, on.get(2).minute);
+    }
+
+    @Test
+    public void saveFormatRoundTrip() {
+        Events.Event e = event(2026, Calendar.DECEMBER, 9, 570, 1440, Events.REPEAT_HEBREW_YEAR);
+        e.title = "יום\tהולדת\nשל אבא";
+        List<Events.Event> list = new ArrayList<>();
+        list.add(e);
+        List<Events.Event> back = Events.decode(Events.encode(list));
+        assertEquals(1, back.size());
+        Events.Event b = back.get(0);
+        assertEquals("יום הולדת של אבא", b.title);
+        assertEquals(570, b.minute);
+        assertEquals(1440, b.remind);
+        assertEquals(Events.REPEAT_HEBREW_YEAR, b.repeat);
+        assertEquals(9, b.day);
+        assertTrue(Events.decode("pas\tbon").isEmpty());
+        assertEquals("09:30", Events.time(570));
+    }
+
+    @Test
+    public void timeTypedWithKeys() {
+        assertEquals(9 * 60 + 30, EventEditActivity.parseTime("0930"));
+        assertEquals(-1, EventEditActivity.parseTime("2575"));
+        assertEquals(-1, EventEditActivity.parseTime("09"));
+        assertEquals("09:__", EventEditActivity.formatPartial("09"));
+    }
+
+    // ---------------------------------------------------------- menu
+
+    @Test
+    public void arrowsMoveAnAppInTheGrid() {
+        assertEquals(-1, Launcher.moveStep(KeyEvent.KEYCODE_DPAD_LEFT, 4, false));
+        assertEquals(1, Launcher.moveStep(KeyEvent.KEYCODE_DPAD_LEFT, 4, true));   // hébreu : de droite à gauche
+        assertEquals(-4, Launcher.moveStep(KeyEvent.KEYCODE_DPAD_UP, 4, false));
+        assertEquals(3, Launcher.moveStep(KeyEvent.KEYCODE_DPAD_DOWN, 3, true));
+        assertEquals(0, Launcher.moveStep(KeyEvent.KEYCODE_DPAD_CENTER, 4, false));
+    }
+
+    @Test
+    public void backgroundsKnownColors() {
+        assertTrue(Backgrounds.isColor("green"));
+        assertFalse(Backgrounds.isColor(Backgrounds.PHOTO));
+        assertEquals(Backgrounds.gradient("blue")[0], Backgrounds.gradient("n'existe pas")[0]);
+        assertEquals(2, Backgrounds.gradient("black").length);
+    }
+
+    @Test
+    public void avatarColorIsStable() {
+        assertEquals(Ui.avatarColor("חנה"), Ui.avatarColor("חנה"));
+        boolean known = false;
+        for (int c : Ui.AVATAR_COLORS) known |= c == Ui.avatarColor("David");
+        assertTrue(known);
+        Ui.avatarColor(null);
+    }
+
+    // ---------------------------------------------------------- contacts / calendrier intégrés
+
+    @Test
+    public void googleContactsReplacedByOurContacts() {
+        boolean found = false;
+        for (String[] r : Policy.REPLACEMENTS) {
+            if (r[0].equals("com.google.android.contacts")) found = r[1].equals("@self");
+        }
+        assertTrue(found);
+    }
+
+    @Test
+    public void sameNumberWrittenDifferently() {
+        List<String> list = new ArrayList<>();
+        list.add("050-123 4567");
+        assertTrue(ContactsStore.containsNumber(list, "0501234567"));
+        assertFalse(ContactsStore.containsNumber(list, "0501234568"));
+    }
+
+    @Test
+    public void catalogNoLongerInstallsSecondCalendarOrContacts() throws Exception {
+        String json = new String(Files.readAllBytes(Paths.get("src/main/assets/catalog.json")), StandardCharsets.UTF_8);
+        Map<String, Catalog.Entry> by = new HashMap<>();
+        for (Catalog.Entry e : Catalog.parse(json)) by.put(e.pkg, e);
+        assertNotNull(by.get("org.fossify.calendar"));
+        assertFalse(by.get("org.fossify.calendar").byDefault);
+        assertFalse(by.get("org.fossify.contacts").byDefault);
+    }
+}
