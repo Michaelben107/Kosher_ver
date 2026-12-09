@@ -58,10 +58,11 @@ public class EventEditActivity extends Activity {
         LinearLayout col = Ui.page(this, getString(isNew ? R.string.event_new : R.string.event_edit), null);
 
         Ui.label(col, getString(R.string.event_what));
-        title = Ui.field(this, getString(R.string.event_what_hint),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        Ui.TextInput titleIn = Ui.textInput(this, getString(R.string.event_what_hint),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, MultiTap.HEBREW);
+        title = titleIn.edit;
         title.setText(event.title);
-        col.addView(title, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        col.addView(titleIn.view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         Ui.label(col, "");
 
@@ -215,6 +216,12 @@ public class EventEditActivity extends Activity {
             event.repeat = which;
             render();
         });
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        MultiTap.hideKeyboardMode(this);
     }
 
     private void save() {

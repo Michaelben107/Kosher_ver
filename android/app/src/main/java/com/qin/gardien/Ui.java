@@ -345,6 +345,57 @@ final class Ui {
         return e;
     }
 
+    /**
+     * Champ de texte complet : écrire avec les touches (# = אבג / abc / 123), petit bouton
+     * « clavier » pour le clavier tactile (ou la touche *).
+     */
+    static final class TextInput {
+        final LinearLayout view;
+        final EditText edit;
+        final MultiTap tap;
+        final TextView chip;
+
+        TextInput(LinearLayout v, EditText e, MultiTap t, TextView c) {
+            view = v;
+            edit = e;
+            tap = t;
+            chip = c;
+        }
+    }
+
+    static TextInput textInput(Context c, String hint, int inputType, int startMode) {
+        LinearLayout row = new LinearLayout(c);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        EditText e = field(c, hint, inputType);
+        row.addView(e, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView chip = new TextView(c);
+        chip.setTextColor(ACCENT);
+        chip.setTextSize(15);
+        chip.setTypeface(Typeface.DEFAULT_BOLD);
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(dp(c, 10), 0, dp(c, 10), 0);
+        chip.setBackground(stateBg(c, 0x26FFFFFF, 14));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(c, 44));
+        cp.setMarginStart(dp(c, 6));
+        row.addView(chip, cp);
+        ImageView kb = new ImageView(c);
+        kb.setImageResource(R.drawable.ic_keyboard);
+        kb.setColorFilter(WHITE);
+        kb.setPadding(dp(c, 9), dp(c, 9), dp(c, 9), dp(c, 9));
+        kb.setBackground(stateBg(c, 0x26FFFFFF, 14));
+        kb.setClickable(true);
+        LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44));
+        kp.setMarginStart(dp(c, 6));
+        row.addView(kb, kp);
+        MultiTap tap = MultiTap.attach(e, startMode);
+        tap.listener = mode -> chip.setText(MultiTap.modeName(mode));
+        chip.setText(MultiTap.modeName(startMode));
+        chip.setOnClickListener(v -> tap.nextMode());
+        kb.setOnClickListener(v -> MultiTap.showKeyboard(e));
+        return new TextInput(row, e, tap, chip);
+    }
+
     static TextView label(LinearLayout parent, String text) {
         TextView t = new TextView(parent.getContext());
         t.setText(text);
@@ -478,9 +529,10 @@ final class Ui {
     /** Taper un texte (ex. le texte du badge). */
     static Dialog prompt(Activity a, String title, String initial, OnText onText) {
         LinearLayout col = dialogColumn(a, title);
-        EditText e = field(a, "", InputType.TYPE_CLASS_TEXT);
+        TextInput in = textInput(a, "", InputType.TYPE_CLASS_TEXT, MultiTap.HEBREW);
+        EditText e = in.edit;
         e.setText(initial);
-        col.addView(e, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+        col.addView(in.view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
         Dialog d = dialog(a, col);
         Button save = addButton(col, a.getString(R.string.adv_save), BLUE);

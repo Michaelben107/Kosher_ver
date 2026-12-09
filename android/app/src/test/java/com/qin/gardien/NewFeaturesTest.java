@@ -265,4 +265,32 @@ public class NewFeaturesTest {
         assertEquals(2, AppGrid.lastRowCount(8, 3));
         assertEquals(1, AppGrid.lastRowCount(5, 4));
     }
+
+    // ---------------------------------------------------------- écrire avec les touches
+
+    @Test
+    public void multiTapLettersFollowQinKeys() {
+        assertEquals("דהו", MultiTap.letters(MultiTap.HEBREW, 2));
+        assertEquals("אבג", MultiTap.letters(MultiTap.HEBREW, 3));
+        assertEquals("סעפף", MultiTap.letters(MultiTap.HEBREW, 9));
+        assertEquals("pqrs", MultiTap.letters(MultiTap.LATIN, 7));
+        assertEquals(" ", MultiTap.letters(MultiTap.LATIN, 0));
+        assertEquals(null, MultiTap.letters(MultiTap.DIGITS, 5));
+        assertEquals("123", MultiTap.modeName(MultiTap.DIGITS));
+        // chaque lettre hébraïque des touches correspond à la recherche T9
+        for (int d = 2; d <= 9; d++) {
+            for (char ch : MultiTap.letters(MultiTap.HEBREW, d).toCharArray()) {
+                assertEquals((char) ('0' + d), T9.key(ch));
+            }
+        }
+    }
+
+    @Test
+    public void contactSearchByLetters() {
+        assertEquals(3, ContactsActivity.letterScore("דוד כהן", "דו"));
+        assertEquals(2, ContactsActivity.letterScore("דוד כהן", "כה"));
+        assertEquals(3, ContactsActivity.letterScore("אברהם", "אברהמ"));    // ם = מ
+        assertEquals(0, ContactsActivity.letterScore("David", "x"));
+        assertEquals(3, ContactsActivity.letterScore("David", "DA"));
+    }
 }

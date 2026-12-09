@@ -469,9 +469,59 @@ final class Policy {
     }
 
     /** Jamais cachés : écran d'accueil, le Gardien, et l'appli Téléphone (sinon plus d'appels). */
+    /** Claviers (méthodes de saisie), y compris cachés : jamais cachés, sinon on ne peut plus écrire. */
+    static Set<String> keyboards(Context c) {
+        Set<String> out = new HashSet<>(getSet(c, "seen_ime"));
+        try {
+            for (android.content.pm.ResolveInfo r : c.getPackageManager().queryIntentServices(
+                    new Intent("android.view.InputMethod"),
+                    android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES
+                            | android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS)) {
+                if (r.serviceInfo != null) out.add(r.serviceInfo.packageName);
+            }
+        } catch (RuntimeException ignored) {
+        }
+        if (!out.equals(getSet(c, "seen_ime"))) putSet(c, "seen_ime", out);
+        return out;
+    }
+
+    /**
+     * Un clavier doit toujours être actif (celui du Qin de préférence) : sinon les touches
+     * ne tapent que des chiffres. Choisit et active un clavier si celui par défaut a disparu.
+     */
+    static void ensureKeyboard(Context c) {
+        try {
+            if (isOwner(c)) {
+                for (String p : keyboards(c)) dpm(c).setApplicationHidden(admin(c), p, false);
+            }
+            android.view.inputmethod.InputMethodManager imm =
+                    c.getSystemService(android.view.inputmethod.InputMethodManager.class);
+            if (imm == null) return;
+            java.util.List<android.view.inputmethod.InputMethodInfo> all = imm.getInputMethodList();
+            if (all.isEmpty()) return;
+            String cur = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD);
+            for (android.view.inputmethod.InputMethodInfo i : all) if (i.getId().equals(cur)) return;   // déjà bon
+            android.view.inputmethod.InputMethodInfo best = all.get(0);
+            for (android.view.inputmethod.InputMethodInfo i : all) {
+                boolean google = i.getPackageName().startsWith("com.google");
+                boolean system = (i.getServiceInfo().applicationInfo.flags
+                        & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0;
+                if (system && !google) { best = i; break; }
+            }
+            String enabled = Settings.Secure.getString(c.getContentResolver(), Settings.Secure.ENABLED_INPUT_METHODS);
+            if (enabled == null || enabled.isEmpty()) enabled = best.getId();
+            else if (!enabled.contains(best.getId())) enabled = enabled + ":" + best.getId();
+            Settings.Secure.putString(c.getContentResolver(), Settings.Secure.ENABLED_INPUT_METHODS, enabled);
+            Settings.Secure.putString(c.getContentResolver(), Settings.Secure.DEFAULT_INPUT_METHOD, best.getId());
+        } catch (RuntimeException ignored) {
+            // pas la permission WRITE_SECURE_SETTINGS (donnée par provision.bat)
+        }
+    }
+
     static Set<String> alwaysVisible(Context c) {
         Set<String> keep = homes(c);
         keep.add(c.getPackageName());
+        keep.addAll(keyboards(c));
         TelecomManager tm = c.getSystemService(TelecomManager.class);
         if (tm != null) {
             String dialer = tm.getDefaultDialerPackage();
@@ -554,6 +604,7 @@ final class Policy {
             }
         }
         putSet(c, "hidden", hidden);
+        ensureKeyboard(c);
         enforceLauncher(c);
         grantSelfNotifications(c);
         enforceNetwork(c);

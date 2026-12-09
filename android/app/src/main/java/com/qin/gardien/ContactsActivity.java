@@ -27,9 +27,9 @@ public class ContactsActivity extends Activity {
 
     private final List<ContactsStore.Contact> all = new ArrayList<>();
     private final List<ContactsStore.Contact> shown = new ArrayList<>();
-    private final StringBuilder typed = new StringBuilder();
     private ListView list;
-    private TextView search;
+    private Ui.TextInput searchIn;
+    private android.widget.EditText search;
     private TextView count;
 
     private final BaseAdapter adapter = new BaseAdapter() {
@@ -51,7 +51,7 @@ public class ContactsActivity extends Activity {
                 iv.setImageDrawable(Ui.roundIcon(ContactsActivity.this, R.drawable.ic_add, Ui.GREEN));
                 icon = iv;
                 title = getString(R.string.contact_new);
-                sub = looksLikeNumber() ? typed.toString() : null;
+                sub = looksLikeNumber() ? query() : null;
             } else {
                 ContactsStore.Contact ct = shown.get(pos - 1);
                 icon = Ui.avatar(ContactsActivity.this, ct.name, 46);
@@ -108,29 +108,21 @@ public class ContactsActivity extends Activity {
         head.setPadding(dp(6), 0, dp(6), dp(8));
         root.addView(head);
 
-        // Barre de recherche : ce qu'on a tapé avec les touches
-        search = new TextView(this);
-        search.setTextColor(Ui.WHITE);
-        search.setTextSize(19);
-        search.setSingleLine(true);
-        search.setGravity(Gravity.CENTER_VERTICAL);
-        search.setCompoundDrawablePadding(dp(10));
-        android.graphics.drawable.Drawable ic = getDrawable(R.drawable.ic_search).mutate();
-        ic.setTint(Ui.SUB);
-        ic.setBounds(0, 0, dp(22), dp(22));
-        search.setCompoundDrawablesRelative(ic, null, null, null);
-        android.graphics.drawable.GradientDrawable sb = new android.graphics.drawable.GradientDrawable();
-        sb.setColor(0x26FFFFFF);
-        sb.setCornerRadius(dp(24));
-        search.setBackground(sb);
-        search.setPadding(dp(14), 0, dp(14), 0);
-        search.setOnClickListener(v -> {           // au doigt : effacer la recherche
-            typed.setLength(0);
-            filter();
+        // Recherche : lettres avec les touches (# = אבג / abc / 123), ou clavier tactile (bouton ou *)
+        searchIn = Ui.textInput(this, getString(R.string.contact_search_hint),
+                android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
+                MultiTap.HEBREW);
+        search = searchIn.edit;
+        search.setFocusable(true);
+        search.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable e) { filter(); }
         });
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
         sp.bottomMargin = dp(8);
-        root.addView(search, sp);
+        root.addView(searchIn.view, sp);
 
         list = new ListView(this);
         list.setDivider(null);
@@ -159,37 +151,73 @@ public class ContactsActivity extends Activity {
         }, "contacts").start();
     }
 
+    private String query() {
+        return search == null ? "" : search.getText().toString().trim();
+    }
+
     private boolean looksLikeNumber() {
-        return typed.length() >= 3;
+        String q = query();
+        return q.length() >= 3 && q.matches("[0-9+*#]+");
+    }
+
+    /** Lettres comparables : minuscules, lettres finales hébraïques → normales (pur, testable). */
+    static String norm(String s) {
+        if (s == null) return "";
+        StringBuilder sb = new StringBuilder();
+        for (char ch : s.toLowerCase().toCharArray()) {
+            switch (ch) {
+                case 'ם': ch = 'מ'; break;
+                case 'ן': ch = 'נ'; break;
+                case 'ך': ch = 'כ'; break;
+                case 'ף': ch = 'פ'; break;
+                case 'ץ': ch = 'צ'; break;
+                default:
+            }
+            sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    /** Recherche par lettres : 3 = début du nom, 2 = début d'un mot, 1 = au milieu, 0 = non (pur). */
+    static int letterScore(String name, String q) {
+        String n = norm(name), k = norm(q);
+        if (k.isEmpty()) return 0;
+        if (n.startsWith(k)) return 3;
+        if (n.contains(" " + k)) return 2;
+        return n.contains(k) ? 1 : 0;
     }
 
     private void filter() {
         shown.clear();
-        String q = typed.toString();
+        String q = query();
+        boolean digitsOnly = q.matches("[0-9]+");
         if (q.isEmpty()) {
             shown.addAll(all);
         } else {
             List<Object[]> scored = new ArrayList<>();
             for (ContactsStore.Contact c : all) {
-                int best = T9.score(c.name, "", q);
-                for (String n : c.numbers) best = Math.max(best, T9.score("", n, q));
+                int best;
+                if (digitsOnly) {                         // chiffres : touches (2 2 2 = דוד) ou numéro
+                    best = T9.score(c.name, "", q);
+                    for (String n : c.numbers) best = Math.max(best, T9.score("", n, q));
+                } else {
+                    best = letterScore(c.name, q);
+                }
                 if (best > 0) scored.add(new Object[]{best, c});
             }
             scored.sort((a, b) -> Integer.compare((Integer) b[0], (Integer) a[0]));
             for (Object[] o : scored) shown.add((ContactsStore.Contact) o[1]);
         }
-        search.setText(q.isEmpty() ? getString(R.string.contact_search_hint) : q);
-        search.setTextColor(q.isEmpty() ? Ui.SUB : Ui.WHITE);
         count.setText(String.valueOf(all.size()));
         adapter.notifyDataSetChanged();
-        list.requestFocus();
+        if (!search.hasFocus()) list.requestFocus();
         list.setSelection(shown.isEmpty() ? 0 : 1);
     }
 
     private void open(int pos) {
         if (pos == 0) {
             Intent i = new Intent(this, ContactEditActivity.class);
-            if (looksLikeNumber()) i.putExtra(ContactEditActivity.EXTRA_NUMBER, typed.toString());
+            if (looksLikeNumber()) i.putExtra(ContactEditActivity.EXTRA_NUMBER, query());
             startActivity(i);
             return;
         }
@@ -199,26 +227,36 @@ public class ContactsActivity extends Activity {
 
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (search.hasFocus()) return super.onKeyDown(keyCode, event);   // on écrit dans la case
+        if (keyCode == KeyEvent.KEYCODE_STAR) {
+            MultiTap.showKeyboard(search);
+            return true;
+        }
         String d = CallKeysService.digitFor(keyCode);
-        if (d != null && Character.isDigit(d.charAt(0))) {
-            if (event.getRepeatCount() == 0 && typed.length() < 20) {
-                typed.append(d);
-                filter();
+        if (keyCode == KeyEvent.KEYCODE_POUND || (d != null && Character.isDigit(d.charAt(0)))) {
+            if (event.getRepeatCount() == 0) {
+                int[] cur = new int[1];
+                searchIn.tap.onKey(keyCode, search.getText(), search.length(), System.currentTimeMillis(), cur);
             }
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_CALL) {
             int pos = list.getSelectedItemPosition();
             if (pos >= 1 && pos - 1 < shown.size()) Calls.placeCall(this, shown.get(pos - 1).firstNumber());
-            else if (looksLikeNumber()) Calls.placeCall(this, typed.toString());
+            else if (looksLikeNumber()) Calls.placeCall(this, query());
             return true;
         }
-        if ((keyCode == KeyEvent.KEYCODE_DEL || keyCode == KeyEvent.KEYCODE_BACK) && typed.length() > 0) {
-            typed.setLength(typed.length() - 1);
-            filter();
+        if ((keyCode == KeyEvent.KEYCODE_DEL || keyCode == KeyEvent.KEYCODE_BACK) && search.length() > 0) {
+            search.getText().delete(search.length() - 1, search.length());
             return true;
         }
         return super.onKeyDown(keyCode, event);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        MultiTap.hideKeyboardMode(this);
     }
 
     private int dp(int v) {

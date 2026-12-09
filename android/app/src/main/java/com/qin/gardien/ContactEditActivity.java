@@ -39,9 +39,11 @@ public class ContactEditActivity extends Activity {
 
         LinearLayout col = Ui.page(this, getString(old == null ? R.string.contact_new : R.string.contact_edit), null);
         Ui.label(col, getString(R.string.contact_name));
-        name = Ui.field(this, getString(R.string.contact_name),
-                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-        col.addView(name, matchWrap());
+        Ui.TextInput nameIn = Ui.textInput(this, getString(R.string.contact_name),
+                InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME | InputType.TYPE_TEXT_FLAG_CAP_WORDS,
+                MultiTap.HEBREW);
+        name = nameIn.edit;
+        col.addView(nameIn.view, matchWrap());
 
         Ui.label(col, getString(R.string.contact_phone));
         numberBox = new LinearLayout(this);
@@ -77,6 +79,12 @@ public class ContactEditActivity extends Activity {
 
     private static LinearLayout.LayoutParams matchWrap() {
         return new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        MultiTap.hideKeyboardMode(this);
     }
 
     private void save() {
