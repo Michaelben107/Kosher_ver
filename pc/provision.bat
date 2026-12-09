@@ -57,6 +57,7 @@ set EXTRA=0
 if not exist "%~dp0apps\" goto apps_done
 for %%F in ("%~dp0apps\*.apk") do call :one_apk "%%~fF"
 for %%F in ("%~dp0apps\*.apkm" "%~dp0apps\*.xapk" "%~dp0apps\*.apks") do call :bundle "%%~fF"
+for /d %%D in ("%~dp0apps\*") do call :folder "%%~fD"
 if "%EXTRA%"=="1" "%ADB%" shell am broadcast -n %PKG%/.CommandReceiver -a %PKG%.CMD --es cmd ALLOW_RECENT >nul
 :apps_done
 if "%UPDATE%"=="1" goto update_done
@@ -77,6 +78,13 @@ exit /b 0
 if /i not "%~x1"==".apk" goto :eof
 echo       Installation de %~nx1 ...
 "%ADB%" install -r "%~1" && set EXTRA=1
+goto :eof
+
+:folder
+echo       Installation de %~nx1 ...
+set "LIST="
+for %%A in ("%~1\*.apk") do call set LIST=%%LIST%% "%%~fA"
+if defined LIST "%ADB%" install-multiple -r %LIST% && set EXTRA=1
 goto :eof
 
 :bundle

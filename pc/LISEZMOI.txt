@@ -24,3 +24,8 @@ Applis en plus (ex. Waze, qui n'est que sur le Play Store) :
   - Le mettre dans un dossier « apps » à côté de provision.bat.
   - Lancer provision.bat : l'appli est installée et mise dans le menu.
     (Les applis interdites — navigateurs, YouTube, Play Store… — restent bloquées.)
+
+Si le site ne te laisse pas télécharger une appli :
+  - Installe-la sur TON téléphone Android (Play Store), active le débogage USB dessus,
+    branche-le seul au PC et lance « copier_applis.bat » : les applis sont copiées dans « apps ».
+  - Débranche ton téléphone, branche le Qin et lance provision.bat.
