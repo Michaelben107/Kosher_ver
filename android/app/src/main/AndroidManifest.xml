@@ -144,7 +144,7 @@
             android:exported="false"
             android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Material.NoActionBar"
-            android:windowSoftInputMode="adjustResize"
+            android:windowSoftInputMode="stateHidden|adjustResize"
             android:label="@string/vault_settings" />
 
         <!-- Choisir une photo (fond du menu / de l'accueil) -->
@@ -192,7 +192,7 @@
             android:name=".ContactEditActivity"
             android:exported="true"
             android:theme="@android:style/Theme.Material.NoActionBar"
-            android:windowSoftInputMode="adjustResize"
+            android:windowSoftInputMode="stateHidden|adjustResize"
             android:label="@string/contact_new">
             <intent-filter>
                 <action android:name="android.intent.action.INSERT" />
@@ -222,7 +222,7 @@
             android:name=".EventEditActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Material.NoActionBar"
-            android:windowSoftInputMode="adjustResize"
+            android:windowSoftInputMode="stateHidden|adjustResize"
             android:label="@string/event_new" />
 
         <!-- Rappels des rendez-vous (et au redémarrage) -->

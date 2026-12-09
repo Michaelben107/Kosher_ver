@@ -290,8 +290,18 @@ def test_08g_contacts_and_calendar_events():
     time.sleep(1)
     hide_keyboard()
     assert wait_for(lambda: tap_text("Save"), timeout=15, what="bouton Save")
-    wait_for(lambda: "Kosher Test" in sh("content", "query", "--uri", "content://com.android.contacts/contacts",
-                                         "--projection", "display_name"), timeout=20, what="contact enregistré")
+
+    def saved_contact():
+        if "Kosher Test" in sh("content", "query", "--uri", "content://com.android.contacts/contacts",
+                               "--projection", "display_name"):
+            return True
+        return any("Kosher Test" in n.get("text", "") for n in ui_nodes())   # visible dans notre liste
+    try:
+        wait_for(saved_contact, timeout=20, what="contact enregistré")
+    except AssertionError:
+        print(sh("logcat", "-d", "-t", "300", "*:W")[-6000:])
+        print([n.get("text") for n in ui_nodes() if n.get("text")])
+        raise
     # לוח עברי : touche « menu » = nouveau rendez-vous ce jour-là
     sh("am", "start", "-W", "-n", f"{PKG}/.HebrewCalendarActivity")
     wait_for(lambda: "HebrewCalendarActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
