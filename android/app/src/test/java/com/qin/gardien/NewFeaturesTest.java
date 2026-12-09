@@ -228,22 +228,23 @@ public class NewFeaturesTest {
         assertFalse(by.get("org.fossify.contacts").byDefault);
     }
 
-    // ---------------------------------------------------------- Claude, Leumi, max
+    // ---------------------------------------------------------- Clalit, Leumi, max
 
     @Test
-    public void claudeLeumiMaxCanConnect() {
-        String[] ok = {"claude.ai", "api.anthropic.com", "www.claudeusercontent.com", "claude.com",
+    public void clalitLeumiMaxCanConnect() {
+        String[] ok = {"www.clalit.co.il", "e-services.clalit.co.il",
                 "www.leumi.co.il", "hb2.bankleumi.co.il", "online.max.co.il", "www.leumi-card.co.il"};
         for (String d : ok) assertTrue(d, FilterVpnService.matches(d, Policy.KOSHER_DOMAINS));
-        assertFalse(FilterVpnService.matches("claude.ai.evil.com", Policy.KOSHER_DOMAINS));
+        assertFalse(FilterVpnService.matches("claude.ai", Policy.KOSHER_DOMAINS));
+        assertFalse(FilterVpnService.matches("clalit.co.il.evil.com", Policy.KOSHER_DOMAINS));
     }
 
     @Test
-    public void claudeLeumiMaxKnownAndAllowed() throws Exception {
+    public void clalitLeumiMaxKnownAndAllowed() throws Exception {
         String json = new String(Files.readAllBytes(Paths.get("src/main/assets/catalog.json")), StandardCharsets.UTF_8);
         Map<String, Catalog.Entry> by = new HashMap<>();
         for (Catalog.Entry e : Catalog.parse(json)) by.put(e.pkg, e);
-        for (String p : new String[]{"com.anthropic.claude", "com.leumi.leumiwallet", "com.ideomobile.leumicard"}) {
+        for (String p : new String[]{"clalit.android", "com.leumi.leumiwallet", "com.ideomobile.leumicard"}) {
             assertNotNull(p, by.get(p));
             assertFalse(p, by.get(p).byDefault);
             assertFalse(p, Policy.isForbidden(p));

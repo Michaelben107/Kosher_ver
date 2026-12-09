@@ -936,7 +936,7 @@ final class Policy {
             "organicmaps.app", "omaps.app",
             "f-droid.org",
             "sefaria.org",
-            "claude.ai", "claude.com", "anthropic.com", "claudeusercontent.com",   // Claude
+            "clalit.co.il", "clalit.org.il",                                      // כללית
             "leumi.co.il", "bankleumi.co.il",                                      // בנק לאומי
             "max.co.il", "leumi-card.co.il",                                       // max
             "time.android.com", "ntp.org", "connectivitycheck.android.com"

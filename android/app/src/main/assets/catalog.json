@@ -93,9 +93,9 @@
       "url": ""
     },
     {
-      "package": "com.anthropic.claude",
-      "label": "Claude",
-      "category": "Utilitaires",
+      "package": "clalit.android",
+      "label": "כללית (Clalit)",
+      "category": "Santé",
       "default": false,
       "url": ""
     },
