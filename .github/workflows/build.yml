@@ -110,7 +110,7 @@ jobs:
           unzip -q pt.zip
           cp platform-tools/adb.exe platform-tools/AdbWinApi.dll platform-tools/AdbWinUsbApi.dll KosherInstaller/platform-tools/
           cp apks/kosher.apk KosherInstaller/
-          cp pc/provision.bat pc/copier_applis.bat pc/provision.py pc/LISEZMOI.txt KosherInstaller/
+          cp -r pc/fonds pc/provision.bat pc/copier_applis.bat pc/provision.py pc/LISEZMOI.txt KosherInstaller/
           cd KosherInstaller && zip -qr ../KosherInstaller.zip . && cd ..
       - uses: actions/upload-artifact@v4
         with:

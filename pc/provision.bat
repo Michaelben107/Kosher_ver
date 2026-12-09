@@ -52,6 +52,13 @@ echo [6/8] Ecran toujours vertical (pas de rotation)...
 "%ADB%" shell settings put secure icon_blacklist rotate,headset,wifi,mobile,vpn,airplane,ethernet,data_saver,hotspot
 "%ADB%" shell settings put system accelerometer_rotation 0
 "%ADB%" shell settings put system user_rotation 0
+if not exist "%~dp0fonds\" goto fonds_done
+echo       Fonds d ecran (dossier fonds) vers le telephone...
+"%ADB%" shell mkdir -p /sdcard/Pictures/Fonds >nul 2>&1
+for %%F in ("%~dp0fonds\*.jpg" "%~dp0fonds\*.png") do "%ADB%" push "%%~fF" /sdcard/Pictures/Fonds/ >nul 2>&1
+"%ADB%" shell content call --uri content://media --method scan_volume --arg external_primary >nul 2>&1
+for %%F in ("%~dp0fonds\*.jpg" "%~dp0fonds\*.png") do "%ADB%" shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Pictures/Fonds/%%~nxF >nul 2>&1
+:fonds_done
 echo [7/8] Applis du dossier apps (ex. Waze)...
 set EXTRA=0
 if not exist "%~dp0apps\" goto apps_done
