@@ -136,56 +136,21 @@ public class AdvancedSettingsActivity extends Activity {
         first.view.requestFocus();
     }
 
-    private static final String PICK = "@pick";
-
-    /** Choix : « תמונות ורקעים » (grille d'images) d'abord, puis les couleurs. */
-    private static String[] bgKeys(int extra) {
-        int b = Backgrounds.COLORS.length;
-        String[] keys = new String[1 + b + extra];
-        keys[0] = PICK;
-        System.arraycopy(Backgrounds.COLORS, 0, keys, 1, b);
-        return keys;
-    }
-
-    private String bgName(String key) {
-        return PICK.equals(key) ? getString(R.string.bg_pictures) : Backgrounds.colorName(this, key);
-    }
-
+    /** Fond du menu : la grille de fonds en images (couleurs, photos, dessinés, ajoutés). */
     private void chooseMenuBg() {
-        String[] keys = bgKeys(1);
-        keys[keys.length - 1] = Backgrounds.WALLPAPER;
-        String[] names = new String[keys.length];
-        String cur = Backgrounds.menuKey(this);
-        int checked = Backgrounds.isPicture(cur) || Backgrounds.PHOTO.equals(cur) ? 0 : -1;
-        for (int i = 0; i < keys.length; i++) {
-            names[i] = bgName(keys[i]);
-            if (keys[i].equals(cur)) checked = i;
-        }
-        Ui.choose(this, getString(R.string.set_menu_bg), names, checked, w -> {
-            if (PICK.equals(keys[w])) {
-                startActivityForResult(new Intent(this, PhotoPickerActivity.class), REQ_MENU_PHOTO);
-                return;
-            }
-            Backgrounds.setMenuKey(this, keys[w]);
-            saved();
-            build();
-        });
+        startActivityForResult(new Intent(this, PhotoPickerActivity.class)
+                .putExtra(PhotoPickerActivity.EXTRA_FOR_MENU, true)
+                .putExtra(PhotoPickerActivity.EXTRA_CURRENT, Backgrounds.menuKey(this)), REQ_MENU_PHOTO);
     }
 
     private void chooseHomeBg() {
-        String[] keys = bgKeys(0);
-        String[] names = new String[keys.length];
-        for (int i = 0; i < keys.length; i++) names[i] = bgName(keys[i]);
-        Ui.choose(this, getString(R.string.set_home_bg), names, -1, w -> {
-            if (PICK.equals(keys[w])) {
-                startActivityForResult(new Intent(this, PhotoPickerActivity.class), REQ_HOME_PHOTO);
-                return;
-            }
-            setHome(keys[w]);
-        });
+        startActivityForResult(new Intent(this, PhotoPickerActivity.class)
+                .putExtra(PhotoPickerActivity.EXTRA_CURRENT, Policy.prefs(this).getString("home_bg", "")),
+                REQ_HOME_PHOTO);
     }
 
     private void setHome(String key) {
+        Policy.prefs(this).edit().putString("home_bg", key).apply();
         Toast.makeText(this, R.string.set_working, Toast.LENGTH_SHORT).show();
         new Thread(() -> {
             boolean ok = Backgrounds.setHomeColor(getApplicationContext(), key);

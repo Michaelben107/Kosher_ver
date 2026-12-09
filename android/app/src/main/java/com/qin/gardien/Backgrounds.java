@@ -60,14 +60,76 @@ final class Backgrounds {
         }
     }
 
-    /** Fond « image » : photo intégrée ou fond dessiné (pas une simple couleur). */
+    /** Fonds ajoutés par l'utilisateur à la collection (copiés dans l'appli). */
+    static final String FILE = "file:";
+
+    static File userDir(Context c) {
+        File d = new File(c.getFilesDir(), "wallpapers");
+        //noinspection ResultOfMethodCallIgnored
+        d.mkdirs();
+        return d;
+    }
+
+    static boolean isUserWallpaper(String key) {
+        return key != null && key.startsWith(FILE);
+    }
+
+    /** Les fonds ajoutés, le plus récent d'abord. */
+    static java.util.List<String> userWallpapers(Context c) {
+        File[] files = userDir(c).listFiles((d, n) -> n.endsWith(".jpg"));
+        java.util.List<String> out = new java.util.ArrayList<>();
+        if (files == null) return out;
+        java.util.Arrays.sort(files, (a, b) -> Long.compare(b.lastModified(), a.lastModified()));
+        for (File f : files) out.add(FILE + f.getName());
+        return out;
+    }
+
+    /** Ajoute une photo de la galerie à la collection de fonds (copie réduite). Renvoie sa clé ou null. */
+    static String addUserWallpaper(Context c, Uri uri) {
+        Bitmap b = decode(c, uri);
+        if (b == null) return null;
+        String name = "w" + System.currentTimeMillis() + ".jpg";
+        File f = new File(userDir(c), name);
+        try (FileOutputStream out = new FileOutputStream(f)) {
+            b.compress(Bitmap.CompressFormat.JPEG, 90, out);
+            return FILE + name;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    static void removeUserWallpaper(Context c, String key) {
+        if (!isUserWallpaper(key)) return;
+        //noinspection ResultOfMethodCallIgnored
+        new File(userDir(c), new File(key.substring(FILE.length())).getName()).delete();
+        if (key.equals(menuKey(c))) setMenuKey(c, "blue");
+    }
+
+    /** Fond « image » : photo livrée, ajoutée, ou fond dessiné (pas une simple couleur). */
     static boolean isPicture(String key) {
-        return key != null && (key.startsWith(ASSET) || WallpaperArt.isArt(key));
+        return key != null && (key.startsWith(ASSET) || key.startsWith(FILE) || WallpaperArt.isArt(key));
+    }
+
+    /** Petite image pour la grille des fonds (couleurs comprises). */
+    static Bitmap thumbnail(Context c, String key, int w, int h) {
+        if (isColor(key)) {
+            Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, gradient(key));
+            g.setBounds(0, 0, w, h);
+            g.draw(new Canvas(b));
+            return b;
+        }
+        return render(c, key, w, h);
     }
 
     /** L'image d'un fond à la taille demandée (recadrée au centre), ou null pour une couleur. */
     static Bitmap render(Context c, String key, int w, int h) {
         if (WallpaperArt.isArt(key)) return WallpaperArt.draw(key, w, h);
+        if (isUserWallpaper(key)) {
+            File f = new File(userDir(c), new File(key.substring(FILE.length())).getName());
+            Bitmap b = f.exists() ? BitmapFactory.decodeFile(f.getAbsolutePath()) : null;
+            return b == null ? null : cropTo(b, w, h);
+        }
         if (key == null || !key.startsWith(ASSET)) return null;
         try (java.io.InputStream in = c.getAssets().open(key.substring(ASSET.length()))) {
             BitmapFactory.Options o = new BitmapFactory.Options();
@@ -91,7 +153,7 @@ final class Backgrounds {
 
     static String colorName(Context c, String key) {
         if (WallpaperArt.isArt(key)) return WallpaperArt.name(c, key);
-        if (key != null && key.startsWith(ASSET)) return c.getString(R.string.bg_builtin_photo);
+        if (key != null && (key.startsWith(ASSET) || key.startsWith(FILE))) return c.getString(R.string.bg_builtin_photo);
         switch (key) {
             case "green": return c.getString(R.string.bg_green);
             case "purple": return c.getString(R.string.bg_purple);
@@ -114,6 +176,9 @@ final class Backgrounds {
     static String menuKey(Context c) {
         String k = Policy.prefs(c).getString("menu_bg", "blue");
         if (PHOTO.equals(k) && !menuPhoto(c).exists()) return "blue";
+        if (isUserWallpaper(k) && !new File(userDir(c), new File(k.substring(FILE.length())).getName()).exists()) {
+            return "blue";
+        }
         return k == null ? "blue" : k;
     }
 

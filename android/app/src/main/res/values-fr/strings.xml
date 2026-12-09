@@ -231,6 +231,9 @@
     <string name="set_notifs_off">notifications coupées</string>
     <string name="set_notifs_turn_off">Couper les notifications</string>
     <string name="set_notifs_turn_on">Remettre les notifications</string>
-    <string name="bg_pictures">Photos et fonds</string>
+    <string name="bg_pictures">Fonds d\'écran</string>
     <string name="bg_builtin_photo">Photo</string>
+    <string name="bg_add">Ajouter une photo</string>
+    <string name="bg_added">Ajoutée aux fonds</string>
+    <string name="bg_remove_q">Retirer cette photo des fonds ?</string>
 </resources>

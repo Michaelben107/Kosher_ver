@@ -303,5 +303,8 @@ public class NewFeaturesTest {
         assertTrue(Backgrounds.isPicture(Backgrounds.ASSET + "wallpapers/fond01.jpg"));
         assertTrue(Backgrounds.isPicture("art_sea"));
         assertFalse(Backgrounds.isPicture("blue"));
+        assertTrue(Backgrounds.isPicture(Backgrounds.FILE + "w1.jpg"));
+        assertTrue(Backgrounds.isUserWallpaper(Backgrounds.FILE + "w1.jpg"));
+        assertFalse(Backgrounds.isUserWallpaper(Backgrounds.ASSET + "wallpapers/fond01.jpg"));
     }
 }
