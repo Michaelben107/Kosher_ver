@@ -98,4 +98,5 @@
     <string name="panel_silent">Silent</string>
     <string name="silent_on">Silent mode on</string>
     <string name="silent_off">Ringer on</string>
+    <string name="adv_hide_net_icons">Hide signal and Wi-Fi icons at the top</string>
 </resources>

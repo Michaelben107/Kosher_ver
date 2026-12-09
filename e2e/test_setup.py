@@ -208,6 +208,17 @@ def test_08c_private_dns_cannot_bypass_filter():
     assert mode != "hostname", f"DNS privé personnalisé actif : {mode}"
 
 
+def test_08d_network_icons_hidden():
+    sh("pm", "grant", PKG, "android.permission.WRITE_SECURE_SETTINGS")
+    sh("am", "broadcast", "-a", "android.intent.action.CLOSE_SYSTEM_DIALOGS")
+    sh("am", "start", "-W", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
+    wait_for(lambda: "wifi" in sh("settings", "get", "secure", "icon_blacklist"),
+             timeout=20, what="icônes réseau cachées")
+    cur = sh("settings", "get", "secure", "icon_blacklist")
+    for slot in ("wifi", "mobile", "vpn"):
+        assert slot in cur, f"{slot} visible : {cur}"
+
+
 CONTENT_SVC = f"{PKG}/{PKG}.ContentGuardService"
 
 

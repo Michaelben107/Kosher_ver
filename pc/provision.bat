@@ -39,6 +39,8 @@ echo [6/7] Ecran toujours vertical (pas de rotation)...
 "%ADB%" shell appops set %PKG% WRITE_SETTINGS allow
 "%ADB%" shell appops set %PKG% MANAGE_ONGOING_CALLS allow >nul 2>&1
 "%ADB%" shell cmd notification allow_dnd %PKG% >nul 2>&1
+"%ADB%" shell pm grant %PKG% android.permission.WRITE_SECURE_SETTINGS >nul 2>&1
+"%ADB%" shell settings put secure icon_blacklist rotate,headset,wifi,mobile,vpn,airplane,ethernet,data_saver,hotspot
 "%ADB%" shell settings put system accelerometer_rotation 0
 "%ADB%" shell settings put system user_rotation 0
 if "%UPDATE%"=="1" goto update_done

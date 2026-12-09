@@ -580,6 +580,27 @@ final class Policy {
 
     /** 6. Écran toujours vertical, sans rotation automatique (réglable). */
     static boolean portraitLock(Context c) { return pref(c, "portrait_lock", true); }
+    /** Icônes réseau (barres de signal, Wi-Fi, VPN) cachées dans la barre du haut. */
+    static boolean hideNetIcons(Context c) { return pref(c, "hide_net_icons", true); }
+
+    /** Emplacements d'icônes cachés (heure et batterie restent). */
+    static final String HIDDEN_ICONS = "rotate,headset,wifi,mobile,vpn,airplane,ethernet,data_saver,hotspot";
+    static final String DEFAULT_ICONS = "rotate,headset";
+
+    static String iconBlacklist(boolean hide) {
+        return hide ? HIDDEN_ICONS : DEFAULT_ICONS;
+    }
+
+    static void enforceStatusIcons(Context c) {
+        if (c.checkSelfPermission("android.permission.WRITE_SECURE_SETTINGS")
+                != android.content.pm.PackageManager.PERMISSION_GRANTED) return;
+        try {
+            String want = iconBlacklist(setupDone(c) && hideNetIcons(c));
+            String cur = Settings.Secure.getString(c.getContentResolver(), "icon_blacklist");
+            if (!want.equals(cur)) Settings.Secure.putString(c.getContentResolver(), "icon_blacklist", want);
+        } catch (RuntimeException ignored) {
+        }
+    }
 
     /** Coupe la rotation automatique et remet l'écran droit (si le droit WRITE_SETTINGS a été donné par le PC). */
     static void enforceRotation(Context c) {
@@ -600,6 +621,7 @@ final class Policy {
     /** Applique le volet bloqué (une fois la configuration finie) et le message d'écran verrouillé. */
     static void enforceKosherLook(Context c) {
         enforceRotation(c);
+        enforceStatusIcons(c);
         if (!isOwner(c)) return;
         DevicePolicyManager d = dpm(c);
         ComponentName a = admin(c);

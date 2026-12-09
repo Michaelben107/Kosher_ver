@@ -98,4 +98,5 @@
     <string name="panel_silent">שקט</string>
     <string name="silent_on">שקט — לא ישמע כלום</string>
     <string name="silent_off">צלצול חזר</string>
+    <string name="adv_hide_net_icons">להסתיר את סימני הקליטה והוויי-פיי למעלה</string>
 </resources>

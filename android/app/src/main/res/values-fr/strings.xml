@@ -98,4 +98,5 @@
     <string name="panel_silent">Silencieux</string>
     <string name="silent_on">Silencieux</string>
     <string name="silent_off">Sonnerie</string>
+    <string name="adv_hide_net_icons">Cacher les icônes réseau et Wi-Fi en haut</string>
 </resources>

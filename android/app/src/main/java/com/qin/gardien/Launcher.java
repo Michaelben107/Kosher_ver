@@ -613,6 +613,7 @@ public class Launcher extends Activity {
         new Thread(() -> {
             Policy.closeBackgroundApps(app);
             Policy.enforceRotation(app);
+            Policy.enforceStatusIcons(app);
             Policy.enforceNow(app);
         }, "home-cleanup").start();
     }
