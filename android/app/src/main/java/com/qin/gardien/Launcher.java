@@ -829,7 +829,8 @@ public class Launcher extends Activity {
             Calls.Missed m = Calls.missed(app);
             String agenda = nextEventToday(app);
             handler.post(() -> {
-                if (m.count > 0) {
+                boolean hide = Policy.touchLocked(Launcher.this);   // tactile bloqué : rien ne se voit
+                if (m.count > 0 && !hide) {
                     android.graphics.drawable.Drawable ic = getDrawable(R.drawable.ic_missed).mutate();
                     ic.setTint(Color.WHITE);
                     ic.setBounds(0, 0, dp(22), dp(22));
@@ -841,14 +842,15 @@ public class Launcher extends Activity {
                     missedView.setVisibility(View.GONE);
                 }
                 agendaView.setText(agenda);
-                agendaView.setVisibility(agenda == null ? View.GONE : View.VISIBLE);
+                agendaView.setVisibility(agenda == null || hide ? View.GONE : View.VISIBLE);
+                int badge = hide ? 0 : m.count;
                 for (AppGrid.Item it : adapter.items) {
-                    if (ITEM_PHONE.equals(it.pkg) && it.badge != m.count) {
-                        it.badge = m.count;
+                    if (ITEM_PHONE.equals(it.pkg) && it.badge != badge) {
+                        it.badge = badge;
                         adapter.notifyDataSetChanged();
                     }
                 }
-                missedCount = m.count;
+                missedCount = badge;
             });
         }, "home-info").start();
     }

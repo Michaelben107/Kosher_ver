@@ -466,3 +466,19 @@ def test_99_screenshots_qin_size():
         sh("wm", "density", "reset")
         sh("settings", "put", "system", "font_scale", "1.0")
         sh("input", "keyevent", "HOME")
+
+
+def test_99b_touch_lock_hides_notifications():
+    """Tactile bloqué (appui long sur la touche du côté → « נעילת מגע ») : notifications cachées
+    (mode « Ne pas déranger », sauf appels) ; débloqué : tout revient comme avant."""
+    before = sh("settings", "get", "global", "zen_mode").strip()
+    sh("am", "start", "-n", f"{PKG}/.TouchLockActivity")
+    try:
+        wait_for(lambda: sh("settings", "get", "global", "zen_mode").strip() == "1", timeout=15,
+                 what="notifications cachées (zen_mode=1)")
+    finally:
+        time.sleep(3.5)                                   # une 2e pression trop rapide est ignorée
+        sh("am", "start", "-n", f"{PKG}/.TouchLockActivity")
+    wait_for(lambda: sh("settings", "get", "global", "zen_mode").strip() == (before or "0"), timeout=15,
+             what="notifications revenues")
+    sh("input", "keyevent", "HOME")

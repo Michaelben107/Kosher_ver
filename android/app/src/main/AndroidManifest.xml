@@ -48,6 +48,8 @@
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- Enregistrement des appels (bouton « הקלטה ») -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Tactile bloqué : cacher les notifications (« Ne pas déranger ») -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
 

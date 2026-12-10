@@ -716,6 +716,7 @@ final class Policy {
 
     static void setPref(Context c, String key, boolean value) {
         prefs(c).edit().putBoolean(key, value).commit();
+        if ("locked_mode".equals(key)) LockQuiet.apply(c, value);   // tactile bloqué = notifications cachées
         enforceKosherLook(c);
         enforceQsTiles(c);
         ContentGuardService.refreshTouchLock();
@@ -758,8 +759,9 @@ final class Policy {
 
     /** Emplacements d'icônes cachés (heure et batterie restent). */
     // Le réseau du téléphone (barres de la carte SIM) reste visible ; le Wi-Fi et le VPN non.
-    static final String HIDDEN_ICONS = "rotate,headset,wifi,vpn,airplane,ethernet,data_saver,hotspot";
-    static final String DEFAULT_ICONS = "rotate,headset";
+    // « zen » = l'icône « Ne pas déranger » (utilisé pour cacher les notifications quand le tactile est bloqué)
+    static final String HIDDEN_ICONS = "rotate,headset,wifi,vpn,airplane,ethernet,data_saver,hotspot,zen";
+    static final String DEFAULT_ICONS = "rotate,headset,zen";
 
     static String iconBlacklist(boolean hide) {
         return hide ? HIDDEN_ICONS : DEFAULT_ICONS;
@@ -914,6 +916,7 @@ final class Policy {
             d.setStatusBarDisabled(a, setupDone(c) && (shadeBlocked(c) || touchLocked(c)));
         } catch (RuntimeException ignored) {
         }
+        LockQuiet.apply(c, setupDone(c) && touchLocked(c));
         try {
             String msg = kosherText(c);
             d.setDeviceOwnerLockScreenInfo(a, lockMessageOn(c) && !msg.isEmpty() ? msg : null);

@@ -171,7 +171,7 @@ def provision(apk: str, pin: str, launch_setup: bool = True) -> None:
     sh("telecom", "set-default-dialer", PKG)
     # barre du haut : cacher les icônes réseau / Wi-Fi
     sh("pm", "grant", PKG, "android.permission.WRITE_SECURE_SETTINGS")
-    sh("settings", "put", "secure", "icon_blacklist", "rotate,headset,wifi,vpn,airplane,ethernet,data_saver,hotspot")
+    sh("settings", "put", "secure", "icon_blacklist", "rotate,headset,wifi,vpn,airplane,ethernet,data_saver,hotspot,zen")
     sh("settings", "put", "system", "accelerometer_rotation", "0")
     sh("settings", "put", "system", "user_rotation", "0")
 
