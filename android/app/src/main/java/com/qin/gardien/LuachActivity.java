@@ -72,23 +72,23 @@ public class LuachActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        root.setBackground(AppGrid.bg());
-        root.setPadding(dp(14), dp(30), dp(14), dp(10));
+        root.setBackground(Ui.pageBg());
+        root.setPadding(dp(12), dp(22), dp(12), dp(10));
 
         // Navigation : יום קודם / היום / יום הבא
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
-        Button prev = Keypad.button(this, "▶ אתמול", "#26FFFFFF", 15);
+        Button prev = pill("▶  אתמול", Ui.SURFACE);
         prev.setOnClickListener(v -> move(-1));
-        Button today = Keypad.button(this, "היום", "#3D63C9", 15);
+        Button today = pill("היום", Ui.ACCENT);
         today.setOnClickListener(v -> goToday());
-        Button next = Keypad.button(this, "מחר ◀", "#26FFFFFF", 15);
+        Button next = pill("מחר  ◀", Ui.SURFACE);
         next.setOnClickListener(v -> move(1));
         nav.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);   // placé à la main : אתמול à droite, מחר à gauche
         nav.addView(next, Keypad.cell(this));
         nav.addView(today, Keypad.cell(this));
         nav.addView(prev, Keypad.cell(this));
-        root.addView(nav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
+        root.addView(nav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
 
         ScrollView scroll = new ScrollView(this);
         content = new LinearLayout(this);
@@ -97,9 +97,11 @@ public class LuachActivity extends Activity {
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        cityButton = Keypad.button(this, "", "#26FFFFFF", 16);
+        cityButton = pill("", Ui.SURFACE);
         cityButton.setOnClickListener(v -> chooseCity());
-        root.addView(cityButton, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(50)));
+        LinearLayout.LayoutParams cbl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        cbl.topMargin = dp(6);
+        root.addView(cityButton, cbl);
 
         setContentView(root);
         long when = getIntent().getLongExtra(EXTRA_DATE, 0);
@@ -158,15 +160,26 @@ public class LuachActivity extends Activity {
 
         String[] weekdays = {"", "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"};
         int dow = day.get(Calendar.DAY_OF_WEEK);
-        add(big("יום " + weekdays[dow] + "  " + hdf.format(jc), 26));
+        TextView big = big(hdf.format(jc), 26);
+        big.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        big.setPadding(0, dp(8), 0, 0);
+        add(big);
         SimpleDateFormat greg = new SimpleDateFormat("d.M.yyyy", Locale.ROOT);
         greg.setTimeZone(TZ);
-        add(line(greg.format(day.getTime()), 15, "#B9C4E0"));
+        add(line("יום " + weekdays[dow] + "  ·  " + greg.format(day.getTime()), 15, "#A6B0CB"));
 
         // Fêtes, Roch Hodech, paracha, omer, daf yomi
         String yomTov = safe(() -> hdf.formatYomTov(jc));
         if (yomTov.isEmpty() && jc.isRoshChodesh()) yomTov = safe(() -> hdf.formatRoshChodesh(jc));
-        if (!yomTov.isEmpty()) add(line(yomTov, 18, "#FFD54F"));
+        if (!yomTov.isEmpty()) {
+            TextView chip = Ui.pill(this, yomTov, Ui.container(Ui.ACCENT), Ui.ACCENT);
+            chip.setTextSize(15);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            cl.gravity = Gravity.CENTER_HORIZONTAL;
+            cl.topMargin = dp(6);
+            content.addView(chip, cl);
+        }
         String parsha = upcomingParsha(hdf);
         if (!parsha.isEmpty()) add(line("פרשת השבוע: " + parsha, 16, "#FFFFFF"));
         int omer = jc.getDayOfOmer();
@@ -197,6 +210,7 @@ public class LuachActivity extends Activity {
         z.setCandleLightingOffset((Integer) city[4]);
 
         header("זמני היום");
+        zmanCard = Ui.card(content);
         zman("עלות השחר", z.getAlos72());
         zman("זמן טלית ותפילין", z.getMisheyakir10Point2Degrees());
         zman("הנץ החמה", z.getSunrise());
@@ -239,46 +253,31 @@ public class LuachActivity extends Activity {
     }
 
     private void header(String text) {
-        TextView t = line(text, 14, "#B9C4E0");
-        t.setPadding(0, dp(14), 0, dp(4));
-        t.setGravity(Gravity.START);
-        add(t);
+        Ui.section(content, text);
     }
 
+    private LinearLayout zmanCard;
+
+    /** Une ligne de זמנים dans la carte : le nom, et l'heure en or au bout. */
     private void zman(String label, Date time) {
         if (time == null) return;
         SimpleDateFormat f = new SimpleDateFormat("HH:mm", Locale.ROOT);
         f.setTimeZone(TZ);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        row.setPadding(dp(12), dp(9), dp(12), dp(9));
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.parseColor("#1AFFFFFF"));
-        g.setCornerRadius(dp(12));
-        row.setBackground(g);
-        // Heure à gauche, nom à droite, avec un vrai espace entre les deux
-        // (l'appli n'active pas le RTL, donc on place les vues explicitement).
-        row.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView v = new TextView(this);
-        v.setText(f.format(time));
-        v.setTextColor(Color.parseColor("#FFD54F"));
-        v.setTextSize(19);
-        v.setTypeface(Typeface.DEFAULT_BOLD);
-        row.addView(v);
-        TextView l = new TextView(this);
-        l.setText(label);
-        l.setTextColor(Color.WHITE);
-        l.setTextSize(17);
-        l.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-        llp.leftMargin = dp(16);
-        row.addView(l, llp);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(5);
-        content.addView(row, lp);
+        Ui.Row r = Ui.cardRow(zmanCard, null, label, null, f.format(time));
+        TextView t = (TextView) r.end.getChildAt(0);
+        t.setTextColor(Ui.ACCENT);
+        t.setTextSize(17);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        r.view.setMinimumHeight(dp(44));
+    }
+
+    private Button pill(String text, int color) {
+        Button b = Ui.button(this, text, color);
+        b.setTextSize(15);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setPadding(dp(8), 0, dp(8), 0);
+        return b;
     }
 
     private TextView big(String text, int sp) {

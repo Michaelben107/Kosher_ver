@@ -279,4 +279,7 @@
     <string name="set_auto_record">Enregistrer tous les appels</string>
     <string name="set_auto_record_sub">Éteint : le bouton Enregistrer pendant l\'appel</string>
     <string name="touch_lock_app">Blocage du tactile</string>
+    <string name="contact_call_short">Appeler</string>
+    <string name="events_more">+%1$d autres</string>
+    <string name="event_add_short">+ Événement</string>
 </resources>

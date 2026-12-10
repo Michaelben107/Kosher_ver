@@ -126,99 +126,98 @@ public class CallDetailsActivity extends Activity {
     private void build(Data d) {
         if (d.contactName != null) name = d.contactName;
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackground(AppGrid.bg());
+        scroll.setBackground(Ui.pageBg());
         scroll.setFillViewport(true);
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(12), dp(24), dp(12), dp(18));
+        col.setPadding(dp(12), dp(22), dp(12), dp(18));
         scroll.addView(col);
 
-        // En-tête : rond, nom, numéro, et le résumé du jour
+        // En-tête : rond, nom, numéro, et le résumé dans une pastille dorée
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
         head.setGravity(Gravity.CENTER_HORIZONTAL);
-        TextView avatar = name != null ? Ui.avatar(this, name, 80) : new TextView(this);
-        if (name == null) avatar.setBackground(Ui.roundIcon(this, R.drawable.ic_person, Ui.GREY));
+        TextView avatar = new TextView(this);
+        avatar.setTextSize(30);
+        if (name != null) Ui.setAvatar(avatar, name);
+        else Ui.setUnknownAvatar(this, avatar);
         head.addView(avatar, new LinearLayout.LayoutParams(dp(80), dp(80)));
         TextView title = new TextView(this);
         title.setText(name != null ? name : (number.isEmpty() ? getString(R.string.call_unknown) : number));
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(26);
+        title.setTextColor(Ui.TEXT);
+        title.setTextSize(25);
         title.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         title.setGravity(Gravity.CENTER);
-        title.setPadding(0, dp(8), 0, 0);
+        title.setPadding(0, dp(10), 0, 0);
         head.addView(title);
         if (name != null && !number.isEmpty()) {
             TextView num = new TextView(this);
             num.setText(number);
             num.setTextDirection(View.TEXT_DIRECTION_LTR);
             num.setTextColor(Ui.SUB);
-            num.setTextSize(16);
+            num.setTextSize(15);
             num.setGravity(Gravity.CENTER);
             head.addView(num);
         }
         String summary = summary(d.calls);
         if (!summary.isEmpty()) {
-            TextView s = new TextView(this);
-            s.setText(summary);
-            s.setTextColor(Ui.ACCENT);
-            s.setTextSize(15);
-            s.setGravity(Gravity.CENTER);
-            s.setPadding(0, dp(6), 0, 0);
-            head.addView(s);
+            TextView s = Ui.pill(this, summary, Ui.container(Ui.ACCENT), Ui.ACCENT);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            sl.topMargin = dp(8);
+            head.addView(s, sl);
         }
         LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        hl.bottomMargin = dp(14);
+        hl.bottomMargin = dp(12);
         col.addView(head, hl);
 
-        // Actions
-        Ui.Row call = Ui.row(col, R.drawable.ic_call, Ui.GREEN, getString(R.string.contact_call), null)
-                .onClick(v -> Calls.placeCall(this, number));
-        Ui.row(col, R.drawable.ic_message, Ui.BLUE, getString(R.string.contact_message), null)
-                .onClick(v -> {
-                    try {
-                        startActivity(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)));
-                    } catch (RuntimeException ignored) {
-                    }
-                });
+        // Boutons ronds : חיוג · איש קשר (ou הוספה)
+        LinearLayout call = Ui.action(this, R.drawable.ic_call, Ui.GREEN, getString(R.string.contact_call_short),
+                v -> Calls.placeCall(this, number));
+        View second;
         if (d.contactId > 0) {
             long id = d.contactId;
-            Ui.row(col, R.drawable.ic_person, Ui.PURPLE, getString(R.string.contact_open), null).chevron()
-                    .onClick(v -> startActivity(new Intent(this, ContactActivity.class)
-                            .putExtra(ContactActivity.EXTRA_ID, id)));
-        } else if (!number.isEmpty()) {
-            Ui.row(col, R.drawable.ic_add, Ui.PURPLE, getString(R.string.contact_add), null)
-                    .onClick(v -> startActivity(new Intent(this, ContactEditActivity.class)
+            second = Ui.action(this, R.drawable.ic_person, Ui.BLUE, getString(R.string.contact_open),
+                    v -> startActivity(new Intent(this, ContactActivity.class).putExtra(ContactActivity.EXTRA_ID, id)));
+        } else {
+            second = Ui.action(this, R.drawable.ic_add, Ui.BLUE, getString(R.string.contact_add),
+                    v -> startActivity(new Intent(this, ContactEditActivity.class)
                             .putExtra(ContactEditActivity.EXTRA_NUMBER, number)));
         }
+        if (number.isEmpty()) Ui.actions(col, call);
+        else Ui.actions(col, call, second);
 
         // Enregistrements sans appel correspondant (rare)
         if (!d.loose.isEmpty()) {
             Ui.section(col, getString(R.string.rec_channel));
-            for (File f : d.loose) recordingRow(col, f, d.lengths.get(f), null);
+            LinearLayout card = Ui.card(col);
+            for (File f : d.loose) recordingRow(card, f, d.lengths.get(f));
         }
 
-        // Chaque appel, jour par jour
+        // Chaque appel, jour par jour : une carte par jour
         long day = -1;
+        LinearLayout card = null;
         for (int i = 0; i < d.calls.size(); i++) {
             CallHistory.Item it = d.calls.get(i);
             long dd = CallHistory.dayStart(it.date);
-            if (dd != day) {
+            if (dd != day || card == null) {
                 day = dd;
                 int n = 0;
                 for (CallHistory.Item o : d.calls) if (CallHistory.dayStart(o.date) == dd) n++;
                 Ui.section(col, CallHistory.dayLabel(this, dd) + (n > 1 ? "  ·  " + getString(R.string.calls_count, n) : ""));
+                card = Ui.card(col);
             }
-            String t = kind(it.type) + "  " + CallHistory.time(it.date);
             String sub = it.missed() ? getString(R.string.call_not_answered)
                     : it.duration > 0 ? getString(R.string.call_duration, Calls.duration(it.duration)) : null;
-            Ui.row(col, Ui.roundIcon(this, CallLogActivity.icon(it.type), colorOf(it.type)), t, sub);
+            Ui.Row r = Ui.cardRow(card, Ui.roundIcon(this, CallLogActivity.icon(it.type), colorOf(it.type)),
+                    kind(it.type), sub, CallHistory.time(it.date));
+            if (it.missed()) r.title.setTextColor(0xFFFF9A9A);
             List<File> recs = d.recs.get(i);
-            if (recs != null) for (File f : recs) recordingRow(col, f, d.lengths.get(f), it);
+            if (recs != null) for (File f : recs) recordingRow(card, f, d.lengths.get(f));
         }
         setContentView(scroll);
-        call.view.requestFocus();
+        call.requestFocus();
     }
 
     /** « 5 שיחות היום · שיחה אחרונה: לפני 2 שעות ». */
@@ -232,10 +231,11 @@ public class CallDetailsActivity extends Activity {
         return today > 1 ? getString(R.string.calls_today, today) + "  ·  " + last : last;
     }
 
-    private void recordingRow(LinearLayout col, File f, Long seconds, CallHistory.Item call) {
+    /** Enregistrement : ▶ dans la carte de l'appel ; OK = écouter, appui long = effacer. */
+    private void recordingRow(LinearLayout card, File f, Long seconds) {
         String len = seconds == null || seconds <= 0 ? "" : Calls.duration(seconds);
-        Ui.Row r = Ui.row(col, R.drawable.ic_play, Ui.TEAL, getString(R.string.rec_row, len).trim(),
-                getString(R.string.rec_play));
+        Ui.Row r = Ui.cardRow(card, Ui.roundIcon(this, R.drawable.ic_play, Ui.TEAL),
+                getString(R.string.rec_row, len).trim(), getString(R.string.rec_play), null);
         r.onClick(v -> togglePlay(f, r));
         r.view.setOnLongClickListener(v -> {
             Ui.confirm(this, getString(R.string.rec_delete_q), getString(R.string.rec_delete), Ui.RED, () -> {
@@ -245,10 +245,6 @@ public class CallDetailsActivity extends Activity {
             });
             return true;
         });
-        // un peu en retrait sous l'appel
-        ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) r.view.getLayoutParams();
-        lp.setMarginStart(dp(call == null ? 0 : 28));
-        r.view.setLayoutParams(lp);
     }
 
     private void togglePlay(File f, Ui.Row row) {

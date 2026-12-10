@@ -26,6 +26,7 @@ public class ContactEditActivity extends Activity {
 
     private ContactsStore.Contact old;
     private EditText name;
+    private android.widget.TextView avatar;
     private final List<EditText> numbers = new ArrayList<>();
     private LinearLayout numberBox;
 
@@ -38,12 +39,27 @@ public class ContactEditActivity extends Activity {
         old = id == 0 ? null : ContactsStore.get(this, id);
 
         LinearLayout col = Ui.page(this, getString(old == null ? R.string.contact_new : R.string.contact_edit), null);
+        // Le rond d'initiale suit le nom qu'on écrit
+        avatar = Ui.avatar(this, old == null ? "" : old.name, 72);
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(AppGrid.dp(this, 72), AppGrid.dp(this, 72));
+        al.gravity = android.view.Gravity.CENTER_HORIZONTAL;
+        al.topMargin = AppGrid.dp(this, 4);
+        col.addView(avatar, al);
         Ui.label(col, getString(R.string.contact_name));
         Ui.TextInput nameIn = Ui.textInput(this, getString(R.string.contact_name),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME | InputType.TYPE_TEXT_FLAG_CAP_WORDS,
                 MultiTap.HEBREW);
         name = nameIn.edit;
         col.addView(nameIn.view, matchWrap());
+        name.addTextChangedListener(new android.text.TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
+            @Override public void afterTextChanged(android.text.Editable e) {
+                String n = e.toString().trim();
+                if (n.isEmpty()) Ui.setUnknownAvatar(ContactEditActivity.this, avatar);
+                else Ui.setAvatar(avatar, n);
+            }
+        });
 
         Ui.label(col, getString(R.string.contact_phone));
         numberBox = new LinearLayout(this);
@@ -62,7 +78,8 @@ public class ContactEditActivity extends Activity {
         }
         addNumber("");                              // toujours une case vide pour un numéro de plus
 
-        Button save = Ui.addButton(col, getString(R.string.adv_save), Ui.BLUE);
+        if (name.length() == 0) Ui.setUnknownAvatar(this, avatar);
+        Button save = Ui.addButton(col, getString(R.string.adv_save), Ui.ACCENT);
         save.setOnClickListener(v -> save());
         name.requestFocus();
     }

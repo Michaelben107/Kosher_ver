@@ -82,6 +82,7 @@ jobs:
           APP_APK: ${{ github.workspace }}/apks/kosher-test.apk
           TESTAPP_URL: http://10.0.2.2:8000/testapp.apk
           CATALOG_URL: http://10.0.2.2:8000/catalog.json
+          SHOTS_DIR: ${{ github.workspace }}/shots
         with:
           api-level: ${{ matrix.api }}
           target: google_apis
@@ -90,6 +91,13 @@ jobs:
           disk-size: 3G
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-metrics
           script: python -m pytest -v e2e
+      - name: Captures d'écran (taille du Qin)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: shots-api${{ matrix.api }}
+          path: shots
+          if-no-files-found: ignore
 
   # ------------------------------------------------------------------ publication
   publier:

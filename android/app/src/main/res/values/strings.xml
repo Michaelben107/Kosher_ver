@@ -279,4 +279,7 @@
     <string name="set_auto_record">Record every call</string>
     <string name="set_auto_record_sub">Off: the Record button during the call</string>
     <string name="touch_lock_app">Touch lock</string>
+    <string name="contact_call_short">Call</string>
+    <string name="events_more">+%1$d more</string>
+    <string name="event_add_short">+ Event</string>
 </resources>

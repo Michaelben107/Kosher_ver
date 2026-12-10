@@ -3,15 +3,15 @@ package com.qin.gardien;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Typeface;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * Fiche d'un contact : chaque numéro (OK = appeler), « הודעה », « עריכה », « מחיקה ».
+ * Fiche d'un contact : boutons ronds « חיוג », « עריכה », « מחיקה », puis chaque numéro (OK = appeler).
  * La touche verte appelle le premier numéro.
  */
 public class ContactActivity extends Activity {
@@ -43,50 +43,62 @@ public class ContactActivity extends Activity {
         LinearLayout col = Ui.page(this, "", null);
         col.removeViewAt(0);                       // pas de titre : le grand rond + le nom
 
+        // En-tête : grand rond, nom, premier numéro
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
         head.setGravity(Gravity.CENTER_HORIZONTAL);
-        head.setPadding(0, dp(6), 0, dp(14));
-        head.addView(Ui.avatar(this, contact.name, 92));
+        head.setPadding(0, dp(10), 0, dp(16));
+        head.addView(Ui.avatar(this, contact.name, 88));
         TextView name = new TextView(this);
         name.setText(contact.name.isEmpty() ? contact.firstNumber() : contact.name);
-        name.setTextColor(Ui.WHITE);
+        name.setTextColor(Ui.TEXT);
         name.setTextSize(26);
         name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         name.setGravity(Gravity.CENTER);
-        name.setPadding(0, dp(10), 0, 0);
+        name.setPadding(0, dp(12), 0, 0);
         head.addView(name);
+        if (!contact.name.isEmpty() && !contact.numbers.isEmpty()) {
+            TextView num = new TextView(this);
+            num.setText(contact.firstNumber());
+            num.setTextDirection(View.TEXT_DIRECTION_LTR);
+            num.setTextColor(Ui.SUB);
+            num.setTextSize(15);
+            num.setGravity(Gravity.CENTER);
+            head.addView(num);
+        }
         col.addView(head);
 
-        LinearLayout first = null;
-        for (String n : contact.numbers) {
-            Ui.Row r = Ui.row(col, R.drawable.ic_call, Ui.GREEN, n, getString(R.string.contact_call));
-            r.title.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
-            r.title.setTextAlignment(android.view.View.TEXT_ALIGNMENT_VIEW_START);
-            r.onClick(v -> Calls.placeCall(this, n));
-            if (first == null) first = r.view;
-        }
-        if (!contact.numbers.isEmpty()) {
-            Ui.row(col, R.drawable.ic_message, Ui.BLUE, getString(R.string.contact_message), null)
-                    .onClick(v -> sms(contact.firstNumber()));
-        }
-        Ui.Row edit = Ui.row(col, R.drawable.ic_edit, Ui.PURPLE, getString(R.string.contact_edit), null)
-                .onClick(v -> startActivity(new Intent(this, ContactEditActivity.class)
+        // Boutons ronds : חיוג · עריכה · מחיקה
+        LinearLayout call = Ui.action(this, R.drawable.ic_call, Ui.GREEN, getString(R.string.contact_call_short),
+                v -> { if (!contact.numbers.isEmpty()) Calls.placeCall(this, contact.firstNumber()); });
+        LinearLayout edit = Ui.action(this, R.drawable.ic_edit, Ui.BLUE, getString(R.string.contact_edit),
+                v -> startActivity(new Intent(this, ContactEditActivity.class)
                         .putExtra(ContactEditActivity.EXTRA_ID, contact.id)));
-        Ui.row(col, R.drawable.ic_delete, Ui.RED, getString(R.string.contact_delete), null)
-                .onClick(v -> Ui.confirm(this, getString(R.string.contact_delete_q, contact.name),
+        LinearLayout delete = Ui.action(this, R.drawable.ic_delete, Ui.RED, getString(R.string.contact_delete),
+                v -> Ui.confirm(this, getString(R.string.contact_delete_q, contact.name),
                         getString(R.string.contact_delete), Ui.RED, () -> {
                             ContactsStore.delete(this, contact.id);
                             finish();
                         }));
-        (first != null ? first : edit.view).requestFocus();
-    }
+        if (contact.numbers.isEmpty()) Ui.actions(col, edit, delete);
+        else Ui.actions(col, call, edit, delete);
 
-    private void sms(String number) {
-        try {
-            startActivity(new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", number, null)));
-        } catch (RuntimeException ignored) {
+        // Les numéros (OK = appeler)
+        View first = null;
+        if (!contact.numbers.isEmpty()) {
+            Ui.section(col, getString(R.string.contact_phone));
+            LinearLayout card = Ui.card(col);
+            for (String n : contact.numbers) {
+                Ui.Row r = Ui.cardRow(card, Ui.roundIcon(this, R.drawable.ic_call, Ui.GREEN), n,
+                        getString(R.string.contact_call), null);
+                r.title.setTextDirection(View.TEXT_DIRECTION_LTR);
+                r.title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+                r.title.setTextSize(18);
+                r.onClick(v -> Calls.placeCall(this, n));
+                if (first == null) first = r.view;
+            }
         }
+        (first != null ? first : edit).requestFocus();
     }
 
     @Override

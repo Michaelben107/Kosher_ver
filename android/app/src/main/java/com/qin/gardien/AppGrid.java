@@ -188,8 +188,9 @@ final class AppGrid {
     }
 
     static GradientDrawable bg() {
-        return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.parseColor("#23408E"), Color.parseColor("#16233F")});
+        // Bleu nuit, à peine plus clair en haut (même fond que les pages de réglages).
+        return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{Ui.BG_TOP, Ui.BG, Ui.BG});
     }
 
     static StateListDrawable selector(Context c) {

@@ -35,9 +35,17 @@ import android.widget.TextView;
  */
 final class Ui {
 
+    // Palette « nuit de Jérusalem » : fond bleu nuit, surfaces un ton plus clair, or de la pierre.
     static final int WHITE = 0xFFFFFFFF;
-    static final int SUB = 0xFFB9C4E0;
-    static final int ACCENT = 0xFFFFD54F;
+    static final int TEXT = 0xFFF3F5FA;
+    static final int SUB = 0xFFA6B0CB;
+    static final int ACCENT = 0xFFF5C451;
+    static final int ON_ACCENT = 0xFF2A1E00;
+    static final int BG_TOP = 0xFF1B2440;
+    static final int BG = 0xFF10162A;
+    static final int SURFACE = 0xFF1C2439;
+    static final int SURFACE_HI = 0xFF2A3454;
+    static final int LINE = 0x17FFFFFF;
     static final int BLUE = 0xFF3D63C9;
     static final int GREEN = 0xFF2E9E62;
     static final int RED = 0xFFD64545;
@@ -46,20 +54,26 @@ final class Ui {
     static final int TEAL = 0xFF1E9AA0;
     static final int GREY = 0xFF6B7490;
     static final int CARD = 0x1FFFFFFF;
-    static final int DIALOG = 0xFF1C2D57;
+    static final int DIALOG = 0xFF1E2741;
 
     // ------------------------------------------------------------ fonds
 
     /** Fond d'une ligne : discret, et un vrai cadre blanc quand elle est choisie (flèches) ou touchée. */
     static Drawable rowBg(Context c) {
-        return stateBg(c, CARD, 18);
+        return stateBg(c, SURFACE, 20);
     }
 
+    /** Fond de page : bleu nuit, à peine plus clair en haut. */
+    static Drawable pageBg() {
+        return new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{BG_TOP, BG, BG});
+    }
+
+    /** Ligne choisie avec les flèches : un ton plus clair et un fin cadre doré. */
     static Drawable stateBg(Context c, int color, int radiusDp) {
         GradientDrawable on = new GradientDrawable();
-        on.setColor(blend(color, 0x40FFFFFF));
+        on.setColor(Color.alpha(color) < 0x30 ? blend(SURFACE_HI, color) : blend(color, 0x22FFFFFF));
         on.setCornerRadius(dp(c, radiusDp));
-        on.setStroke(dp(c, 3), WHITE);
+        on.setStroke(dp(c, 2), isGold(color) ? WHITE : ACCENT);
         GradientDrawable off = new GradientDrawable();
         off.setColor(color);
         off.setCornerRadius(dp(c, radiusDp));
@@ -69,6 +83,99 @@ final class Ui {
         s.addState(new int[]{android.R.attr.state_selected}, on);
         s.addState(new int[]{}, off);
         return s;
+    }
+
+    private static boolean isGold(int color) {
+        return Math.abs(Color.red(color) - Color.red(ACCENT)) < 24 && Math.abs(Color.green(color) - Color.green(ACCENT)) < 24
+                && Math.abs(Color.blue(color) - Color.blue(ACCENT)) < 40 && Color.alpha(color) > 0xC0;
+    }
+
+    /** Fond « tonal » d'une couleur : la couleur fondue dans la nuit (icônes, pastilles). */
+    static int container(int color) {
+        return blend(0xFF161D31, (color & 0x00FFFFFF) | 0x5C000000);
+    }
+
+    /** Couleur claire de la même teinte, pour l'icône posée sur container(). */
+    static int onContainer(int color) {
+        return blend(color | 0xFF000000, 0x80FFFFFF);
+    }
+
+    /** Fond plat qui suit l'état (choisi = cadre doré), sans couleur au repos. */
+    static Drawable flatBg(Context c, int radiusDp) {
+        return stateBg(c, 0x00000000, radiusDp);
+    }
+
+    /** Sélecteur des listes : la ligne choisie s'éclaire avec un cadre doré. */
+    static Drawable listSelector(Context c) {
+        GradientDrawable on = new GradientDrawable();
+        on.setColor(SURFACE_HI);
+        on.setCornerRadius(dp(c, 18));
+        on.setStroke(dp(c, 2), ACCENT);
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_pressed}, on);
+        s.addState(new int[]{android.R.attr.state_focused}, on);
+        s.addState(new int[]{android.R.attr.state_selected}, on);
+        s.addState(new int[]{}, new ColorDrawable(Color.TRANSPARENT));
+        return s;
+    }
+
+    /** Petite pastille arrondie (compteur, fête, paracha…). */
+    static TextView pill(Context c, String text, int bg, int fg) {
+        TextView t = new TextView(c);
+        t.setText(text);
+        t.setTextColor(fg);
+        t.setTextSize(13);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setPadding(dp(c, 10), dp(c, 3), dp(c, 10), dp(c, 3));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(bg);
+        g.setCornerRadius(dp(c, 999));
+        t.setBackground(g);
+        return t;
+    }
+
+    /** Pastille dans un texte : « חנה  3 ». */
+    static final class PillSpan extends android.text.style.ReplacementSpan {
+        private final int bg;
+        private final int fg;
+        private final float pad;
+        private final float scale;
+
+        PillSpan(Context c, int bg, int fg) {
+            this.bg = bg;
+            this.fg = fg;
+            this.pad = dp(c, 7);
+            this.scale = 0.78f;
+        }
+
+        @Override
+        public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
+            float old = paint.getTextSize();
+            paint.setTextSize(old * scale);
+            float w = paint.measureText(text, start, end);
+            paint.setTextSize(old);
+            return Math.round(w + 2 * pad);
+        }
+
+        @Override
+        public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom,
+                         Paint paint) {
+            float old = paint.getTextSize();
+            int oldColor = paint.getColor();
+            paint.setTextSize(old * scale);
+            float w = paint.measureText(text, start, end);
+            Paint.FontMetrics m = paint.getFontMetrics();
+            float h = (m.descent - m.ascent) + pad * 0.6f;
+            float cy = y + (m.ascent + m.descent) / 2f;
+            paint.setColor(bg);
+            canvas.drawRoundRect(x, cy - h / 2f, x + w + 2 * pad, cy + h / 2f, h / 2f, h / 2f, paint);
+            paint.setColor(fg);
+            canvas.drawText(text, start, end, x + pad, y, paint);
+            paint.setTextSize(old);
+            paint.setColor(oldColor);
+        }
     }
 
     /** Superpose une couleur transparente sur une autre (pour éclaircir un fond). */
@@ -87,12 +194,12 @@ final class Ui {
         return g;
     }
 
-    /** Icône blanche dans un rond de couleur. */
+    /** Icône claire dans un rond « tonal » de la même couleur (style Android moderne). */
     static Drawable roundIcon(Context c, int icon, int color) {
         Drawable ic = c.getDrawable(icon).mutate();
-        ic.setTint(WHITE);
-        LayerDrawable d = new LayerDrawable(new Drawable[]{circle(color), ic});
-        int pad = dp(c, 8);
+        ic.setTint(onContainer(color));
+        LayerDrawable d = new LayerDrawable(new Drawable[]{circle(container(color)), ic});
+        int pad = dp(c, 9);
         d.setLayerInset(1, pad, pad, pad, pad);
         return d;
     }
@@ -102,17 +209,34 @@ final class Ui {
         TextView t = new TextView(c);
         String n = name == null ? "" : name.trim();
         t.setText(n.isEmpty() ? "#" : n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase());
-        t.setTextColor(WHITE);
-        t.setTextSize(sizeDp * 0.42f);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
+        t.setTextColor(AVATAR_TEXT);
+        t.setTextSize(sizeDp * 0.40f);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         t.setGravity(Gravity.CENTER);
         t.setBackground(circle(avatarColor(n)));
         t.setLayoutParams(new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
         return t;
     }
 
-    static final int[] AVATAR_COLORS = {0xFF3D63C9, 0xFF2E9E62, 0xFF7B5BD6, 0xFFE58A2E, 0xFF1E9AA0,
-            0xFFC2407A, 0xFF5A8F29, 0xFFB5652B};
+    static final int[] AVATAR_COLORS = {0xFFA8C7FA, 0xFF9ED6B0, 0xFFD3BFFF, 0xFFFFC08A, 0xFF8ED7D2,
+            0xFFF5A8C8, 0xFFC9DB8E, 0xFFE9C79B};
+    static final int AVATAR_TEXT = 0xFF1A2033;
+
+    /** Met à jour un rond d'initiale déjà affiché (listes). */
+    static void setAvatar(TextView t, String name) {
+        String n = name == null ? "" : name.trim();
+        t.setText(n.isEmpty() ? "#" : n.substring(0, n.offsetByCodePoints(0, 1)).toUpperCase());
+        t.setTextColor(AVATAR_TEXT);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(circle(avatarColor(n)));
+    }
+
+    /** Rond gris avec une silhouette : numéro inconnu. */
+    static void setUnknownAvatar(Context c, TextView t) {
+        t.setText("");
+        t.setBackground(roundIcon(c, R.drawable.ic_person, GREY));
+    }
 
     /** Toujours la même couleur pour le même nom (pur, testable). */
     static int avatarColor(String name) {
@@ -125,17 +249,13 @@ final class Ui {
     /** Page avec défilement : grand titre en haut ; renvoie la colonne où ajouter les lignes. */
     static LinearLayout page(Activity a, String title, String subtitle) {
         ScrollView scroll = new ScrollView(a);
-        scroll.setBackground(AppGrid.bg());
+        scroll.setBackground(pageBg());
         scroll.setFillViewport(true);
         LinearLayout col = new LinearLayout(a);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setPadding(dp(a, 12), dp(a, 26), dp(a, 12), dp(a, 18));
+        col.setPadding(dp(a, 12), dp(a, 22), dp(a, 12), dp(a, 18));
         scroll.addView(col);
-        TextView t = new TextView(a);
-        t.setText(title);
-        t.setTextColor(WHITE);
-        t.setTextSize(26);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        TextView t = title(a, title);
         t.setPadding(dp(a, 6), 0, dp(a, 6), subtitle == null ? dp(a, 12) : 0);
         col.addView(t);
         if (subtitle != null) {
@@ -150,13 +270,26 @@ final class Ui {
         return col;
     }
 
+    /** Grand titre de page (au début de la ligne, comme Android aujourd'hui). */
+    static TextView title(Context c, String text) {
+        TextView t = new TextView(c);
+        t.setText(text);
+        t.setTextColor(TEXT);
+        t.setTextSize(28);
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        return t;
+    }
+
     static TextView section(LinearLayout parent, String text) {
         TextView t = new TextView(parent.getContext());
         t.setText(text);
         t.setTextColor(ACCENT);
         t.setTextSize(14);
-        t.setTypeface(Typeface.DEFAULT_BOLD);
-        t.setPadding(dp(parent.getContext(), 8), dp(parent.getContext(), 18), dp(parent.getContext(), 8),
+        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        t.setPadding(dp(parent.getContext(), 10), dp(parent.getContext(), 16), dp(parent.getContext(), 10),
                 dp(parent.getContext(), 6));
         parent.addView(t);
         return t;
@@ -222,15 +355,15 @@ final class Ui {
         LinearLayout v = new LinearLayout(c);
         v.setOrientation(LinearLayout.HORIZONTAL);
         v.setGravity(Gravity.CENTER_VERTICAL);
-        v.setMinimumHeight(dp(c, 66));
-        v.setPadding(dp(c, 12), dp(c, 10), dp(c, 12), dp(c, 10));
+        v.setMinimumHeight(dp(c, 62));
+        v.setPadding(dp(c, 14), dp(c, 9), dp(c, 14), dp(c, 9));
         v.setBackground(rowBg(c));
         v.setFocusable(true);
         v.setClickable(true);
         if (icon != null) {
             ImageView iv = new ImageView(c);
             iv.setImageDrawable(icon);
-            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(c, 42), dp(c, 42));
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(c, 40), dp(c, 40));
             ip.setMarginEnd(dp(c, 14));
             v.addView(iv, ip);
         }
@@ -238,12 +371,12 @@ final class Ui {
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView t = new TextView(c);
         t.setText(title);
-        t.setTextColor(WHITE);
-        t.setTextSize(18);
+        t.setTextColor(TEXT);
+        t.setTextSize(17);
         texts.addView(t);
         TextView s = new TextView(c);
         s.setTextColor(SUB);
-        s.setTextSize(14);
+        s.setTextSize(13.5f);
         texts.addView(s);
         v.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout end = new LinearLayout(c);
@@ -254,8 +387,124 @@ final class Ui {
         v.addView(end, ep);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(c, 8);
+        lp.bottomMargin = dp(c, 6);
         parent.addView(v, lp);
+        return new Row(v, t, s, end).summary(summary);
+    }
+
+    // ------------------------------------------------------------ fiches : boutons ronds, cartes groupées
+
+    /** Bouton rond « tonal » avec son nom dessous (fiche contact, fiche d'appel). */
+    static LinearLayout action(Context c, int icon, int color, String label, View.OnClickListener click) {
+        LinearLayout v = new LinearLayout(c);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setGravity(Gravity.CENTER_HORIZONTAL);
+        v.setPadding(dp(c, 4), dp(c, 8), dp(c, 4), dp(c, 8));
+        v.setBackground(flatBg(c, 20));
+        v.setFocusable(true);
+        v.setClickable(true);
+        v.setOnClickListener(click);
+        ImageView iv = new ImageView(c);
+        iv.setImageDrawable(roundIcon(c, icon, color));
+        v.addView(iv, new LinearLayout.LayoutParams(dp(c, 52), dp(c, 52)));
+        TextView t = new TextView(c);
+        t.setText(label);
+        t.setTextColor(TEXT);
+        t.setTextSize(13.5f);
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setPadding(0, dp(c, 6), 0, 0);
+        v.addView(t);
+        return v;
+    }
+
+    /** Rangée de boutons ronds, répartis sur la largeur. */
+    static LinearLayout actions(LinearLayout parent, View... buttons) {
+        LinearLayout row = new LinearLayout(parent.getContext());
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER);
+        for (View b : buttons) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            lp.setMargins(dp(parent.getContext(), 3), 0, dp(parent.getContext(), 3), 0);
+            row.addView(b, lp);
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(parent.getContext(), 10);
+        parent.addView(row, lp);
+        return row;
+    }
+
+    /** Carte qui regroupe plusieurs petites lignes (séparées par un trait fin). */
+    static LinearLayout card(LinearLayout parent) {
+        Context c = parent.getContext();
+        LinearLayout card = new LinearLayout(c);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(c, 4), dp(c, 4), dp(c, 4), dp(c, 4));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(SURFACE);
+        g.setCornerRadius(dp(c, 20));
+        card.setBackground(g);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = dp(c, 8);
+        parent.addView(card, lp);
+        return card;
+    }
+
+    /** Petite ligne dans une carte : icône, titre, sous-titre, et à la fin une valeur. */
+    static Row cardRow(LinearLayout card, Drawable icon, String title, CharSequence summary, String endText) {
+        Context c = card.getContext();
+        if (card.getChildCount() > 0) {
+            View line = new View(c);
+            line.setBackgroundColor(LINE);
+            LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
+            ll.setMarginStart(dp(c, icon != null ? 54 : 14));
+            ll.setMarginEnd(dp(c, 14));
+            card.addView(line, ll);
+        }
+        LinearLayout v = new LinearLayout(c);
+        v.setOrientation(LinearLayout.HORIZONTAL);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setMinimumHeight(dp(c, 52));
+        v.setPadding(dp(c, 10), dp(c, 7), dp(c, 12), dp(c, 7));
+        v.setBackground(flatBg(c, 16));
+        v.setFocusable(true);
+        v.setClickable(true);
+        if (icon != null) {
+            ImageView iv = new ImageView(c);
+            iv.setImageDrawable(icon);
+            LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(dp(c, 32), dp(c, 32));
+            ip.setMarginEnd(dp(c, 12));
+            v.addView(iv, ip);
+        }
+        LinearLayout texts = new LinearLayout(c);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView t = new TextView(c);
+        t.setText(title);
+        t.setTextColor(TEXT);
+        t.setTextSize(16);
+        texts.addView(t);
+        TextView s = new TextView(c);
+        s.setTextColor(SUB);
+        s.setTextSize(13);
+        texts.addView(s);
+        v.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout end = new LinearLayout(c);
+        end.setGravity(Gravity.CENTER_VERTICAL);
+        if (endText != null) {
+            TextView e = new TextView(c);
+            e.setText(endText);
+            e.setTextColor(SUB);
+            e.setTextSize(14);
+            end.addView(e);
+        }
+        LinearLayout.LayoutParams ep = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        ep.setMarginStart(dp(c, 8));
+        v.addView(end, ep);
+        card.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
         return new Row(v, t, s, end).summary(summary);
     }
 
@@ -311,20 +560,20 @@ final class Ui {
         Button b = new Button(c);
         b.setText(text);
         b.setAllCaps(false);
-        b.setTextSize(18);
-        b.setTextColor(WHITE);
+        b.setTextSize(17);
+        b.setTextColor(isGold(color) ? ON_ACCENT : WHITE);
         b.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        b.setBackground(stateBg(c, color, 26));
+        b.setBackground(stateBg(c, color, 999));
         b.setStateListAnimator(null);
-        b.setMinHeight(dp(c, 56));
+        b.setMinHeight(dp(c, 52));
         return b;
     }
 
     static Button addButton(LinearLayout parent, String text, int color) {
         Button b = button(parent.getContext(), text, color);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(parent.getContext(), 58));
-        lp.topMargin = dp(parent.getContext(), 10);
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(parent.getContext(), 54));
+        lp.topMargin = dp(parent.getContext(), 14);
         parent.addView(b, lp);
         return b;
     }
@@ -334,13 +583,13 @@ final class Ui {
     static EditText field(Context c, String hint, int inputType) {
         EditText e = new EditText(c);
         e.setHint(hint);
-        e.setHintTextColor(0x99B9C4E0);
-        e.setTextColor(WHITE);
-        e.setTextSize(20);
+        e.setHintTextColor(0x99A6B0CB);
+        e.setTextColor(TEXT);
+        e.setTextSize(19);
         e.setSingleLine(true);
         e.setInputType(inputType);
         e.setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12));
-        e.setBackground(stateBg(c, 0x26FFFFFF, 16));
+        e.setBackground(stateBg(c, SURFACE, 16));
         e.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         return e;
     }
@@ -364,29 +613,45 @@ final class Ui {
     }
 
     static TextInput textInput(Context c, String hint, int inputType, int startMode) {
+        return textInput(c, hint, inputType, startMode, 0, 16);
+    }
+
+    /** Champ en forme de pilule : [icône] texte … [אב] [clavier] ; cadre doré quand on y écrit. */
+    static TextInput textInput(Context c, String hint, int inputType, int startMode, int icon, int radiusDp) {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setBackground(stateBg(c, SURFACE, radiusDp));
+        row.setAddStatesFromChildren(true);
+        row.setPadding(dp(c, icon != 0 ? 14 : 4), dp(c, 4), dp(c, 6), dp(c, 4));
+        if (icon != 0) {
+            ImageView iv = new ImageView(c);
+            iv.setImageResource(icon);
+            iv.setColorFilter(SUB);
+            row.addView(iv, new LinearLayout.LayoutParams(dp(c, 22), dp(c, 22)));
+        }
         EditText e = field(c, hint, inputType);
+        e.setBackground(null);
+        e.setPadding(dp(c, 10), dp(c, 10), dp(c, 8), dp(c, 10));
         row.addView(e, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView chip = new TextView(c);
         chip.setTextColor(ACCENT);
-        chip.setTextSize(15);
-        chip.setTypeface(Typeface.DEFAULT_BOLD);
+        chip.setTextSize(14);
+        chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         chip.setGravity(Gravity.CENTER);
         chip.setPadding(dp(c, 10), 0, dp(c, 10), 0);
-        chip.setBackground(stateBg(c, 0x26FFFFFF, 14));
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(c, 44));
-        cp.setMarginStart(dp(c, 6));
+        chip.setBackground(stateBg(c, container(ACCENT), 999));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(c, 34));
+        cp.setMarginStart(dp(c, 4));
         row.addView(chip, cp);
         ImageView kb = new ImageView(c);
         kb.setImageResource(R.drawable.ic_keyboard);
-        kb.setColorFilter(WHITE);
-        kb.setPadding(dp(c, 9), dp(c, 9), dp(c, 9), dp(c, 9));
-        kb.setBackground(stateBg(c, 0x26FFFFFF, 14));
+        kb.setColorFilter(SUB);
+        kb.setPadding(dp(c, 7), dp(c, 7), dp(c, 7), dp(c, 7));
+        kb.setBackground(flatBg(c, 999));
         kb.setClickable(true);
-        LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(dp(c, 44), dp(c, 44));
-        kp.setMarginStart(dp(c, 6));
+        LinearLayout.LayoutParams kp = new LinearLayout.LayoutParams(dp(c, 38), dp(c, 38));
+        kp.setMarginStart(dp(c, 2));
         row.addView(kb, kp);
         MultiTap tap = MultiTap.attach(e, startMode);
         tap.listener = mode -> chip.setText(MultiTap.modeName(mode));
@@ -455,7 +720,7 @@ final class Ui {
         LinearLayout col = dialogColumn(a, title);
         ListView list = new ListView(a);
         list.setDivider(null);
-        list.setSelector(AppGrid.selector(a));
+        list.setSelector(listSelector(a));
         list.setDrawSelectorOnTop(false);
         list.setAdapter(new BaseAdapter() {
             @Override public int getCount() { return items.length; }

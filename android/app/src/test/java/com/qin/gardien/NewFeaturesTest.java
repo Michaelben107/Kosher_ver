@@ -380,4 +380,19 @@ public class NewFeaturesTest {
         assertFalse(CallKeysService.isSideKey(android.view.KeyEvent.KEYCODE_VOLUME_UP));
         assertFalse(CallKeysService.isSideKey(android.view.KeyEvent.KEYCODE_MENU));
     }
+
+    @Test
+    public void calendarShowsOnlyNeededWeeks() {
+        assertEquals(5, HebrewCalendarActivity.weeksShown(2, 31));   // décembre 2026 : commence un mardi
+        assertEquals(4, HebrewCalendarActivity.weeksShown(0, 28));   // février qui commence un dimanche
+        assertEquals(6, HebrewCalendarActivity.weeksShown(6, 31));
+    }
+
+    @Test
+    public void contactLetterHeaders() {
+        assertEquals("ד", ContactsActivity.letterOf("דוד"));
+        assertEquals("A", ContactsActivity.letterOf("avi"));
+        assertEquals("#", ContactsActivity.letterOf("050"));
+        assertEquals("#", ContactsActivity.letterOf(""));
+    }
 }

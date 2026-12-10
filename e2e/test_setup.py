@@ -363,3 +363,100 @@ def test_10_content_guard_leaves_normal_text():
     time.sleep(4)
     assert TESTAPP in current_focus(), "une appli au contenu normal a été bloquée à tort"
     sh("input", "keyevent", "3")
+
+
+# ---------------------------------------------------------------------------------------------
+# Captures d'écran à la taille du Qin J36 (480 x 640, hébreu, texte 115 %) pour vérifier le
+# design. Ne fait jamais échouer les tests ; seulement sur Android 13 (langue par appli).
+SHOTS = os.environ.get("SHOTS_DIR")
+
+
+def _shot(name):
+    time.sleep(2.5)
+    sh("screencap", "-p", "/sdcard/shot.png")
+    adb("pull", "/sdcard/shot.png", os.path.join(SHOTS, name + ".png"))
+
+
+def _add_contact(name, phone):
+    sh("content", "insert", "--uri", "content://com.android.contacts/raw_contacts",
+       "--bind", "account_type:n:", "--bind", "account_name:n:")
+    ids = [int(x) for x in re.findall(r"_id=(\d+)", sh("content", "query", "--uri",
+                                                         "content://com.android.contacts/raw_contacts",
+                                                         "--projection", "_id"))]
+    if not ids:
+        return
+    rid = str(max(ids))
+    sh("content", "insert", "--uri", "content://com.android.contacts/data", "--bind", "raw_contact_id:i:" + rid,
+       "--bind", "mimetype:s:vnd.android.cursor.item/name", "--bind", "data1:s:" + name)
+    sh("content", "insert", "--uri", "content://com.android.contacts/data", "--bind", "raw_contact_id:i:" + rid,
+       "--bind", "mimetype:s:vnd.android.cursor.item/phone_v2", "--bind", "data1:s:" + phone,
+       "--bind", "data2:i:2")
+
+
+def _add_call(number, kind, minutes_ago, duration):
+    when = int(time.time() * 1000) - minutes_ago * 60_000
+    sh("content", "insert", "--uri", "content://call_log/calls", "--bind", "number:s:" + number,
+       "--bind", "type:i:%d" % kind, "--bind", "date:l:%d" % when, "--bind", "duration:l:%d" % duration,
+       "--bind", "new:i:0")
+
+
+def test_99_screenshots_qin_size():
+    if not SHOTS:
+        return
+    try:
+        if int(sh("getprop", "ro.build.version.sdk").strip() or 0) < 33:
+            return
+    except ValueError:
+        return
+    os.makedirs(SHOTS, exist_ok=True)
+    try:
+        for perm in ("READ_CONTACTS", "WRITE_CONTACTS", "READ_CALL_LOG", "WRITE_CALL_LOG"):
+            sh("pm", "grant", PKG, "android.permission." + perm)
+        for name, phone in (("חנה", "0501234567"), ("דוד", "0527654321"), ("אבא", "0549876543"),
+                            ("משה", "0533334444"), ("רבקה", "0581112222"), ("Avi", "0505556666")):
+            _add_contact(name, phone)
+        _add_call("0501234567", 3, 25, 0)            # חנה : manqué
+        _add_call("0501234567", 1, 70, 125)          # חנה : reçu
+        _add_call("0501234567", 2, 190, 42)          # חנה : composé
+        _add_call("0778889999", 1, 240, 61)          # inconnu
+        _add_call("0527654321", 2, 60 * 26, 300)     # דוד hier
+        sh("cmd", "locale", "set-app-locales", PKG, "--user", "0", "--locales", "he-IL")
+        sh("wm", "size", "480x640")
+        sh("wm", "density", "240")
+        sh("settings", "put", "system", "font_scale", "1.15")
+        sh("am", "force-stop", PKG)
+        time.sleep(2)
+
+        sh("am", "start", "-W", "-n", f"{PKG}/.HebrewCalendarActivity")
+        _shot("01_calendar")
+        sh("input", "keyevent", "DPAD_LEFT")
+        sh("input", "keyevent", "DPAD_LEFT")
+        _shot("02_calendar_moved")
+        sh("input", "keyevent", "ENTER")
+        _shot("03_day")
+        sh("input", "keyevent", "BACK")
+        sh("am", "start", "-W", "-n", f"{PKG}/.ContactsActivity")
+        _shot("04_contacts")
+        sh("input", "keyevent", "ENTER")
+        _shot("05_contact")
+        sh("input", "keyevent", "BACK")
+        sh("am", "start", "-W", "-n", f"{PKG}/.ContactEditActivity", "-a", "android.intent.action.INSERT",
+           "-t", "vnd.android.cursor.dir/contact", "--es", "phone", "0501230000")
+        time.sleep(1)
+        hide_keyboard()
+        _shot("06_contact_new")
+        sh("input", "keyevent", "BACK")
+        sh("am", "start", "-W", "-n", f"{PKG}/.CallLogActivity")
+        _shot("07_calls")
+        sh("input", "keyevent", "ENTER")
+        _shot("08_call_details")
+        sh("input", "keyevent", "BACK")
+        sh("am", "start", "-W", "-n", f"{PKG}/.DialerActivity")
+        _shot("09_dialer")
+    except Exception as e:                              # jamais bloquant
+        print("captures :", e)
+    finally:
+        sh("wm", "size", "reset")
+        sh("wm", "density", "reset")
+        sh("settings", "put", "system", "font_scale", "1.0")
+        sh("input", "keyevent", "HOME")
