@@ -173,7 +173,9 @@ public class CallKeysService extends AccessibilityService {
         }
         String digit = digitFor(code);
         if (digit == null) return false;
-        boolean call = inCall();
+        // Tonalités seulement quand l'écran d'appel est devant : pendant un appel, dans WhatsApp,
+        // le menu ou le code, les chiffres restent des chiffres.
+        boolean call = inCall() && callScreenInFront();
         // Journal seulement dans la version de test, et seulement pendant un appel
         // (jamais les touches tapées ailleurs, comme le PIN).
         if (call && e.getAction() == KeyEvent.ACTION_DOWN) log("touche " + digit);
@@ -230,6 +232,19 @@ public class CallKeysService extends AccessibilityService {
         if (keyCode == KeyEvent.KEYCODE_STAR || keyCode == KeyEvent.KEYCODE_NUMPAD_MULTIPLY) return "*";
         if (keyCode == KeyEvent.KEYCODE_POUND) return "#";
         return null;
+    }
+
+    /** Notre écran d'appel est affiché (ou celui de l'appli Téléphone d'origine, si c'est elle). */
+    private boolean callScreenInFront() {
+        if (Calls.screenShown) return true;
+        String d = dialerPackage();
+        if (d == null || d.equals(getPackageName())) return false;
+        try {
+            AccessibilityNodeInfo r = getRootInActiveWindow();
+            return r != null && r.getPackageName() != null && d.contentEquals(r.getPackageName());
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     private boolean inCall() {
