@@ -111,6 +111,14 @@ jobs:
         with:
           name: apks
           path: apks
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: shots-api33
+          path: shots
+      - name: Captures d'écran en zip
+        run: |
+          if [ -d shots ] && [ -n "$(ls -A shots)" ]; then cd shots && zip -q ../captures.zip *.png; fi
       - name: Préparer l'installeur PC (Windows)
         run: |
           mkdir -p KosherInstaller/platform-tools
@@ -138,3 +146,4 @@ jobs:
           files: |
             KosherInstaller.zip
             apks/kosher.apk
+            captures.zip
