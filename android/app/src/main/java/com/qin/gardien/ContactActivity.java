@@ -98,7 +98,9 @@ public class ContactActivity extends Activity {
                 if (first == null) first = r.view;
             }
         }
-        (first != null ? first : edit).requestFocus();
+        View start = first != null ? first : edit;
+        start.setFocusedByDefault(true);           // même après un toucher, la 1re flèche va là
+        start.requestFocus();
     }
 
     @Override

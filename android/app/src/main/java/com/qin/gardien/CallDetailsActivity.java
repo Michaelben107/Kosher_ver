@@ -217,6 +217,7 @@ public class CallDetailsActivity extends Activity {
             if (recs != null) for (File f : recs) recordingRow(card, f, d.lengths.get(f));
         }
         setContentView(scroll);
+        call.setFocusedByDefault(true);
         call.requestFocus();
     }
 

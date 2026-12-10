@@ -84,11 +84,10 @@ public class HebrewCalendarActivity extends Activity {
                 RectF in = new RectF(r.left + stroke / 2, r.top + stroke / 2, r.right - stroke / 2, r.bottom - stroke / 2);
                 c.drawRoundRect(in, rad, rad, paint);
             }
-            if (dot != 0) {                       // petit trait sous le jour = rendez-vous
+            if (dot != 0) {                       // point dans le coin = rendez-vous ce jour-là
                 paint.setStyle(Paint.Style.FILL);
                 paint.setColor(dot);
-                float cx = r.centerX(), w = dotR * 2.6f, y = r.bottom - dotR * 1.6f;
-                c.drawRoundRect(cx - w, y - dotR / 2f, cx + w, y + dotR / 2f, dotR / 2f, dotR / 2f, paint);
+                c.drawCircle(r.left + dotR * 2.1f, r.top + dotR * 2.1f, dotR, paint);
             }
         }
 
@@ -173,7 +172,7 @@ public class HebrewCalendarActivity extends Activity {
                 t.setOnClickListener(v -> tap(i));
                 t.setFocusable(false);
                 t.setFocusableInTouchMode(false);
-                DayBg bg = new DayBg(dp(14), dp(2), dp(2.2f), dp(2));
+                DayBg bg = new DayBg(dp(14), dp(2), dp(2.6f), dp(2));
                 t.setBackground(bg);
                 cells[i] = t;
                 cellBgs[i] = bg;

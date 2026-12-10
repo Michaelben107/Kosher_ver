@@ -201,6 +201,7 @@ public class LuachActivity extends Activity {
         Ui.Row add = Ui.row(content, R.drawable.ic_add, Ui.BLUE, getString(R.string.event_new), null)
                 .onClick(v -> startActivity(new android.content.Intent(this, EventEditActivity.class)
                         .putExtra(EventEditActivity.EXTRA_DATE, day.getTimeInMillis())));
+        add.view.setFocusedByDefault(true);
         add.view.requestFocus();
 
         // Zmanim
