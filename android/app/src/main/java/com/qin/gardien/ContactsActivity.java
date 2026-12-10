@@ -280,7 +280,9 @@ public class ContactsActivity extends Activity {
         }
         adapter.notifyDataSetChanged();
         if (!search.hasFocus()) list.requestFocus();
-        list.setSelection(first < 0 ? 0 : first);
+        // Le premier contact est choisi, mais « איש קשר חדש » et la lettre restent visibles au-dessus.
+        if (first < 0) list.setSelection(0);
+        else list.setSelectionFromTop(first, first == 1 ? dp(62) : dp(62) + dp(34) * (first - 1));
     }
 
     private ContactsStore.Contact selectedContact() {

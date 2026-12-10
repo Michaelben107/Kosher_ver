@@ -169,7 +169,7 @@ public class CallLogActivity extends Activity {
         list.requestFocus();
         int first = firstGroup();
         if (backPos >= 0 && backPos < lines.size() && lines.get(backPos).group != null) list.setSelection(backPos);
-        else if (first >= 0) list.setSelection(first);
+        else if (first >= 0) list.setSelectionFromTop(first, dp(36));   // le titre « היום » reste visible
         backPos = -1;
     }
 
@@ -250,8 +250,6 @@ public class CallLogActivity extends Activity {
 
         StringBuilder sb = new StringBuilder(kind(last.type)).append("  ").append(CallHistory.time(last.date));
         if (!last.missed() && last.duration > 0) sb.append("  ·  ").append(Calls.duration(last.duration));
-        int missed = g.missed();
-        if (missed > 0 && missed < g.count()) sb.append("  ·  ").append(missed).append(" ✕");
         when.setText(sb);
         when.setTextColor(last.missed() ? 0xFFFFB4B4 : Ui.SUB);
         Drawable ic = getDrawable(icon(last.type)).mutate();

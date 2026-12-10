@@ -78,6 +78,10 @@ echo === global ===
 "%ADB%" shell settings list global
 echo === touches ===
 "%ADB%" shell getevent -pl
+echo === ecran ===
+"%ADB%" shell wm size
+"%ADB%" shell wm density
+"%ADB%" shell getprop ro.sf.lcd_density
 echo === dialer ===
 "%ADB%" shell cmd package resolve-activity --brief -a android.intent.action.DIAL
 ) > "%~dp0diag_telephone.txt" 2>&1
