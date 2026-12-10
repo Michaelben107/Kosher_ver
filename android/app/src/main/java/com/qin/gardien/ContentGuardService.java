@@ -134,7 +134,7 @@ public class ContentGuardService extends AccessibilityService {
                 }
             }
         }
-        if (pkg.isEmpty() || exempt.contains(pkg)) return;
+        if (pkg.isEmpty() || exempt.contains(pkg) || trusted(pkg)) return;
 
         long now = System.currentTimeMillis();
         if (now - lastScan < MIN_INTERVAL_MS) return;
@@ -165,6 +165,15 @@ public class ContentGuardService extends AccessibilityService {
             }
         });
         Log.i(TAG, "contenu bloqué");  // aucun détail : ni le mot, ni le texte
+    }
+
+    /**
+     * Applis sans contenu à lire, que l'on ne surveille pas : la télécommande Mi (son écran
+     * « accepter les conditions » contient des mots du texte juridique qui la faisaient fermer).
+     */
+    static boolean trusted(String pkg) {
+        String p = pkg.toLowerCase(Locale.ROOT);
+        return p.contains("remotecontrol") || p.startsWith("com.duokan.") || p.contains(".tvassistant");
     }
 
     // ---------------------------------------------------------------- analyse

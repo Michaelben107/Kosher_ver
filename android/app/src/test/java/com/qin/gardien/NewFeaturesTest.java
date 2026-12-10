@@ -395,4 +395,11 @@ public class NewFeaturesTest {
         assertEquals("#", ContactsActivity.letterOf("050"));
         assertEquals("#", ContactsActivity.letterOf(""));
     }
+
+    @Test
+    public void miRemoteIsNotScanned() {
+        assertTrue(ContentGuardService.trusted("com.duokan.phone.remotecontroller"));
+        assertTrue(ContentGuardService.trusted("com.xiaomi.mitv.phone.remotecontroller"));
+        assertFalse(ContentGuardService.trusted("com.whatsapp"));
+    }
 }
