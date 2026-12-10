@@ -223,14 +223,17 @@ final class Policy {
         long since = System.currentTimeMillis() - withinMs;
         android.content.pm.PackageManager pm = c.getPackageManager();
         Set<String> allow = getSet(c, "allow");
+        Set<String> off = getSet(c, "user_off");
         StringBuilder added = new StringBuilder();
         for (android.content.pm.PackageInfo pi : pm.getInstalledPackages(
                 android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES)) {
             String p = pi.packageName;
             if (p.equals(c.getPackageName()) || pi.applicationInfo == null) continue;
             if ((pi.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0) continue;
-            if (Math.max(pi.firstInstallTime, pi.lastUpdateTime) < since) continue;
-            if (isBlocked(c, p)) continue;
+            // Seulement une vraie première installation (pas une mise à jour remise par le PC),
+            // et jamais une appli éteinte à la main.
+            if (pi.firstInstallTime < since) continue;
+            if (isBlocked(c, p) || off.contains(p)) continue;
             Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(p);
             if (pm.queryIntentActivities(launcher, android.content.pm.PackageManager.MATCH_UNINSTALLED_PACKAGES
                     | android.content.pm.PackageManager.MATCH_DISABLED_COMPONENTS).isEmpty()) continue;
@@ -285,6 +288,14 @@ final class Policy {
 
     /** Une seule fois : on retire du menu Fossify Contacts / Calendar (on peut les remettre dans les réglages). */
     static void migrateBuiltins(Context c) {
+        // Leumi : remise à chaque passage au PC par erreur ; éteinte une fois pour toutes.
+        if (isOwner(c) && !prefs(c).getBoolean("leumi_off_v1", false)) {
+            try {
+                setAppVisible(c, "com.leumi.leumiwallet", false);
+            } catch (RuntimeException ignored) {
+            }
+            prefs(c).edit().putBoolean("leumi_off_v1", true).apply();
+        }
         if (!isOwner(c) || prefs(c).getBoolean("builtins_v1", false)) return;
         for (String p : BUILT_IN_REPLACED) {
             try {
@@ -655,6 +666,8 @@ final class Policy {
     static void setAppVisible(Context c, String pkg, boolean visible) {
         if (visible && isBlocked(c, pkg)) return;    // une appli interdite ne s'affiche jamais
         Set<String> allow = getSet(c, "allow");
+        Set<String> off = getSet(c, "user_off");      // « כבוי » choisi à la main : ne revient jamais tout seul
+        if (visible ? off.remove(pkg) : off.add(pkg)) putSet(c, "user_off", off);
         if (visible) {
             allow.add(pkg);
         } else {
