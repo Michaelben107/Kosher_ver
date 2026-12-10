@@ -189,7 +189,7 @@ public class CameraActivity extends Activity implements TextureView.SurfaceTextu
                             Toast.LENGTH_LONG).show());
                 }
             }, bg);
-        } catch (CameraAccessException | SecurityException | RuntimeException e) {
+        } catch (CameraAccessException | RuntimeException e) {
             Toast.makeText(this, R.string.camera_unavailable, Toast.LENGTH_LONG).show();
         }
     }
