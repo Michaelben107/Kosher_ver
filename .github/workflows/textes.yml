@@ -1,0 +1,33 @@
+name: Textes hors ligne (Siddour, Tehillim)
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - tools/fetch_texts.py
+      - .github/workflows/textes.yml
+
+permissions:
+  contents: write
+
+jobs:
+  textes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Télécharger les textes depuis Sefaria
+        run: |
+          rm -rf android/app/src/main/assets/sefer
+          python tools/fetch_texts.py android/app/src/main/assets/sefer
+          du -sh android/app/src/main/assets/sefer
+      - name: Enregistrer dans le dépôt
+        run: |
+          git config user.name "kosher-textes"
+          git config user.email "actions@users.noreply.github.com"
+          git add android/app/src/main/assets/sefer
+          git commit -m "Siddour et Tehillim intégrés (sans Internet)" || exit 0
+          git pull --rebase
+          git push
