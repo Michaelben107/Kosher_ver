@@ -1067,6 +1067,8 @@ final class Policy {
             "clalit.co.il", "clalit.org.il",                                      // כללית
             "leumi.co.il", "bankleumi.co.il",                                      // בנק לאומי
             "max.co.il", "leumi-card.co.il",                                       // max
+            "duokanbox.com", "mi.com", "xiaomi.com", "xiaomi.net", "miui.com",     // Mi télécommande (codes des appareils)
+            "mi-img.com",
             "time.android.com", "ntp.org", "connectivitycheck.android.com"
     ));
 
@@ -1074,7 +1076,10 @@ final class Policy {
     static final Set<String> AD_DOMAINS = new HashSet<>(Arrays.asList(
             "ads-resources.waze.com", "ads-resources-legacy.waze.com", "adsassets.waze.com",
             "doubleclick.net", "googlesyndication.com", "googleadservices.com",
-            "pagead2.googlesyndication.com", "adservice.google.com", "admob.com"
+            "pagead2.googlesyndication.com", "adservice.google.com", "admob.com",
+            // pubs et statistiques de Xiaomi (Mi télécommande)
+            "ad.xiaomi.com", "ad.mi.com", "ad.intl.xiaomi.com", "mistat.xiaomi.com", "mistat.intl.xiaomi.com",
+            "tracking.miui.com", "tracking.intl.miui.com", "sdkconfig.ad.xiaomi.com", "sdkconfig.ad.intl.xiaomi.com"
     ));
 
     static Set<String> filterAllowlist(Context c) {
