@@ -284,4 +284,13 @@
     <string name="event_add_short">+ Event</string>
     <string name="panel_vibrate">Vibrate</string>
     <string name="vibrate_on">Vibrate only</string>
+    <string name="camera_app">Camera</string>
+    <string name="gallery_app">Gallery</string>
+    <string name="camera_hint">OK = photo   ·   * = front camera   ·   # = gallery</string>
+    <string name="camera_hint_result">OK = take the photo</string>
+    <string name="camera_unavailable">The camera is not available</string>
+    <string name="photo_saved">Photo saved</string>
+    <string name="gallery_empty">No photos yet</string>
+    <string name="photo_delete">Delete</string>
+    <string name="photo_delete_q">Delete this photo?</string>
 </resources>

@@ -48,6 +48,9 @@
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- Enregistrement des appels (bouton « הקלטה ») -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- « מצלמה » et « גלריה » simples -->
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-feature android:name="android.hardware.camera.any" android:required="false" />
     <!-- Tactile bloqué : cacher les notifications (« Ne pas déranger ») -->
     <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -144,6 +147,31 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- « מצלמה » : caméra simple (sert aussi aux applis qui demandent une photo) -->
+        <activity
+            android:screenOrientation="portrait"
+            android:name=".CameraActivity"
+            android:exported="true"
+            android:label="@string/camera_app"
+            android:theme="@android:style/Theme.Material.NoActionBar.Fullscreen">
+            <intent-filter>
+                <action android:name="android.media.action.STILL_IMAGE_CAMERA" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.media.action.IMAGE_CAPTURE" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
+
+        <!-- « גלריה » : regarder et effacer, rien d'autre -->
+        <activity
+            android:screenOrientation="portrait"
+            android:name=".GalleryActivity"
+            android:exported="false"
+            android:label="@string/gallery_app"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
 
         <!-- Journal d'appels : fiche d'une personne (appels, durées, enregistrements) -->
         <activity

@@ -60,6 +60,8 @@ public class Launcher extends Activity {
     static final String ITEM_CALENDAR = "@hcal";
     static final String ITEM_TEHILLIM = "@tehillim";
     static final String ITEM_CONTACTS = "@contacts";
+    static final String ITEM_CAMERA = "@camera";
+    static final String ITEM_GALLERY = "@gallery";
     /** Extra : ouvrir le menu en mode « bouger ». */
     static final String EXTRA_ARRANGE = "arrange";
     /** Répertoire sans Google, ouvert par la touche « chat ». */
@@ -984,6 +986,9 @@ public class Launcher extends Activity {
             list.add(new AppGrid.Item(ITEM_SIDDUR, getString(R.string.siddur_app), getDrawable(R.drawable.ic_book)));
             list.add(new AppGrid.Item(ITEM_TEHILLIM, getString(R.string.tehillim_app), getDrawable(R.drawable.ic_tehillim)));
         }
+        // Caméra et galerie simples (celles d'origine sont cachées : elles permettaient de partager)
+        list.add(new AppGrid.Item(ITEM_CAMERA, getString(R.string.camera_app), getDrawable(R.drawable.ic_camera_app)));
+        list.add(new AppGrid.Item(ITEM_GALLERY, getString(R.string.gallery_app), getDrawable(R.drawable.ic_gallery_app)));
         if (Policy.notifInMenu(this)) {
             list.add(new AppGrid.Item(ITEM_NOTIFS, getString(R.string.notifications),
                     getDrawable(android.R.drawable.ic_popup_reminder)));
@@ -1017,6 +1022,14 @@ public class Launcher extends Activity {
         }
         if (ITEM_CONTACTS.equals(a.pkg)) {
             startSafely(new Intent(this, ContactsActivity.class));
+            return;
+        }
+        if (ITEM_CAMERA.equals(a.pkg)) {
+            startSafely(new Intent(this, CameraActivity.class));
+            return;
+        }
+        if (ITEM_GALLERY.equals(a.pkg)) {
+            startSafely(new Intent(this, GalleryActivity.class));
             return;
         }
         if (ITEM_SIDDUR.equals(a.pkg) || ITEM_TEHILLIM.equals(a.pkg)) {

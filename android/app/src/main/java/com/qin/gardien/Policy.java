@@ -218,7 +218,48 @@ final class Policy {
         for (String[] r : REPLACEMENTS) {
             if (r[1].equals("@self") || installed(c, r[1])) out.add(r[0]);
         }
+        out.addAll(mediaApps(c));
         return out;
+    }
+
+    private static Set<String> mediaCache;
+    private static long mediaAt;
+
+    /**
+     * Appareil photo et galerie d'origine : remplacés par nos « מצלמה » et « גלריה » (sans partage).
+     * Retenus une fois pour toutes (une appli cachée n'apparaît plus dans les recherches).
+     */
+    static synchronized Set<String> mediaApps(Context c) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (mediaCache != null && now - mediaAt < 60_000) return mediaCache;
+        Set<String> found = getSet(c, "media_replaced");
+        int before = found.size();
+        int flags = PackageManager.MATCH_ALL | PackageManager.MATCH_UNINSTALLED_PACKAGES
+                | PackageManager.MATCH_DISABLED_COMPONENTS;
+        Intent[] probes = {
+                new Intent(android.provider.MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA),
+                new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE),
+                Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, Intent.CATEGORY_APP_GALLERY),
+        };
+        for (Intent i : probes) {
+            try {
+                for (ResolveInfo r : c.getPackageManager().queryIntentActivities(i, flags)) {
+                    if (r.activityInfo == null) continue;
+                    String p = r.activityInfo.packageName;
+                    if (p.equals(c.getPackageName())) continue;
+                    if (r.activityInfo.applicationInfo != null
+                            && (r.activityInfo.applicationInfo.flags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0) {
+                        continue;                       // seulement les applis d'origine du téléphone
+                    }
+                    found.add(p);
+                }
+            } catch (RuntimeException ignored) {
+            }
+        }
+        if (found.size() != before) putSet(c, "media_replaced", found);
+        mediaCache = found;
+        mediaAt = now;
+        return found;
     }
 
     /** Autorise les applis (non interdites) installées depuis peu — ex. Waze posé par le PC. */
@@ -1109,6 +1150,7 @@ final class Policy {
             "android.permission.WRITE_CONTACTS", "android.permission.READ_PHONE_STATE",
             "android.permission.READ_EXTERNAL_STORAGE", "android.permission.READ_MEDIA_IMAGES",
             "android.permission.RECORD_AUDIO",
+            "android.permission.CAMERA",
     };
 
     /** Le propriétaire de l'appareil donne à notre « טלפון » les droits d'appeler et de lire le journal. */

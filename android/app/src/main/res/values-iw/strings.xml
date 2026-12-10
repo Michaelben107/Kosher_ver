@@ -284,4 +284,13 @@
     <string name="event_add_short">+ אירוע</string>
     <string name="panel_vibrate">רטט</string>
     <string name="vibrate_on">רטט בלבד</string>
+    <string name="camera_app">מצלמה</string>
+    <string name="gallery_app">גלריה</string>
+    <string name="camera_hint">OK = צילום   ·   * = מצלמה קדמית   ·   # = גלריה</string>
+    <string name="camera_hint_result">OK = צילום</string>
+    <string name="camera_unavailable">המצלמה לא זמינה</string>
+    <string name="photo_saved">התמונה נשמרה</string>
+    <string name="gallery_empty">אין עדיין תמונות</string>
+    <string name="photo_delete">מחיקה</string>
+    <string name="photo_delete_q">למחוק את התמונה?</string>
 </resources>

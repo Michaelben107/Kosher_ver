@@ -472,6 +472,17 @@ def test_99_screenshots_qin_size():
         sh("input", "keyevent", "BACK")
         sh("am", "start", "-W", "-n", f"{PKG}/.DialerActivity")
         _shot("09_dialer")
+        sh("am", "start", "-W", "-n", f"{PKG}/.CameraActivity")
+        _shot("10_camera")
+        sh("input", "keyevent", "ENTER")             # une photo
+        time.sleep(2)
+        sh("input", "keyevent", "BACK")
+        sh("am", "start", "-W", "-n", f"{PKG}/.GalleryActivity")
+        _shot("11_gallery")
+        sh("input", "keyevent", "DPAD_DOWN")
+        sh("input", "keyevent", "ENTER")
+        _shot("12_photo")
+        sh("input", "keyevent", "BACK")
     except Exception as e:                              # jamais bloquant
         print("captures :", e)
     finally:
@@ -495,3 +506,16 @@ def test_99b_touch_lock_hides_notifications():
     wait_for(lambda: sh("settings", "get", "global", "zen_mode").strip() == (before or "0"), timeout=15,
              what="notifications revenues")
     sh("input", "keyevent", "HOME")
+
+
+def test_99c_simple_camera_and_gallery():
+    """« מצלמה » et « גלריה » à nous ; l'appareil photo d'origine (qui permet de partager) est caché."""
+    sh("am", "start", "-W", "-n", f"{PKG}/.CameraActivity")
+    wait_for(lambda: "CameraActivity" in current_focus(), timeout=15, what="caméra simple ouverte")
+    sh("input", "keyevent", "HOME")
+    sh("am", "start", "-W", "-n", f"{PKG}/.GalleryActivity")
+    wait_for(lambda: "GalleryActivity" in current_focus(), timeout=15, what="galerie simple ouverte")
+    sh("input", "keyevent", "HOME")
+    if "package:com.android.camera2" in sh("pm", "list", "packages", "-s", "-u"):
+        wait_for(lambda: "hidden=true" in sh("dumpsys", "package", "com.android.camera2"), timeout=40,
+                 what="appareil photo d'origine caché")

@@ -165,7 +165,7 @@ def provision(apk: str, pin: str, launch_setup: bool = True) -> None:
     sh("cmd", "notification", "allow_dnd", PKG)
     # notre « טלפון » devient l'appli Téléphone (écran d'appel avec clavier, journal d'appels)
     for perm in ("CALL_PHONE", "READ_CALL_LOG", "WRITE_CALL_LOG", "READ_CONTACTS", "WRITE_CONTACTS",
-                 "READ_PHONE_STATE", "READ_EXTERNAL_STORAGE", "RECORD_AUDIO"):
+                 "READ_PHONE_STATE", "READ_EXTERNAL_STORAGE", "RECORD_AUDIO", "CAMERA"):
         sh("pm", "grant", PKG, "android.permission." + perm)
     sh("cmd", "role", "add-role-holder", "android.app.role.DIALER", PKG)
     sh("telecom", "set-default-dialer", PKG)
