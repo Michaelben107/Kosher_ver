@@ -59,8 +59,12 @@ final class Keypad {
             LinearLayout row = new LinearLayout(c);
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (String k : r) {
-                Button b = button(c, k, "#33FFFFFF", 26);
+                Button b = button(c, k, "#33FFFFFF", 21);
                 b.setFocusable(false);           // les touches du téléphone tapent directement
+                b.setPadding(0, 0, 0, 0);
+                b.setMinHeight(0);
+                b.setMinimumHeight(0);
+                b.setIncludeFontPadding(false);
                 b.setOnClickListener(v -> listener.onKey(k.charAt(0)));
                 row.addView(b, cell(c));
             }

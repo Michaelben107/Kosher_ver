@@ -98,8 +98,7 @@ public class DialerActivity extends Activity {
         log.setOnClickListener(v -> startActivity(new Intent(this, CallLogActivity.class)));
         Button contacts = Keypad.button(this, getString(R.string.soft_contacts), "#26FFFFFF", 16);
         contacts.setOnClickListener(v -> openContacts());
-        log.setFocusable(false);
-        contacts.setFocusable(false);       // OK sur le téléphone = appeler, jamais ces boutons
+        // Avec les flèches : ▲ = ces deux boutons, ◀ ▶ entre eux, OK = ouvrir ; ▼ = revenir sur « חייג ».
         top.addView(log, Keypad.cell(this));
         top.addView(contacts, Keypad.cell(this));
         root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
@@ -145,12 +144,13 @@ public class DialerActivity extends Activity {
         root.addView(resultList, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(132)));
         new Thread(this::loadContacts, "contacts").start();
 
-        root.addView(Keypad.build(this, this::type),
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        pad = Keypad.build(this, this::type);
+        root.addView(pad, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         Button call = Keypad.button(this, "📞  " + getString(R.string.call_dial), "#2E9E62", 22);
         call.setOnClickListener(v -> call());
-        call.setFocusable(false);
+        call.setFocusedByDefault(true);     // au départ : OK = appeler
+        callButton = call;
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(62));
         cl.topMargin = dp(6);
         root.addView(call, cl);
@@ -257,6 +257,8 @@ public class DialerActivity extends Activity {
         }
         resultAdapter.notifyDataSetChanged();
         resultList.setVisibility(results.isEmpty() ? View.GONE : View.VISIBLE);
+        // Clavier à l'écran : caché s'il y a des contacts proposés, ou si le tactile est bloqué.
+        if (pad != null) pad.setVisibility(results.isEmpty() && !Policy.touchLocked(this) ? View.VISIBLE : View.INVISIBLE);
     }
 
     private void call() {
@@ -305,11 +307,22 @@ public class DialerActivity extends Activity {
         missedBanner.setVisibility(View.VISIBLE);
     }
 
+    private LinearLayout pad;
+    private Button callButton;
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         String d = CallKeysService.digitFor(keyCode);
         if (d != null) {
             if (event.getRepeatCount() == 0) type(d.charAt(0));
+            View f = getCurrentFocus();
+            if (f instanceof Button && f != callButton) callButton.requestFocus();   // on retape : OK = appeler
+            return true;
+        }
+        View f = getCurrentFocus();
+        if ((keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER)
+                && f instanceof Button && f != callButton) {
+            f.performClick();                 // « יומן שיחות » ou « אנשי קשר » choisi avec les flèches
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN && !results.isEmpty() && !resultList.hasFocus()) {

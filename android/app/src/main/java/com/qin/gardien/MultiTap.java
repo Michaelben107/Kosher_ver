@@ -92,6 +92,9 @@ final class MultiTap {
     /** Branche l'écriture par touches sur un champ de texte. « * » ouvre le clavier tactile. */
     static MultiTap attach(EditText e, int startMode) {
         MultiTap m = new MultiTap(startMode);
+        // Le clavier à l'écran ne s'ouvre jamais tout seul : seulement avec * ou le bouton clavier
+        // (et jamais quand le tactile est bloqué).
+        e.setShowSoftInputOnFocus(false);
         e.setOnKeyListener((v, code, ev) -> {
             if (code == KeyEvent.KEYCODE_STAR) {
                 if (ev.getAction() == KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) showKeyboard(e);
@@ -111,7 +114,11 @@ final class MultiTap {
     /** Clavier tactile (même avec les touches du Qin, qui cachent normalement le clavier à l'écran). */
     static void showKeyboard(EditText e) {
         Context c = e.getContext();
-        if (Policy.touchLocked(c)) return;            // tactile bloqué : jamais de clavier à l'écran
+        if (Policy.touchLocked(c)) {                  // tactile bloqué : jamais de clavier à l'écran
+            InputMethodManager imm = c.getSystemService(InputMethodManager.class);
+            if (imm != null) imm.hideSoftInputFromWindow(e.getWindowToken(), 0);
+            return;
+        }
         try {
             Settings.Secure.putInt(c.getContentResolver(), "show_ime_with_hard_keyboard", 1);
         } catch (RuntimeException ignored) {

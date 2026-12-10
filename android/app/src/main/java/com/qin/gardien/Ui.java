@@ -591,6 +591,7 @@ final class Ui {
         e.setPadding(dp(c, 16), dp(c, 12), dp(c, 16), dp(c, 12));
         e.setBackground(stateBg(c, SURFACE, 16));
         e.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        e.setShowSoftInputOnFocus(false);              // clavier à l'écran : seulement sur demande (* ou bouton)
         return e;
     }
 
