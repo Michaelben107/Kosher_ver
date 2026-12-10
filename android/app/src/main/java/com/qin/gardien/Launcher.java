@@ -653,6 +653,26 @@ public class Launcher extends Activity {
             return true;
         }
         if (event.getRepeatCount() > 0) return super.onKeyDown(keyCode, event);
+        // Appel en cours : ▲ choisit le bandeau vert « חזרה לשיחה », OK y retourne (sans toucher l'écran).
+        if (callBanner != null && callBanner.getVisibility() == View.VISIBLE && Calls.ongoing() != null) {
+            if (keyCode == KeyEvent.KEYCODE_DPAD_UP && !callBanner.isSelected()) {
+                callBanner.setSelected(true);
+                return true;
+            }
+            if (callBanner.isSelected()) {
+                if (opensMenu(keyCode)) {
+                    callBanner.setSelected(false);
+                    Calls.openCallScreen(this);
+                    return true;
+                }
+                if (keyCode == KeyEvent.KEYCODE_DPAD_DOWN || keyCode == KeyEvent.KEYCODE_BACK) {
+                    callBanner.setSelected(false);
+                    return true;
+                }
+            }
+        } else if (callBanner != null && callBanner.isSelected()) {
+            callBanner.setSelected(false);
+        }
         switch (homeAction(keyCode)) {
             case KEY_MENU:
                 showMenu(true);

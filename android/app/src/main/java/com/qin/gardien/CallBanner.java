@@ -60,6 +60,7 @@ final class CallBanner extends TextView {
     void refresh() {
         Call c = Calls.ongoing();
         if (c == null) {
+            if (isSelected()) setSelected(false);
             if (getVisibility() != GONE) setVisibility(GONE);
             return;
         }

@@ -66,8 +66,7 @@ public class DialerActivity extends Activity {
         root.setPadding(dp(14), dp(30), dp(14), dp(12));
 
         // Appel en cours : « חזרה לשיחה » tout en haut
-        CallBanner back = new CallBanner(this);
-        back.setFocusable(false);
+        CallBanner back = new CallBanner(this);     // ▲ depuis les boutons du haut, puis OK = retour à l'appel
         LinearLayout.LayoutParams bb = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         bb.bottomMargin = dp(6);
