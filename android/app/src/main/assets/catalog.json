@@ -100,6 +100,13 @@
       "url": ""
     },
     {
+      "package": "com.openai.chatgpt",
+      "label": "ChatGPT",
+      "category": "Outils",
+      "default": false,
+      "url": ""
+    },
+    {
       "package": "com.leumi.leumiwallet",
       "label": "לאומי (Bank Leumi)",
       "category": "Banque",

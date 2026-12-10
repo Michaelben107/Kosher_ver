@@ -1067,6 +1067,8 @@ final class Policy {
             "clalit.co.il", "clalit.org.il",                                      // כללית
             "leumi.co.il", "bankleumi.co.il",                                      // בנק לאומי
             "max.co.il", "leumi-card.co.il",                                       // max
+            "chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com",   // ChatGPT (appli)
+            "challenges.cloudflare.com", "cdn.auth0.com",
             "duokanbox.com", "mi.com", "xiaomi.com", "xiaomi.net", "miui.com",     // Mi télécommande (codes des appareils)
             "mi-img.com",
             "time.android.com", "ntp.org", "connectivitycheck.android.com"
