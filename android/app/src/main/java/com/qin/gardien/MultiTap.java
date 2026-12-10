@@ -92,9 +92,7 @@ final class MultiTap {
     /** Branche l'écriture par touches sur un champ de texte. « * » ouvre le clavier tactile. */
     static MultiTap attach(EditText e, int startMode) {
         MultiTap m = new MultiTap(startMode);
-        // Le clavier à l'écran ne s'ouvre jamais tout seul : seulement avec * ou le bouton clavier
-        // (et jamais quand le tactile est bloqué).
-        e.setShowSoftInputOnFocus(false);
+        keysOnly(e);
         e.setOnKeyListener((v, code, ev) -> {
             if (code == KeyEvent.KEYCODE_STAR) {
                 if (ev.getAction() == KeyEvent.ACTION_DOWN && ev.getRepeatCount() == 0) showKeyboard(e);
@@ -111,6 +109,45 @@ final class MultiTap {
         return m;
     }
 
+    /**
+     * Champ « touches seulement » : le clavier à l'écran (Gboard) ne s'y branche pas du tout, donc
+     * il ne peut jamais s'ouvrir tout seul — ni au toucher, ni en tapant. Les touches du Qin écrivent
+     * quand même (directement dans le champ). Le vrai clavier revient seulement si on le demande
+     * (* ou bouton clavier), et repart dès qu'on quitte le champ.
+     */
+    static void keysOnly(EditText e) {
+        e.setShowSoftInputOnFocus(false);
+        if (e instanceof KeyField) ((KeyField) e).ime = false;
+        e.setOnFocusChangeListener((v, has) -> {
+            if (!has) {
+                InputMethodManager imm = v.getContext().getSystemService(InputMethodManager.class);
+                if (imm != null) imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
+                if (e instanceof KeyField && ((KeyField) e).ime) {
+                    ((KeyField) e).ime = false;
+                    if (imm != null) imm.restartInput(e);
+                }
+            }
+        });
+    }
+
+    /**
+     * Champ de texte dont le clavier à l'écran est débranché : pas de lien avec Gboard tant qu'on ne
+     * l'a pas demandé (le petit trait | clignote quand même, et les touches écrivent).
+     */
+    static final class KeyField extends EditText {
+        boolean ime;
+
+        KeyField(Context c) {
+            super(c);
+        }
+
+        @Override
+        public android.view.inputmethod.InputConnection onCreateInputConnection(
+                android.view.inputmethod.EditorInfo out) {
+            return ime ? super.onCreateInputConnection(out) : null;
+        }
+    }
+
     /** Clavier tactile (même avec les touches du Qin, qui cachent normalement le clavier à l'écran). */
     static void showKeyboard(EditText e) {
         Context c = e.getContext();
@@ -119,6 +156,7 @@ final class MultiTap {
             if (imm != null) imm.hideSoftInputFromWindow(e.getWindowToken(), 0);
             return;
         }
+        if (e instanceof KeyField) ((KeyField) e).ime = true;       // on rebranche le clavier, ici seulement
         try {
             Settings.Secure.putInt(c.getContentResolver(), "show_ime_with_hard_keyboard", 1);
         } catch (RuntimeException ignored) {
@@ -127,6 +165,7 @@ final class MultiTap {
         e.requestFocus();
         InputMethodManager imm = c.getSystemService(InputMethodManager.class);
         if (imm != null) {
+            imm.restartInput(e);
             e.postDelayed(() -> imm.showSoftInput(e, InputMethodManager.SHOW_FORCED), 120);
         }
     }

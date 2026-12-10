@@ -312,9 +312,12 @@ def test_08g_contacts_and_calendar_events():
     wait_for(lambda: "EventEditActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
              what="nouvel événement")
     time.sleep(1)
+    # on tape avec les touches : le clavier à l'écran ne doit jamais s'ouvrir tout seul
+    sh("input", "tap", "540", "500")
     sh("input", "text", "Dentiste")
-    time.sleep(1)
+    time.sleep(1.5)
     assert "EventEditActivity" in current_focus(), current_focus()
+    assert "mInputShown=true" not in sh("dumpsys", "input_method"), "le clavier à l'écran s'est ouvert"
 
     def tap_save():
         if tap_text("Save"):

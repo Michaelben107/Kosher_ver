@@ -146,6 +146,9 @@ public class DialerActivity extends Activity {
 
         pad = Keypad.build(this, this::type);
         root.addView(pad, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        padSpace = new View(this);                     // tactile bloqué : pas de clavier à l'écran, juste de l'espace
+        padSpace.setVisibility(View.GONE);
+        root.addView(padSpace, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         Button call = Keypad.button(this, "📞  " + getString(R.string.call_dial), "#2E9E62", 22);
         call.setOnClickListener(v -> call());
@@ -258,7 +261,11 @@ public class DialerActivity extends Activity {
         resultAdapter.notifyDataSetChanged();
         resultList.setVisibility(results.isEmpty() ? View.GONE : View.VISIBLE);
         // Clavier à l'écran : caché s'il y a des contacts proposés, ou si le tactile est bloqué.
-        if (pad != null) pad.setVisibility(results.isEmpty() && !Policy.touchLocked(this) ? View.VISIBLE : View.INVISIBLE);
+        if (pad != null) {
+            boolean locked = Policy.touchLocked(this);
+            pad.setVisibility(locked ? View.GONE : results.isEmpty() ? View.VISIBLE : View.INVISIBLE);
+            padSpace.setVisibility(locked ? View.VISIBLE : View.GONE);
+        }
     }
 
     private void call() {
@@ -308,6 +315,7 @@ public class DialerActivity extends Activity {
     }
 
     private LinearLayout pad;
+    private View padSpace;
     private Button callButton;
 
     @Override
