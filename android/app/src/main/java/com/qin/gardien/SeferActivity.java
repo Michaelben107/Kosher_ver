@@ -118,7 +118,7 @@ public class SeferActivity extends Activity {
                     showNode(root);
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> status.setText("אין חיבור לאינטרנט. נסי שוב כשיש רשת."));
+                runOnUiThread(() -> status.setText("הסידור לא נמצא בטלפון."));
             }
         }, "siddur").start();
     }

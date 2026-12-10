@@ -6,26 +6,21 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
-import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Textes du Siddour (Edot HaMizrah) et des Tehillim, pris sur Sefaria (site autorisé par le filtre),
- * puis gardés sur le téléphone : la 2e fois, ça s'ouvre sans Internet.
+ * Textes du Siddour (Edot HaMizrah, nossah « תורת אמת ») et des Tehillim (« מקרא על פי המסורה »),
+ * intégrés dans l'appli (dossier assets/sefer, préparé une fois depuis Sefaria par
+ * tools/fetch_texts.py) : tout s'ouvre sans Internet.
  */
 final class Sefaria {
 
     static final String SIDDUR = "Siddur Edot HaMizrach";
-    private static final String API = "https://www.sefaria.org/api/";
+    static final String SIDDUR_VERSION = "Torat Emet 357";
 
     /** Un chapitre du Siddour : titre hébreu, référence Sefaria, sous-chapitres (vide = texte). */
     static final class Node {
@@ -37,7 +32,7 @@ final class Sefaria {
     }
 
     static Node siddurIndex(Context c) throws Exception {
-        JSONObject idx = new JSONObject(get(c, API + "v2/index/" + enc(SIDDUR.replace(' ', '_'))));
+        JSONObject idx = new JSONObject(asset(c, "sefer/siddur_index.json"));
         JSONObject schema = idx.getJSONObject("schema");
         Node root = new Node("סידור", SIDDUR);
         addChildren(root, schema, SIDDUR);
@@ -59,32 +54,53 @@ final class Sefaria {
         }
     }
 
-    /** Le texte hébreu d'une référence (« Psalms 23 », « Siddur Edot HaMizrach, Havdalah, Havdala »). */
+    /** Le texte hébreu d'une référence (« Psalms 23 », « Psalms 1-9 », « Siddur Edot HaMizrach, … »). */
     static List<String> hebrewText(Context c, String ref) throws Exception {
-        // Siddour : d'abord le texte de « תורת אמת » (bibliothèque de textes de la tradition) ;
-        // s'il manque pour un passage, le texte par défaut de Sefaria. La source est écrite en bas.
-        if (ref.startsWith(SIDDUR)) {
-            try {
-                JSONObject o = new JSONObject(get(c, API + "texts/" + enc(ref) + "/he/"
-                        + enc(SIDDUR_VERSION.replace(' ', '_')) + "?commentary=0&context=0&pad=0"));
-                List<String> out = new ArrayList<>();
-                flatten(o.opt("he"), out);
-                if (!out.isEmpty()) {
-                    out.add(sourceLine(o.optString("heVersionTitle", SIDDUR_VERSION)));
-                    return out;
-                }
-            } catch (Exception ignored) {
-                // passe au texte par défaut
-            }
-        }
-        JSONObject o = new JSONObject(get(c, API + "texts/" + enc(ref) + "?commentary=0&context=0&pad=0"));
+        int[] range = psalmRange(ref);
         List<String> out = new ArrayList<>();
-        flatten(o.opt("he"), out);
-        if (!out.isEmpty()) out.add(sourceLine(o.optString("heVersionTitle", "")));
+        if (range != null) {
+            String version = "";
+            for (int n = range[0]; n <= range[1]; n++) {
+                JSONObject o = new JSONObject(asset(c, "sefer/psalms/" + n + ".json"));
+                if (range[1] > range[0]) out.add("<b>פרק " + hebrewNumber(n) + "</b>");
+                flatten(o.opt("p"), out);
+                version = o.optString("v", version);
+            }
+            out.add(sourceLine(version));
+            return out;
+        }
+        JSONObject o = new JSONObject(asset(c, "sefer/siddur/" + fileKey(ref) + ".json"));
+        flatten(o.opt("p"), out);
+        out.add(sourceLine(o.optString("v", "")));
         return out;
     }
 
-    static final String SIDDUR_VERSION = "Torat Emet 357";
+    /** « Psalms 23 » → {23, 23} ; « Psalms 1-9 » → {1, 9} ; autre chose → null (pur, testable). */
+    static int[] psalmRange(String ref) {
+        if (ref == null || !ref.startsWith("Psalms ")) return null;
+        try {
+            String r = ref.substring(7).trim();
+            int dash = r.indexOf('-');
+            int a = Integer.parseInt(dash < 0 ? r : r.substring(0, dash).trim());
+            int b = dash < 0 ? a : Integer.parseInt(r.substring(dash + 1).trim());
+            if (a < 1 || b > 150 || b < a) return null;
+            return new int[]{a, b};
+        } catch (RuntimeException e) {
+            return null;
+        }
+    }
+
+    /** Nom du fichier d'un passage : 16 premiers caractères du SHA-1 de sa référence (pur). */
+    static String fileKey(String ref) {
+        try {
+            byte[] h = java.security.MessageDigest.getInstance("SHA-1").digest(ref.getBytes(StandardCharsets.UTF_8));
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < 8; i++) sb.append(String.format(java.util.Locale.ROOT, "%02x", h[i] & 0xff));
+            return sb.toString();
+        } catch (java.security.NoSuchAlgorithmException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     /** Dernière ligne de chaque texte : d'où vient le texte (pur, testable). */
     static String sourceLine(String versionTitle) {
@@ -108,45 +124,11 @@ final class Sefaria {
         }
     }
 
-    // --------------------------------------------------------------- réseau + cache
-
-    private static String enc(String s) {
-        try {
-            return URLEncoder.encode(s, "UTF-8").replace("+", "%20");
-        } catch (IOException e) {
-            return s;
+    /** Un fichier texte des assets (aucun accès à Internet). */
+    static String asset(Context c, String path) throws IOException {
+        try (InputStream in = c.getAssets().open(path)) {
+            return new String(readAll(in), StandardCharsets.UTF_8);
         }
-    }
-
-    static String get(Context c, String url) throws IOException {
-        File dir = new File(c.getFilesDir(), "sefaria");
-        if (!dir.exists()) dir.mkdirs();
-        File cache = new File(dir, Integer.toHexString(url.hashCode()) + ".json");
-        try {
-            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-            conn.setConnectTimeout(12000);
-            conn.setReadTimeout(20000);
-            conn.setRequestProperty("Accept", "application/json");
-            try (InputStream in = conn.getInputStream()) {
-                String body = new String(readAll(in), StandardCharsets.UTF_8);
-                if (conn.getResponseCode() == 200 && body.startsWith("{")) {
-                    try (FileOutputStream f = new FileOutputStream(cache)) {
-                        f.write(body.getBytes(StandardCharsets.UTF_8));
-                    }
-                    return body;
-                }
-            } finally {
-                conn.disconnect();
-            }
-        } catch (IOException e) {
-            if (!cache.exists()) throw e;
-        }
-        if (cache.exists()) {
-            try (FileInputStream in = new FileInputStream(cache)) {
-                return new String(readAll(in), StandardCharsets.UTF_8);
-            }
-        }
-        throw new IOException("pas de réponse");
     }
 
     private static byte[] readAll(InputStream in) throws IOException {

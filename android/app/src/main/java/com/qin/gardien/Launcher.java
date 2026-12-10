@@ -433,14 +433,17 @@ public class Launcher extends Activity {
         panel.setPadding(dp(8), dp(36), dp(8), dp(22));
         panel.setVisibility(View.GONE);
 
+        // רטט · שקט · פנס (le Bluetooth n'y est plus : on ne pouvait rien y faire)
         btButton = panelButton(R.drawable.ic_bluetooth, getString(R.string.panel_bluetooth));
         btButton.setOnClickListener(v -> toggleBluetooth());
         torchButton = panelButton(R.drawable.ic_torch, getString(R.string.panel_torch));
         torchButton.setOnClickListener(v -> toggleTorch());
         silentButton = panelButton(R.drawable.ic_silent, getString(R.string.panel_silent));
         silentButton.setOnClickListener(v -> toggleSilent());
+        vibrateButton = panelButton(R.drawable.ic_vibrate, getString(R.string.panel_vibrate));
+        vibrateButton.setOnClickListener(v -> toggleVibrate());
+        panel.addView(vibrateButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         panel.addView(silentButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        panel.addView(btButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         panel.addView(torchButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         // Les notifications (le volet d'Android est fermé : on les lit ici)
         notifButton = panelButton(R.drawable.ic_bell, getString(R.string.notifications));
@@ -455,6 +458,7 @@ public class Launcher extends Activity {
     }
 
     private TextView notifButton;
+    private TextView vibrateButton;
 
     private TextView panelButton(int icon, String label) {
         TextView t = new TextView(this);
@@ -506,8 +510,10 @@ public class Launcher extends Activity {
         if (open && !Policy.shadeBlocked(this) && expandSystemQs()) return;
         if (open) {
             refreshPanel();
+            // Tactile bloqué : pas de bouton « התראות » (les notifications sont cachées)
+            notifButton.setVisibility(Policy.touchLocked(this) ? View.GONE : View.VISIBLE);
             panel.setVisibility(View.VISIBLE);
-            silentButton.requestFocus();
+            vibrateButton.requestFocus();
         } else {
             panel.setVisibility(View.GONE);
         }
@@ -516,7 +522,8 @@ public class Launcher extends Activity {
     private void refreshPanel() {
         paintPanelButton(btButton, bluetoothOn());
         paintPanelButton(torchButton, torchOn);
-        paintPanelButton(silentButton, isSilent());
+        paintPanelButton(silentButton, ringer() == android.media.AudioManager.RINGER_MODE_SILENT);
+        paintPanelButton(vibrateButton, ringer() == android.media.AudioManager.RINGER_MODE_VIBRATE);
         paintPanelButton(notifButton, false);
     }
 
@@ -726,8 +733,27 @@ public class Launcher extends Activity {
     }
 
     private boolean isSilent() {
+        return ringer() == android.media.AudioManager.RINGER_MODE_SILENT;
+    }
+
+    private int ringer() {
         android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
-        return am != null && am.getRingerMode() != android.media.AudioManager.RINGER_MODE_NORMAL;
+        return am == null ? android.media.AudioManager.RINGER_MODE_NORMAL : am.getRingerMode();
+    }
+
+    /** רטט (vibreur, pas de sonnerie) ⇄ sonnerie normale. */
+    private void toggleVibrate() {
+        android.media.AudioManager am = getSystemService(android.media.AudioManager.class);
+        if (am == null) return;
+        boolean toVibrate = ringer() != android.media.AudioManager.RINGER_MODE_VIBRATE;
+        try {
+            am.setRingerMode(toVibrate ? android.media.AudioManager.RINGER_MODE_VIBRATE
+                    : android.media.AudioManager.RINGER_MODE_NORMAL);
+        } catch (SecurityException ignored) {
+        }
+        if (Policy.touchLocked(this)) LockQuiet.apply(this, true);   // garder les notifications cachées
+        Toast.makeText(this, toVibrate ? R.string.vibrate_on : R.string.silent_off, Toast.LENGTH_SHORT).show();
+        if (panelOpen()) refreshPanel();
     }
 
     /** Silencieux (on n'entend plus rien) ⇄ sonnerie normale. */
@@ -746,6 +772,7 @@ public class Launcher extends Activity {
             } catch (SecurityException ignored) {
             }
         }
+        if (Policy.touchLocked(this)) LockQuiet.apply(this, true);   // garder les notifications cachées
         Toast.makeText(this, isSilent() ? R.string.silent_on : R.string.silent_off, Toast.LENGTH_SHORT).show();
         if (panelOpen()) refreshPanel();
     }

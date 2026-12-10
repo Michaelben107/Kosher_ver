@@ -282,4 +282,6 @@
     <string name="contact_call_short">חיוג</string>
     <string name="events_more">ועוד %1$d</string>
     <string name="event_add_short">+ אירוע</string>
+    <string name="panel_vibrate">רטט</string>
+    <string name="vibrate_on">רטט בלבד</string>
 </resources>

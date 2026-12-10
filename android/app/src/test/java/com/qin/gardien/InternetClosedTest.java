@@ -22,7 +22,7 @@ public class InternetClosedTest {
                 "g.whatsapp.net", "mmg.whatsapp.net", "web.whatsapp.com",
                 "mail.google.com", "imap.gmail.com", "android.googleapis.com",
                 "mtalk.google.com", "lh3.googleusercontent.com", "www.gstatic.com",
-                "www.waze.com", "f-droid.org", "www.sefaria.org", "time.android.com",
+                "www.waze.com", "f-droid.org", "time.android.com",
         };
         for (String d : ok) assertTrue(d + " doit rester ouvert", open(d));
     }
@@ -30,6 +30,7 @@ public class InternetClosedTest {
     @Test
     public void ordinarySitesAreClosed() {
         String[] closed = {
+                "www.sefaria.org",                     // Siddour et Tehillim : dans l'appli, plus besoin
                 "en.wikipedia.org", "wikipedia.org", "www.youtube.com", "youtube.com",
                 "www.google.com", "google.com", "news.google.com", "www.facebook.com",
                 "doubleclick.net", "www.ynet.co.il", "tiktok.com", "notwhatsapp.net",

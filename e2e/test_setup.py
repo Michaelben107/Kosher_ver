@@ -266,6 +266,16 @@ def test_08f_our_phone_app_is_the_dialer():
     sh("am", "start", "-W", "-n", f"{PKG}/.SeferActivity", "--es", "mode", "tehillim")
     wait_for(lambda: "SeferActivity" in sh("dumpsys", "activity", "activities"), timeout=15,
              what="תהילים affiché")
+    # Tehillim du jour : le texte est dans l'appli (aucun accès à Internet)
+    time.sleep(1)
+    sh("input", "keyevent", "ENTER")
+    time.sleep(1)
+    sh("input", "keyevent", "ENTER")
+
+    def reader_text():
+        sh("uiautomator", "dump", "/sdcard/ui.xml")
+        return sh("cat", "/sdcard/ui.xml")
+    wait_for(lambda: "Masorah" in reader_text(), timeout=20, what="Tehillim affichés sans Internet")
     sh("input", "keyevent", "HOME")
 
 

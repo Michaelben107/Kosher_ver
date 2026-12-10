@@ -4,6 +4,7 @@ import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.view.KeyEvent;
@@ -401,5 +402,15 @@ public class NewFeaturesTest {
         assertTrue(ContentGuardService.trusted("com.duokan.phone.remotecontroller"));
         assertTrue(ContentGuardService.trusted("com.xiaomi.mitv.phone.remotecontroller"));
         assertFalse(ContentGuardService.trusted("com.whatsapp"));
+    }
+
+    @Test
+    public void psalmReferences() {
+        assertArrayEquals(new int[]{23, 23}, Sefaria.psalmRange("Psalms 23"));
+        assertArrayEquals(new int[]{1, 9}, Sefaria.psalmRange("Psalms 1-9"));
+        assertNull(Sefaria.psalmRange("Siddur Edot HaMizrach, Havdalah"));
+        assertNull(Sefaria.psalmRange("Psalms 151"));
+        // même nom de fichier que tools/fetch_texts.py : sha1("Psalms 23")[:16]
+        assertEquals("71b91a640b4678b6", Sefaria.fileKey("Psalms 23"));
     }
 }

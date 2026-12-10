@@ -282,4 +282,6 @@
     <string name="contact_call_short">Appeler</string>
     <string name="events_more">+%1$d autres</string>
     <string name="event_add_short">+ Événement</string>
+    <string name="panel_vibrate">Vibreur</string>
+    <string name="vibrate_on">Vibreur seulement</string>
 </resources>

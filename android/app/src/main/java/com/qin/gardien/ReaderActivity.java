@@ -74,7 +74,7 @@ public class ReaderActivity extends Activity {
                     scroll.scrollTo(0, 0);
                 });
             } catch (Exception e) {
-                runOnUiThread(() -> body.setText("אין חיבור לאינטרנט. בפעם הבאה שיש רשת, הטקסט יישמר בטלפון."));
+                runOnUiThread(() -> body.setText("הטקסט הזה לא נמצא בטלפון."));
             }
         }, "reader").start();
     }

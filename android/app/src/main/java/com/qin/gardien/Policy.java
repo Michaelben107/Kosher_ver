@@ -54,6 +54,9 @@ final class Policy {
             UserManager.DISALLOW_FACTORY_RESET,
             UserManager.DISALLOW_SAFE_BOOT,
             UserManager.DISALLOW_ADD_USER,
+            // Pas de fenêtre « … s'est arrêtée » : son bouton « infos sur l'appli » menait aux réglages
+            // (ex. Quickstep, lancé par l'appui long sur la touche retour).
+            UserManager.DISALLOW_SYSTEM_ERROR_DIALOGS,
     };
 
     /** Restrictions levées pendant les 10 minutes de maintenance (PIN). */
@@ -1063,7 +1066,6 @@ final class Policy {
             "waze.com", "waze.co.il", "crashlytics.com", "maps.google.com",   // Waze (pubs bloquées plus bas)
             "organicmaps.app", "omaps.app",
             "f-droid.org",
-            "sefaria.org",
             "clalit.co.il", "clalit.org.il",                                      // כללית
             "leumi.co.il", "bankleumi.co.il",                                      // בנק לאומי
             "max.co.il", "leumi-card.co.il",                                       // max
