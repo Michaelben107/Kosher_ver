@@ -111,6 +111,7 @@ final class MultiTap {
     /** Clavier tactile (même avec les touches du Qin, qui cachent normalement le clavier à l'écran). */
     static void showKeyboard(EditText e) {
         Context c = e.getContext();
+        if (Policy.touchLocked(c)) return;            // tactile bloqué : jamais de clavier à l'écran
         try {
             Settings.Secure.putInt(c.getContentResolver(), "show_ime_with_hard_keyboard", 1);
         } catch (RuntimeException ignored) {

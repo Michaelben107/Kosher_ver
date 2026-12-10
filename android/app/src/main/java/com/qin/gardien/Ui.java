@@ -658,6 +658,7 @@ final class Ui {
         chip.setText(MultiTap.modeName(startMode));
         chip.setOnClickListener(v -> tap.nextMode());
         kb.setOnClickListener(v -> MultiTap.showKeyboard(e));
+        if (Policy.touchLocked(c)) kb.setVisibility(View.GONE);   // tactile bloqué : pas de bouton clavier
         return new TextInput(row, e, tap, chip);
     }
 

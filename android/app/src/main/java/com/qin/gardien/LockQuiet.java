@@ -43,6 +43,10 @@ final class LockQuiet {
                 return;
             }
             if (locked) {
+                try {                                    // tactile bloqué : pas de clavier à l'écran
+                    android.provider.Settings.Secure.putInt(c.getContentResolver(), "show_ime_with_hard_keyboard", 0);
+                } catch (RuntimeException ignored) {
+                }
                 if (!on) {
                     NotificationManager.Policy old = nm.getNotificationPolicy();
                     p.edit().putInt("quiet_prev_filter", nm.getCurrentInterruptionFilter())
