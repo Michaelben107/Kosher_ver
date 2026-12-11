@@ -510,6 +510,8 @@ def test_99b_touch_lock_hides_notifications():
 
 def test_99c_simple_camera_and_gallery():
     """« מצלמה » et « גלריה » à nous ; l'appareil photo d'origine (qui permet de partager) est caché."""
+    for perm in ("CAMERA", "READ_EXTERNAL_STORAGE", "READ_MEDIA_IMAGES"):   # comme provision.bat
+        sh("pm", "grant", PKG, "android.permission." + perm)
     sh("am", "start", "-W", "-n", f"{PKG}/.CameraActivity")
     wait_for(lambda: "CameraActivity" in current_focus(), timeout=15, what="caméra simple ouverte")
     sh("input", "keyevent", "HOME")
