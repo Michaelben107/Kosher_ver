@@ -476,8 +476,7 @@ def test_99_screenshots_qin_size():
         _shot("10_camera")
         sh("input", "keyevent", "ENTER")             # une photo
         time.sleep(2)
-        sh("input", "keyevent", "BACK")
-        sh("am", "start", "-W", "-n", f"{PKG}/.GalleryActivity")
+        sh("input", "keyevent", "POUND")
         _shot("11_gallery")
         sh("input", "keyevent", "DPAD_DOWN")
         sh("input", "keyevent", "ENTER")
@@ -514,8 +513,8 @@ def test_99c_simple_camera_and_gallery():
         sh("pm", "grant", PKG, "android.permission." + perm)
     sh("am", "start", "-W", "-n", f"{PKG}/.CameraActivity")
     wait_for(lambda: "CameraActivity" in current_focus(), timeout=15, what="caméra simple ouverte")
-    sh("input", "keyevent", "HOME")
-    sh("am", "start", "-W", "-n", f"{PKG}/.GalleryActivity")
+    time.sleep(1)
+    sh("input", "keyevent", "POUND")                 # # dans la caméra = notre galerie
     wait_for(lambda: "GalleryActivity" in current_focus(), timeout=15, what="galerie simple ouverte")
     sh("input", "keyevent", "HOME")
     if "package:com.android.camera2" in sh("pm", "list", "packages", "-s", "-u"):
