@@ -413,4 +413,25 @@ public class NewFeaturesTest {
         // même nom de fichier que tools/fetch_texts.py : sha1("Psalms 23")[:16]
         assertEquals("71b91a640b4678b6", Sefaria.fileKey("Psalms 23"));
     }
+
+    @Test
+    public void ordinaryMailTextIsNotBlocked() throws Exception {
+        java.util.Set<String> words = new java.util.HashSet<>();
+        for (String l : java.nio.file.Files.readAllLines(java.nio.file.Paths.get("src/main/assets/content_block.txt"))) {
+            if (!l.trim().isEmpty() && !l.startsWith("#")) words.add(l.trim().toLowerCase(java.util.Locale.ROOT));
+        }
+        String[] mails = {
+                "Hi, I am at the office. 13. Please confirm the trio meeting, del 5 mars.",
+                "Bonjour, c'est pire, tant pis ! Le con... Cordialement, Anita. Lund, Sweden. Franc",
+                "We use your data according to our privacy policy, including sexual orientation fields.",
+                "Thank you for your order. Your escort service... unsubscribe | manage preferences",
+                "שלום, מצורף מתחת לחשבונית. תחת הכותרת: כוס קפה, תבנית ביצים, זריקה בקופת חולים. כלי זין. ביאת המשיח.",
+        };
+        for (String m : mails) {
+            String t = m.toLowerCase(java.util.Locale.ROOT);
+            for (String w : words) {
+                assertFalse("« " + w + " » bloque un mail ordinaire", ContentGuardService.containsWord(t, w));
+            }
+        }
+    }
 }
