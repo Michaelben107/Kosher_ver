@@ -100,6 +100,13 @@
       "url": ""
     },
     {
+      "package": "com.tranzmate",
+      "label": "Moovit",
+      "category": "Transports",
+      "default": false,
+      "url": ""
+    },
+    {
       "package": "com.openai.chatgpt",
       "label": "ChatGPT",
       "category": "Outils",
