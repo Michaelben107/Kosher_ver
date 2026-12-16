@@ -1111,6 +1111,7 @@ final class Policy {
             "leumi.co.il", "bankleumi.co.il",                                      // בנק לאומי
             "max.co.il", "leumi-card.co.il",                                       // max
             "moovitapp.com", "moovit.com", "moovit.co.il",                       // Moovit (horaires de bus)
+            "kavim-t.co.il", "kavim.co.il",                                       // Kavim (bus)
             "chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com",   // ChatGPT (appli)
             "challenges.cloudflare.com", "cdn.auth0.com",
             "duokanbox.com", "mi.com", "xiaomi.com", "xiaomi.net", "miui.com",     // Mi télécommande (codes des appareils)
