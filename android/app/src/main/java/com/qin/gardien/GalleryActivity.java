@@ -125,7 +125,7 @@ public class GalleryActivity extends Activity {
         grid.setHorizontalSpacing(dp(4));
         grid.setVerticalSpacing(dp(4));
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
-        grid.setSelector(Ui.listSelector(this));
+        grid.setSelector(Ui.photoSelector(this));
         grid.setDrawSelectorOnTop(true);
         grid.setAdapter(adapter);
         grid.setOnItemClickListener((p, v, pos, id) -> show(pos));

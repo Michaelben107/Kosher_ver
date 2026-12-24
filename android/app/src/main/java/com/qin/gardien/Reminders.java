@@ -122,6 +122,7 @@ public class Reminders extends BroadcastReceiver {
                 .setContentText(text)
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setAutoCancel(true)
+                .setGroup(NotifHider.group("rappel", e.id))
                 .setContentIntent(pi)
                 .build();
         try {

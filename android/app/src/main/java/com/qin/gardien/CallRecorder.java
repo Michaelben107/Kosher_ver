@@ -240,6 +240,7 @@ public class CallRecorder extends Service {
                 .setContentTitle(getString(R.string.rec_started))
                 .setOngoing(true)
                 .setUsesChronometer(true)
+                .setGroup(NotifHider.group("enregistrement", 0))
                 .setContentIntent(open)
                 .build();
     }

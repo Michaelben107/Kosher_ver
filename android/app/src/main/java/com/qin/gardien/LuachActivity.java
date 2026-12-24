@@ -225,11 +225,26 @@ public class LuachActivity extends Activity {
         zman("פלג המנחה", z.getPlagHamincha());
         if (dow == Calendar.FRIDAY || jc.hasCandleLighting()) zman("הדלקת נרות", z.getCandleLighting());
         zman("שקיעה", z.getSunset());
-        zman("צאת הכוכבים", z.getTzaisGeonim8Point5Degrees());
+        Date tzeit = tzeit(z.getSunset());
+        zman("צאת הכוכבים", tzeit);
         if (dow == Calendar.SATURDAY || jc.isAssurBemelacha()) {
-            zman("מוצאי שבת / חג", z.getTzaisGeonim8Point5Degrees());
+            // Jamais avant צאת הכוכבים affiché juste au-dessus.
+            zman("מוצאי שבת / חג", later(tzeit, z.getTzaisGeonim8Point5Degrees()));
             zman("רבנו תם", z.getTzais72());
         }
+    }
+
+    /** צאת הכוכבים : 40 minutes après la chkia. */
+    static final int TZEIT_MINUTES = 40;
+
+    static Date tzeit(Date sunset) {
+        return sunset == null ? null : new Date(sunset.getTime() + TZEIT_MINUTES * 60_000L);
+    }
+
+    /** La plus tardive des deux heures. */
+    static Date later(Date a, Date b) {
+        if (a == null) return b;
+        return b == null || a.after(b) ? a : b;
     }
 
     private String upcomingParsha(HebrewDateFormatter hdf) {

@@ -119,6 +119,19 @@ final class Ui {
         return s;
     }
 
+    /** Sélection d'une photo : seulement un cadre doré, l'intérieur reste transparent pour voir la photo. */
+    static Drawable photoSelector(Context c) {
+        GradientDrawable on = new GradientDrawable();
+        on.setColor(Color.TRANSPARENT);
+        on.setStroke(dp(c, 4), ACCENT);
+        StateListDrawable s = new StateListDrawable();
+        s.addState(new int[]{android.R.attr.state_pressed}, on);
+        s.addState(new int[]{android.R.attr.state_focused}, on);
+        s.addState(new int[]{android.R.attr.state_selected}, on);
+        s.addState(new int[]{}, new ColorDrawable(Color.TRANSPARENT));
+        return s;
+    }
+
     /** Petite pastille arrondie (compteur, fête, paracha…). */
     static TextView pill(Context c, String text, int bg, int fg) {
         TextView t = new TextView(c);

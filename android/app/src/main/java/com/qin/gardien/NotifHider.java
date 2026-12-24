@@ -95,6 +95,17 @@ public class NotifHider extends NotificationListenerService {
         postNeutral(pkg);
     }
 
+    /**
+     * Un groupe à elle pour chaque notification du Gardien (pur, testable).
+     *
+     * Sans groupe, Android réunit de lui-même nos notifications dès qu'il y en a 4, et un appui sur ce
+     * paquet lance « l'appli » du Gardien : sa seule entrée est TouchLockActivity, donc le tactile se
+     * bloquait (« המגע נחסם »). Toute notification du Gardien doit donc appeler setGroup.
+     */
+    static String group(String kind, long id) {
+        return "gardien." + kind + "." + id;
+    }
+
     private void postNeutral(String pkg) {
         NotificationManager nm = getSystemService(NotificationManager.class);
         if (nm == null) return;
@@ -113,6 +124,7 @@ public class NotifHider extends NotificationListenerService {
                 .setContentTitle(getString(R.string.discreet_new_message))
                 .setContentText(getString(R.string.discreet_tap_to_open))
                 .setAutoCancel(true)
+                .setGroup(group("discret", id))
                 .setContentIntent(open)
                 .build();
         nm.notify(id, n);

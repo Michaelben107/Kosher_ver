@@ -125,6 +125,7 @@ public class PhoneInCallService extends InCallService {
                 .setCategory(Notification.CATEGORY_CALL)
                 .setOngoing(true)
                 .setShowWhen(false)
+                .setGroup(NotifHider.group("appel", 0))
                 .setContentIntent(pi);
         if (loud) {
             b.setFullScreenIntent(pi, true);
