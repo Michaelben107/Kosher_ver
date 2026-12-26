@@ -47,4 +47,20 @@ public class CallKeysTest {
             assertNull("le code " + k + " ne doit pas produire de chiffre", CallKeysService.digitFor(k));
         }
     }
+
+    /** Touche rouge : le bon appel est coupé, et un seul à la fois. */
+    @Test
+    public void redKeyHangsUpTheRightCall() {
+        int ring = android.telecom.Call.STATE_RINGING, active = android.telecom.Call.STATE_ACTIVE;
+        int hold = android.telecom.Call.STATE_HOLDING, dial = android.telecom.Call.STATE_DIALING;
+        int ending = android.telecom.Call.STATE_DISCONNECTING, ended = android.telecom.Call.STATE_DISCONNECTED;
+        assertEquals(-1, Calls.toHangUp(new int[]{}));
+        assertEquals(0, Calls.toHangUp(new int[]{active}));
+        assertEquals(0, Calls.toHangUp(new int[]{dial}));
+        assertEquals(1, Calls.toHangUp(new int[]{hold, active}));
+        assertEquals(1, Calls.toHangUp(new int[]{active, ring}));
+        assertEquals(1, Calls.toHangUp(new int[]{ended, active}));
+        assertEquals(-1, Calls.toHangUp(new int[]{hold, ending}));
+        assertEquals(-1, Calls.toHangUp(new int[]{ended}));
+    }
 }

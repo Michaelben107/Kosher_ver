@@ -22,6 +22,7 @@ import java.util.Locale;
  * l'écran d'appel : impossible de répondre à un serveur vocal (« tapez 1 »).
  * Ce service, actif seulement pendant un appel, transforme chaque appui en
  * appui sur le pavé numérique de l'écran d'appel (qu'il ouvre si besoin).
+ * La touche rouge coupe l'appel, quel que soit l'écran affiché.
  * En dehors des appels, il ne fait rien.
  */
 public class CallKeysService extends AccessibilityService {
@@ -160,6 +161,17 @@ public class CallKeysService extends AccessibilityService {
     protected boolean onKeyEvent(KeyEvent e) {
         int code = e.getKeyCode();
         if (isSideKey(code)) return sideKeyEvent(e);
+        // Touche rouge : coupe l'appel depuis n'importe quel écran (menu, accueil, autre appli).
+        if (code == KeyEvent.KEYCODE_ENDCALL) {
+            if (e.getAction() == KeyEvent.ACTION_UP) return consumed.remove(code);
+            if (e.getAction() == KeyEvent.ACTION_DOWN && e.getRepeatCount() == 0 && Calls.ongoing() != null) {
+                Calls.diag("touche rouge : raccrocher");
+                Calls.hangUp();
+                consumed.add(code);
+                return true;
+            }
+            return consumed.contains(code);
+        }
         // Touche verte dans une autre appli pendant un appel : retour à l'écran d'appel.
         if (code == KeyEvent.KEYCODE_CALL) {
             if (e.getAction() == KeyEvent.ACTION_UP) return consumed.remove(code);

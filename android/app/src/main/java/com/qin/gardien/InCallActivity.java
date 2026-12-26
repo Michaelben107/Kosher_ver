@@ -410,13 +410,8 @@ public class InCallActivity extends Activity implements Calls.Listener {
     }
 
     private void hangUp() {
-        Call c = Calls.primary();
-        if (c == null) {
-            finish();
-            return;
-        }
-        if (Calls.state(c) == Call.STATE_RINGING) c.reject(false, null);
-        else c.disconnect();
+        if (Calls.primary() == null) finish();
+        else Calls.hangUp();
     }
 
     /** Clavier ouvert : il prend la place libre, le bouton « נתק » reste toujours visible. */
@@ -537,7 +532,7 @@ public class InCallActivity extends Activity implements Calls.Listener {
             return true;
         }
         if (keyCode == KeyEvent.KEYCODE_ENDCALL) {
-            hangUp();
+            if (event.getRepeatCount() == 0) hangUp();
             return true;
         }
         String d = CallKeysService.digitFor(keyCode);

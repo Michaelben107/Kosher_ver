@@ -58,6 +58,40 @@ final class Calls {
         return st == Call.STATE_DISCONNECTED || st == Call.STATE_DISCONNECTING ? null : c;
     }
 
+    /**
+     * Touche rouge : quel appel couper ? L'indice dans la liste des états, ou -1 (pur, testable).
+     * Celui qui sonne, puis celui qui compose, puis celui en cours, puis celui en attente.
+     * Si un appel est déjà en train de se couper, on ne touche à rien : sinon un seul appui
+     * couperait aussi l'appel en attente.
+     */
+    static int toHangUp(int[] states) {
+        for (int st : states) if (st == Call.STATE_DISCONNECTING) return -1;
+        int[] order = {Call.STATE_RINGING, Call.STATE_SELECT_PHONE_ACCOUNT, Call.STATE_DIALING,
+                Call.STATE_CONNECTING, Call.STATE_PULLING_CALL, Call.STATE_ACTIVE, Call.STATE_HOLDING};
+        for (int want : order) {
+            for (int i = 0; i < states.length; i++) if (states[i] == want) return i;
+        }
+        return -1;
+    }
+
+    /** Coupe l'appel (ou le refuse s'il sonne), depuis n'importe quel écran. */
+    static boolean hangUp() {
+        List<Call> now = new java.util.ArrayList<>(calls);
+        int[] states = new int[now.size()];
+        for (int i = 0; i < states.length; i++) states[i] = state(now.get(i));
+        int i = toHangUp(states);
+        if (i < 0) return false;
+        Call c = now.get(i);
+        try {
+            if (states[i] == Call.STATE_RINGING) c.reject(false, null);
+            else c.disconnect();
+            return true;
+        } catch (RuntimeException e) {
+            diag("raccrocher : erreur " + e.getClass().getSimpleName());
+            return false;
+        }
+    }
+
     /** Revenir à l'écran d'appel (depuis l'accueil, le téléphone, ou n'importe quelle appli). */
     static void openCallScreen(android.content.Context c) {
         try {
