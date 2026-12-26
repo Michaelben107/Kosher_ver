@@ -119,6 +119,8 @@ jobs:
       - name: Captures d'écran en zip
         run: |
           if [ -d shots ] && [ -n "$(ls -A shots)" ]; then cd shots && zip -q ../captures.zip *.png; fi
+      - name: Numéro de version (le même que dans build.gradle)
+        run: echo "VERSION=$((GITHUB_RUN_NUMBER + 10))" >> "$GITHUB_ENV"
       - name: Préparer l'installeur PC (Windows)
         run: |
           mkdir -p KosherInstaller/platform-tools
@@ -134,8 +136,8 @@ jobs:
           path: KosherInstaller.zip
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: build-${{ github.run_number }}
-          name: Version cachère – build ${{ github.run_number }}
+          tag_name: build-${{ env.VERSION }}
+          name: Version cachère – build ${{ env.VERSION }}
           body: |
             **KosherInstaller.zip** : décompresser, puis lancer **provision.bat** sur le PC
             (téléphone réinitialisé, débogage USB autorisé). L'installeur fait tout, puis l'écran

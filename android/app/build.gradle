@@ -4,7 +4,8 @@ plugins {
 
 // Numéro de version = numéro de compilation GitHub, pour que chaque nouvelle
 // version puisse remplacer l'ancienne sur le téléphone (adb install -r).
-def buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+// + 10 : les versions 90 à 94 ont été compilées hors de GitHub ; la suivante doit être plus grande.
+def buildNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger() + 10
 
 android {
     namespace 'com.qin.gardien'
