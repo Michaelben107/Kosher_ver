@@ -26,6 +26,7 @@ ADMIN = f"{PKG}/.AdminReceiver"
 CONTENT = f"{PKG}/{PKG}.ContentGuardService"
 CALLKEYS = f"{PKG}/{PKG}.CallKeysService"
 NOTIF = f"{PKG}/{PKG}.NotifHider"
+SIDE_KEY = f'["Verrou","{PKG}","{PKG}.TouchLockActivity"]'
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 
@@ -169,6 +170,10 @@ def provision(apk: str, pin: str, launch_setup: bool = True) -> None:
         sh("pm", "grant", PKG, "android.permission." + perm)
     sh("cmd", "role", "add-role-holder", "android.app.role.DIALER", PKG)
     sh("telecom", "set-default-dialer", PKG)
+    # touche rouge (= marche/arrêt sur le Qin) : elle coupe l'appel au lieu d'éteindre l'écran
+    sh("settings", "put", "secure", "incall_power_button_behavior", "2")
+    # touche du côté, appui long : bloque / débloque le tactile (raccourci du Qin : [nom, appli, page])
+    sh("settings", "put", "system", "duoqin_qs_app", f"'{SIDE_KEY}'")
     # barre du haut : cacher les icônes réseau / Wi-Fi
     sh("pm", "grant", PKG, "android.permission.WRITE_SECURE_SETTINGS")
     sh("settings", "put", "secure", "icon_blacklist", "rotate,headset,wifi,vpn,airplane,ethernet,data_saver,hotspot,zen")

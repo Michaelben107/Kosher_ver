@@ -29,7 +29,7 @@ import java.util.List;
  * (« חנה (5) », dernier appel et son heure). OK ou toucher = la fiche de la personne avec chaque
  * appel (heure, durée, enregistrement). Touche verte = rappeler ; appui long = autres actions.
  */
-public class CallLogActivity extends Activity {
+public class CallLogActivity extends KeyActivity {
 
     /** Une ligne de la liste : un titre de jour, ou une personne ce jour-là. */
     private static final class Line {

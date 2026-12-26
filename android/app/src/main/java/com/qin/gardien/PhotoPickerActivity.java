@@ -39,7 +39,7 @@ import java.util.concurrent.Executors;
  * Toucher ou flèches + OK = choisir. Appui long sur un fond ajouté = le retirer.
  * Avec EXTRA_GALLERY : simple choix d'une photo de la galerie (pour l'ajouter à la collection).
  */
-public class PhotoPickerActivity extends Activity {
+public class PhotoPickerActivity extends KeyActivity {
 
     static final String EXTRA_KEY = "bg_key";
     static final String EXTRA_FOR_MENU = "for_menu";

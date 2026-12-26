@@ -17,7 +17,7 @@ import android.widget.TextView;
  * Composer un numéro : grand affichage, grand clavier tactile, gros bouton vert « חייג ».
  * Touches du téléphone : chiffres = taper, verte ou OK = appeler, Retour = effacer puis sortir.
  */
-public class DialerActivity extends Activity {
+public class DialerActivity extends KeyActivity {
 
     private final StringBuilder number = new StringBuilder();
     private TextView display;

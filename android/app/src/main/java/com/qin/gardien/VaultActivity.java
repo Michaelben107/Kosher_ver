@@ -18,7 +18,7 @@ import java.util.Locale;
  * « מתקדם » : ouvert après le code. Même grille d'icônes que le menu :
  * les applis rangées ici (pas dans le menu), puis Wi-Fi, « bouger le menu » et Réglages.
  */
-public class VaultActivity extends Activity {
+public class VaultActivity extends KeyActivity {
 
     static final String ITEM_WIFI = "@wifi";
     static final String ITEM_ARRANGE = "@arrange";

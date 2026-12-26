@@ -42,7 +42,7 @@ import java.util.concurrent.Executors;
  * Rien d'autre : pas d'envoi, pas de partage, pas de réglages.
  * Grille : flèches + OK pour ouvrir. Photo : ◀ ▶ = suivante, touche menu ou bouton = effacer.
  */
-public class GalleryActivity extends Activity {
+public class GalleryActivity extends KeyActivity {
 
     private static final int REQ_DELETE = 41;
 

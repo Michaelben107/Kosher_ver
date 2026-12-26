@@ -21,7 +21,7 @@ import java.util.List;
  * « סידור » (Edot HaMizrah) et « תהילים » : une liste en gros caractères, en hébreu.
  * OK / toucher = ouvrir ; Retour = remonter.
  */
-public class SeferActivity extends Activity {
+public class SeferActivity extends KeyActivity {
 
     static final String EXTRA_MODE = "mode";
     static final String MODE_SIDDUR = "siddur";

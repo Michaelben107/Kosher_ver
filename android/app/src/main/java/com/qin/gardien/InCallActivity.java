@@ -27,7 +27,7 @@ import java.util.List;
  * Grand écran d'appel : nom, durée, « ענה » / « דחה », puis רמקול, השתק, מקלדת et « נתק ».
  * Pendant l'appel, les chiffres (touches ou écran) partent directement au serveur vocal.
  */
-public class InCallActivity extends Activity implements Calls.Listener {
+public class InCallActivity extends KeyActivity implements Calls.Listener {
 
     static final String EXTRA_DO = "do";
     static final String DO_ANSWER = "answer";

@@ -30,7 +30,7 @@ import java.util.Map;
  * Fiche d'une personne dans le journal : combien de fois elle a appelé, à quelle heure, combien
  * de temps on a parlé, et les enregistrements (OK = écouter). En haut : appeler, message, contact.
  */
-public class CallDetailsActivity extends Activity {
+public class CallDetailsActivity extends KeyActivity {
 
     static final String EXTRA_NUMBER = "number";
     static final String EXTRA_NAME = "name";

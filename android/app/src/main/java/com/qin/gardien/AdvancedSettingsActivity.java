@@ -17,7 +17,7 @@ import java.util.Set;
  * une page d'accueil avec les grandes rubriques, puis une page par rubrique.
  * Grandes lignes, icônes en couleur, interrupteurs ; tout se fait avec les flèches et OK.
  */
-public class AdvancedSettingsActivity extends Activity {
+public class AdvancedSettingsActivity extends KeyActivity {
 
     static final String EXTRA_PAGE = "page";
     static final String PAGE_MAIN = "main", PAGE_LOOK = "look", PAGE_APPS = "apps", PAGE_NET = "net",

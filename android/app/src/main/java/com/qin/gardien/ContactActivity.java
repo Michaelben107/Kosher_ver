@@ -14,7 +14,7 @@ import android.widget.TextView;
  * Fiche d'un contact : boutons ronds « חיוג », « עריכה », « מחיקה », puis chaque numéro (OK = appeler).
  * La touche verte appelle le premier numéro.
  */
-public class ContactActivity extends Activity {
+public class ContactActivity extends KeyActivity {
 
     static final String EXTRA_ID = "contact_id";
 

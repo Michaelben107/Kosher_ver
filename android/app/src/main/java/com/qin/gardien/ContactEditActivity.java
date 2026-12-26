@@ -19,7 +19,7 @@ import java.util.List;
  * de l'un à l'autre, « שמירה » en bas. Ouvert aussi par les autres applis (WhatsApp, messages…)
  * pour « ajouter aux contacts ».
  */
-public class ContactEditActivity extends Activity {
+public class ContactEditActivity extends KeyActivity {
 
     static final String EXTRA_ID = "contact_id";
     static final String EXTRA_NUMBER = "number";

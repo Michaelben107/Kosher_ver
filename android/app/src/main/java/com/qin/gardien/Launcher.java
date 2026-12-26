@@ -49,7 +49,7 @@ import java.util.Set;
  * protégée par le code, qui contient les autres applis et les réglages.
  * Mode « bouger » (depuis מתקדם) : on choisit une appli, puis sa nouvelle place.
  */
-public class Launcher extends Activity {
+public class Launcher extends KeyActivity {
 
     /** Entrées spéciales de la grille (pas de vraies applis). */
     static final String ITEM_MANAGER = "@manager";

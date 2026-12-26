@@ -22,7 +22,7 @@ import java.util.Calendar;
  * rappel, répétition (y compris « chaque année, date hébraïque »).
  * Sur la ligne « jour » : flèches = jour avant / après. Sur « heure » : taper 0930 = 09:30.
  */
-public class EventEditActivity extends Activity {
+public class EventEditActivity extends KeyActivity {
 
     static final String EXTRA_ID = "event_id";
     static final String EXTRA_DATE = "date";

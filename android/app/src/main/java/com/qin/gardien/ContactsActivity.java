@@ -22,7 +22,7 @@ import java.util.List;
  * Taper des chiffres = chercher par les lettres des touches (2 2 2 → « דוד ») ou par numéro.
  * La première ligne « איש קשר חדש » ajoute un contact.
  */
-public class ContactsActivity extends Activity {
+public class ContactsActivity extends KeyActivity {
 
     /** Ouvert pour choisir le contact d'une touche de חיוג מהיר (« 1 » à « 9 »). */
     static final String EXTRA_SPEED_KEY = "speed_key";

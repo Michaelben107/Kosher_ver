@@ -31,7 +31,7 @@ import java.util.TimeZone;
  * sans pub et sans Internet (calcul sur le téléphone, bibliothèque KosherJava).
  * Flèches gauche / droite = jour suivant / précédent, OK = aujourd'hui.
  */
-public class LuachActivity extends Activity {
+public class LuachActivity extends KeyActivity {
 
     /** Villes : nom, latitude, longitude, altitude (m), minutes avant la chkia pour l'allumage. */
     static final Object[][] CITIES = {

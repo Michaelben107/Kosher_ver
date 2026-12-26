@@ -17,7 +17,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 /** Seul écran visible : statut + code PIN pour ouvrir 10 minutes de maintenance. */
-public class MainActivity extends Activity {
+public class MainActivity extends KeyActivity {
 
     private TextView status;
     private EditText pin;

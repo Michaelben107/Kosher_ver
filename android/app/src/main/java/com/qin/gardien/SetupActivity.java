@@ -28,7 +28,7 @@ import java.util.Map;
  * s'installent, puis le téléphone se verrouille et cet écran disparaît (il ne
  * réapparaît plus : il faudra le code PIN et l'appli PC pour changer les choses).
  */
-public class SetupActivity extends Activity {
+public class SetupActivity extends KeyActivity {
 
     private final List<CheckBox> boxes = new ArrayList<>();
     private final List<Catalog.Entry> entries = new ArrayList<>();

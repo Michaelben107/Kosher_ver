@@ -18,7 +18,7 @@ import android.widget.TextView;
  * Écran du code, en grand : les points en haut, un gros clavier, « אישור » et « ביטול ».
  * Marche au doigt et avec les touches du téléphone (chiffres, OK = valider, Retour = annuler).
  */
-public class PinActivity extends Activity {
+public class PinActivity extends KeyActivity {
 
     static final String EXTRA_TARGET = "target";
     static final String TARGET_VAULT = "vault";

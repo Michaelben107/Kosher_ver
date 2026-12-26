@@ -48,6 +48,22 @@ public class CallKeysTest {
         }
     }
 
+    /** Sur le Qin, la touche rouge n'arrive qu'à la page affichée : chaque page doit savoir raccrocher. */
+    @Test
+    public void everyPageHandlesTheRedKey() {
+        Class<?>[] pages = {
+                Launcher.class, DialerActivity.class, InCallActivity.class, CallLogActivity.class,
+                CallDetailsActivity.class, ContactsActivity.class, ContactActivity.class, ContactEditActivity.class,
+                HebrewCalendarActivity.class, EventEditActivity.class, LuachActivity.class, SeferActivity.class,
+                ReaderActivity.class, NotificationsActivity.class, AdvancedSettingsActivity.class,
+                PhotoPickerActivity.class, CameraActivity.class, GalleryActivity.class, PinActivity.class,
+                VaultActivity.class, MainActivity.class, SetupActivity.class,
+        };
+        for (Class<?> p : pages) {
+            org.junit.Assert.assertTrue(p.getSimpleName(), KeyActivity.class.isAssignableFrom(p));
+        }
+    }
+
     /** Touche rouge : le bon appel est coupé, et un seul à la fois. */
     @Test
     public void redKeyHangsUpTheRightCall() {

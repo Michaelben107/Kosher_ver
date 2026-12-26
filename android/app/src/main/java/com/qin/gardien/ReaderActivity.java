@@ -18,7 +18,7 @@ import java.util.List;
  * Lecture en gros caractères. Flèches haut/bas = défiler ; * plus petit, # plus grand ;
  * Tehillim : flèche gauche = chapitre suivant, droite = précédent.
  */
-public class ReaderActivity extends Activity {
+public class ReaderActivity extends KeyActivity {
 
     static final String EXTRA_TITLE = "title";
     static final String EXTRA_REF = "ref";

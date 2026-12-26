@@ -33,7 +33,7 @@ import java.util.TimeZone;
  * le jour choisi entouré d'or, un point corail les jours avec un rendez-vous. En bas, la carte
  * du jour choisi. Flèches = changer de jour, OK = le jour (rendez-vous + זמנים).
  */
-public class HebrewCalendarActivity extends Activity {
+public class HebrewCalendarActivity extends KeyActivity {
 
     private static final TimeZone TZ = TimeZone.getTimeZone("Asia/Jerusalem");
     private static final String[] WEEK = {"א", "ב", "ג", "ד", "ה", "ו", "ש"};

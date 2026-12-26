@@ -53,6 +53,10 @@ echo [6/8] Ecran toujours vertical (pas de rotation)...
 "%ADB%" shell cmd role add-role-holder android.app.role.DIALER %PKG% >nul 2>&1
 "%ADB%" shell telecom set-default-dialer %PKG% >nul 2>&1
 "%ADB%" shell settings put secure icon_blacklist rotate,headset,wifi,vpn,airplane,ethernet,data_saver,hotspot,zen
+rem Touche rouge (marche/arret sur le Qin) : coupe l'appel au lieu d'eteindre l'ecran
+"%ADB%" shell settings put secure incall_power_button_behavior 2
+rem Touche du cote, appui long : bloque / debloque le tactile (raccourci du Qin)
+"%ADB%" shell "settings put system duoqin_qs_app '[\"Verrou\",\"%PKG%\",\"%PKG%.TouchLockActivity\"]'"
 "%ADB%" shell settings put system accelerometer_rotation 0
 "%ADB%" shell settings put system user_rotation 0
 if not exist "%~dp0fonds\" goto fonds_done

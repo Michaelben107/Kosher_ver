@@ -23,7 +23,7 @@ import android.widget.TextView;
  * notifications en cours (WhatsApp, SMS…) et on les ouvre d'un appui.
  * Les applis discrètes n'y apparaissent que sous leur forme neutre.
  */
-public class NotificationsActivity extends Activity {
+public class NotificationsActivity extends KeyActivity {
 
     private LinearLayout list;
 

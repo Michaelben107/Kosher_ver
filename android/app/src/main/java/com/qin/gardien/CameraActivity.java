@@ -48,7 +48,7 @@ import java.util.Locale;
  * devant / de derrière, # = notre galerie. Pas d'aperçu de la dernière photo, pas de partage,
  * pas de réglages. Sert aussi aux applis qui demandent une photo (Clalit, WhatsApp…).
  */
-public class CameraActivity extends Activity implements TextureView.SurfaceTextureListener {
+public class CameraActivity extends KeyActivity implements TextureView.SurfaceTextureListener {
 
     private static final int REQ_CAMERA = 31;
 
