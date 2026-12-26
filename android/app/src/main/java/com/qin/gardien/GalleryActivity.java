@@ -8,7 +8,9 @@ import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.ImageDecoder;
+import android.graphics.drawable.AnimatedImageDrawable;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -38,13 +40,19 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * « גלריה » : les photos de l'appareil photo (DCIM). On les regarde, et on peut les effacer.
+ * « גלריה » : les photos de l'appareil photo (DCIM) et les GIF du téléphone, qui bougent en grand.
+ * On les regarde, et on peut les effacer.
  * Rien d'autre : pas d'envoi, pas de partage, pas de réglages.
  * Grille : flèches + OK pour ouvrir. Photo : ◀ ▶ = suivante, touche menu ou bouton = effacer.
  */
 public class GalleryActivity extends KeyActivity {
 
     private static final int REQ_DELETE = 41;
+
+    /** Photos de l'appareil (DCIM), plus les GIF où qu'ils soient : l'appareil photo n'en fait jamais. */
+    static final String WHERE = MediaStore.Images.Media.RELATIVE_PATH + " LIKE ? OR "
+            + MediaStore.Images.Media.MIME_TYPE + " = ?";
+    static final String[] WHERE_ARGS = {"DCIM/%", "image/gif"};
 
     private final List<Long> ids = new ArrayList<>();
     private final List<Long> dates = new ArrayList<>();
@@ -194,7 +202,7 @@ public class GalleryActivity extends KeyActivity {
         super.onDestroy();
     }
 
-    /** Photos prises par un appareil photo (dossier DCIM), de la plus récente à la plus ancienne. */
+    /** Photos (dossier DCIM) et GIF, du plus récent au plus ancien. */
     private void reload() {
         loader.execute(() -> {
             List<Long> got = new ArrayList<>();
@@ -202,7 +210,7 @@ public class GalleryActivity extends KeyActivity {
             try (Cursor c = getContentResolver().query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                     new String[]{MediaStore.Images.Media._ID, MediaStore.Images.Media.DATE_TAKEN,
                             MediaStore.Images.Media.DATE_ADDED},
-                    MediaStore.Images.Media.RELATIVE_PATH + " LIKE ?", new String[]{"DCIM/%"},
+                    WHERE, WHERE_ARGS,
                     MediaStore.Images.Media.DATE_ADDED + " DESC")) {
                 while (c != null && c.moveToNext()) {
                     got.add(c.getLong(0));
@@ -255,14 +263,22 @@ public class GalleryActivity extends KeyActivity {
         int h = getResources().getDisplayMetrics().heightPixels;
         loader.execute(() -> {
             try {
-                Bitmap big = ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), uri(id)),
+                Drawable big = ImageDecoder.decodeDrawable(ImageDecoder.createSource(getContentResolver(), uri(id)),
                         (dec, info, src) -> {
                             Size s = info.getSize();
                             int sample = 1;
                             while (s.getWidth() / (sample * 2) >= w && s.getHeight() / (sample * 2) >= h) sample *= 2;
                             dec.setTargetSampleSize(sample);
                         });
-                main.post(() -> { if (current == pos) photo.setImageBitmap(big); });
+                main.post(() -> {
+                    if (current != pos || viewer.getVisibility() != View.VISIBLE) return;
+                    photo.setImageDrawable(big);
+                    if (big instanceof AnimatedImageDrawable) {   // GIF : il bouge, en boucle
+                        AnimatedImageDrawable gif = (AnimatedImageDrawable) big;
+                        gif.setRepeatCount(AnimatedImageDrawable.REPEAT_INFINITE);
+                        gif.start();
+                    }
+                });
             } catch (Exception ignored) {
             }
         });
