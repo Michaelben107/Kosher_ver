@@ -1111,7 +1111,7 @@ final class Policy {
             "leumi.co.il", "bankleumi.co.il",                                      // בנק לאומי
             "max.co.il", "leumi-card.co.il",                                       // max
             "moovitapp.com", "moovit.com", "moovit.co.il",                       // Moovit (horaires de bus)
-            "kavim-t.co.il", "kavim.co.il",                                       // Kavim (bus)
+            "kavim-t.co.il", "kavim-t.com", "kavim.co.il",                        // Kavim (bus) : kavim-t.co.il renvoie vers kavim-t.com
             "chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com",   // ChatGPT (appli)
             "challenges.cloudflare.com", "cdn.auth0.com",
             "duokanbox.com", "mi.com", "xiaomi.com", "xiaomi.net", "miui.com",     // Mi télécommande (codes des appareils)
@@ -1129,10 +1129,56 @@ final class Policy {
             "tracking.miui.com", "tracking.intl.miui.com", "sdkconfig.ad.xiaomi.com", "sdkconfig.ad.intl.xiaomi.com"
     ));
 
-    static Set<String> filterAllowlist(Context c) {
-        Set<String> out = new HashSet<>(KOSHER_DOMAINS);
-        out.addAll(getSet(c, "domains"));
-        return out;
+    /**
+     * Jamais ouvrables à la main, même avec le code : recherche, vidéo, réseaux sociaux,
+     * rencontres, jeux d'argent, navigateurs et contournement du filtre.
+     * (Les sous-domaines utiles de KOSHER_DOMAINS, comme mail.google.com, restent ouverts.)
+     */
+    static final Set<String> NEVER_DOMAINS = new HashSet<>(Arrays.asList(
+            "google.com", "google.co.il", "bing.com", "yahoo.com", "duckduckgo.com", "yandex.com", "yandex.ru",
+            "baidu.com", "ecosia.org", "brave.com", "startpage.com", "qwant.com", "ask.com",
+            "youtube.com", "youtu.be", "youtube-nocookie.com", "googlevideo.com", "ytimg.com",
+            "netflix.com", "nflxvideo.net", "twitch.tv", "vimeo.com", "dailymotion.com", "rumble.com",
+            "primevideo.com", "disneyplus.com", "hulu.com", "9gag.com", "imgur.com", "giphy.com", "tenor.com",
+            "facebook.com", "facebook.net", "fbcdn.net", "fb.com", "messenger.com",
+            "instagram.com", "cdninstagram.com", "threads.net", "threads.com",
+            "tiktok.com", "tiktokcdn.com", "tiktokv.com", "musical.ly", "snapchat.com", "sc-cdn.net",
+            "twitter.com", "x.com", "twimg.com", "t.co", "reddit.com", "redd.it", "redditmedia.com",
+            "pinterest.com", "pinimg.com", "tumblr.com", "discord.com", "discordapp.com", "discord.gg",
+            "telegram.org", "t.me", "telegram.me", "vk.com", "ok.ru", "4chan.org", "quora.com",
+            "tinder.com", "gotinder.com", "bumble.com", "badoo.com", "okcupid.com", "grindr.com",
+            "bet365.com", "888.com", "pokerstars.com", "winner.co.il", "stake.com",
+            "mozilla.org", "firefox.com", "opera.com", "vivaldi.com", "torproject.org", "archive.org",
+            "dns.google", "cloudflare-dns.com", "one.one.one.one", "quad9.net", "nextdns.io", "adguard-dns.com",
+            "nordvpn.com", "expressvpn.com", "protonvpn.com", "surfshark.com", "psiphon.ca", "hide.me",
+            "croxyproxy.com", "translate.goog"
+    ));
+
+    /** Site grave : le code ne suffit pas pour l'ouvrir (pur, testable). */
+    static boolean neverOpen(String domain, Set<String> blocked, Set<String> words) {
+        if (domain == null) return true;
+        String d = domain.trim().toLowerCase(java.util.Locale.ROOT);
+        if (FilterVpnService.matches(d, KOSHER_DOMAINS) && !FilterVpnService.matches(d, AD_DOMAINS)) return false;
+        if (FilterVpnService.matches(d, NEVER_DOMAINS) || FilterVpnService.matches(d, AD_DOMAINS)
+                || FilterVpnService.matches(d, blocked)) return true;
+        // Noms avec des lettres non latines (« xn-- ») : on ne peut pas les vérifier.
+        if (d.startsWith("xn--") || d.contains(".xn--")) return true;
+        Set<String> parts = new HashSet<>(Arrays.asList(d.split("[^a-z]+")));
+        for (String w : words) {
+            // Mot court : seulement s'il est seul. Mot long : même collé à d'autres lettres.
+            if (parts.contains(w)) return true;
+            if (w.length() >= 5 && d.contains(w)) return true;
+        }
+        return false;
+    }
+
+    static boolean neverOpen(Context c, String domain) {
+        return neverOpen(domain, filterBlocklist(c), contentWords(c));
+    }
+
+    /** Sites ouverts à la main (derrière le code). */
+    static Set<String> userDomains(Context c) {
+        return getSet(c, "domains");
     }
 
     /** Applis capables de composer un numéro (Téléphone d'origine, le nôtre…). */
@@ -1187,6 +1233,7 @@ final class Policy {
         String d = domain == null ? "" : domain.trim().toLowerCase(java.util.Locale.ROOT);
         if (d.startsWith("www.")) d = d.substring(4);
         if (d.isEmpty() || !d.contains(".")) return;
+        if (neverOpen(c, d)) return;             // site grave : jamais, même avec le code
         Set<String> s = getSet(c, "domains");
         s.add(d);
         putSet(c, "domains", s);

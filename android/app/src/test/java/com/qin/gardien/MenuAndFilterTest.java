@@ -78,6 +78,33 @@ public class MenuAndFilterTest {
         assertTrue(FilterVpnService.matches("ad.doubleclick.net", Policy.AD_DOMAINS));
     }
 
+    /** Le site de Kavim renvoie de kavim-t.co.il vers kavim-t.com : il faut les deux. */
+    @Test
+    public void kavimAddressesAreOpen() {
+        assertTrue(FilterVpnService.matches("www.kavim-t.co.il", Policy.KOSHER_DOMAINS));
+        assertTrue(FilterVpnService.matches("www.kavim-t.com", Policy.KOSHER_DOMAINS));
+        assertFalse(FilterVpnService.matches("www.kavim-t.com", Policy.AD_DOMAINS));
+        assertFalse(FilterVpnService.matches("autre-kavim-t.com", Policy.KOSHER_DOMAINS));
+    }
+
+    /** Le code permet d'ouvrir un site oublié, mais jamais un site grave. */
+    @Test
+    public void graveSitesCanNeverBeOpened() {
+        java.util.Set<String> none = new java.util.HashSet<>();
+        java.util.Set<String> words = new java.util.HashSet<>(java.util.Arrays.asList("abc", "motgrave"));
+        for (String d : new String[]{"www.youtube.com", "www.google.com", "m.facebook.com", "www.tiktok.com",
+                "ad.doubleclick.net", "xn--abc.com", "www.lemotgraveici.com", "abc.example"}) {
+            assertTrue(d, Policy.neverOpen(d, none, words));
+            // même déjà autorisé autrefois, il reste fermé
+            assertFalse(d, FilterVpnService.whitelisted(d, java.util.Collections.singleton(d), none, words));
+        }
+        for (String d : new String[]{"api.exemple-bus.co.il", "zabcd.example", "mail.google.com", "www.kavim-t.com"}) {
+            assertFalse(d, Policy.neverOpen(d, none, words));
+            assertTrue(d, FilterVpnService.whitelisted(d, java.util.Collections.singleton(d), none, words));
+        }
+        assertFalse(FilterVpnService.whitelisted("api.exemple-bus.co.il", none, none, words));   // pas autorisé = fermé
+    }
+
     @Test
     public void googleCalendarIsForbidden() {
         assertTrue(Policy.isForbidden("com.google.android.calendar"));

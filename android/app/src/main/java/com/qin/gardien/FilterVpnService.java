@@ -39,6 +39,8 @@ public class FilterVpnService extends VpnService {
     private static final String TUN_ADDR = "10.111.0.1";
     private static final String TUN_DNS = "10.111.0.2";
     private static final String UPSTREAM = "8.8.8.8";
+    /** Sites ouverts à la main : DNS « famille » de Cloudflare, qui refuse les sites pour adultes et les virus. */
+    private static final String UPSTREAM_FAMILY = "1.1.1.3";
 
     static volatile boolean running = false;
 
@@ -79,12 +81,14 @@ public class FilterVpnService extends VpnService {
 
     private volatile boolean whitelistMode;
     private volatile Set<String> blocklist;
-    private volatile Set<String> allowlist;
+    private volatile Set<String> userDomains;
+    private volatile Set<String> words;
 
     private void loadRules() {
         whitelistMode = Policy.filterWhitelist(this);
         blocklist = Policy.filterBlocklist(this);
-        allowlist = Policy.filterAllowlist(this);
+        userDomains = Policy.userDomains(this);
+        words = Policy.contentWords(this);
     }
 
     @Override
@@ -232,7 +236,9 @@ public class FilterVpnService extends VpnService {
 
         byte[] response;
         if (allowed) {
-            response = forward(dns, upstream);
+            boolean known = domain == null
+                    || matches(domain.toLowerCase(Locale.ROOT), Policy.KOSHER_DOMAINS);
+            response = forward(dns, upstream, known ? UPSTREAM : UPSTREAM_FAMILY);
             if (response == null) return;              // pas de réponse : on laisse tomber (l'appli réessaiera)
         } else {
             noteBlocked(domain == null ? null : domain.toLowerCase(Locale.ROOT));
@@ -246,9 +252,15 @@ public class FilterVpnService extends VpnService {
         domain = domain.toLowerCase(Locale.ROOT);
         if (matches(domain, Policy.AD_DOMAINS)) return false;   // pubs : jamais
         if (whitelistMode) {
-            return matches(domain, allowlist);
+            return whitelisted(domain, userDomains, blocklist, words);
         }
         return !matches(domain, blocklist);
+    }
+
+    /** Liste livrée, ou ouvert à la main ; un site grave ouvert autrefois est refermé (pur, testable). */
+    static boolean whitelisted(String domain, Set<String> user, Set<String> blocked, Set<String> words) {
+        if (matches(domain, Policy.KOSHER_DOMAINS)) return true;
+        return matches(domain, user) && !Policy.neverOpen(domain, blocked, words);
     }
 
     /** Vrai si le domaine est dans la liste, ou en est un sous-domaine. */
@@ -263,9 +275,9 @@ public class FilterVpnService extends VpnService {
         }
     }
 
-    private byte[] forward(byte[] dns, DatagramSocket upstream) {
+    private byte[] forward(byte[] dns, DatagramSocket upstream, String server) {
         try {
-            InetAddress up = InetAddress.getByName(UPSTREAM);
+            InetAddress up = InetAddress.getByName(server);
             upstream.send(new DatagramPacket(dns, dns.length, up, 53));
             byte[] in = new byte[32767];
             DatagramPacket resp = new DatagramPacket(in, in.length);

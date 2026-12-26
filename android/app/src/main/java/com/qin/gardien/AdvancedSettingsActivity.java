@@ -334,7 +334,12 @@ public class AdvancedSettingsActivity extends Activity {
                 .onClick(v -> androidSettings(android.provider.Settings.ACTION_WIFI_SETTINGS));
 
         Ui.section(col, getString(R.string.adv_blocked_header));
-        List<String> recent = FilterVpnService.recentBlocked();
+        // Les sites graves ne sont ni proposés ni affichés : on ne peut pas les ouvrir.
+        List<String> recent = new java.util.ArrayList<>();
+        java.util.Set<String> blocked = Policy.filterBlocklist(this), words = Policy.contentWords(this);
+        for (String d : FilterVpnService.recentBlocked()) {
+            if (!Policy.neverOpen(d, blocked, words)) recent.add(d);
+        }
         if (recent.isEmpty()) Ui.note(col, getString(R.string.adv_no_blocked));
         for (String d : recent) {
             Ui.Row r = Ui.row(col, R.drawable.ic_block, Ui.RED, d, getString(R.string.set_tap_allow));
