@@ -205,7 +205,7 @@ public class MenuAndFilterTest {
             assertTrue(c[0] + "", lat > 29 && lat < 34 && lon > 34 && lon < 36);
         }
         assertEquals("ירושלים", LuachActivity.CITIES[0][0]);
-        assertEquals(40, LuachActivity.CITIES[0][4]);
+        assertEquals(40, LuachActivity.CITIES[0][3]);
     }
 
     // ---------------------------------------------------------- recherche par lettres (T9)
