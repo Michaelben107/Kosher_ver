@@ -478,6 +478,8 @@ def test_99_screenshots_qin_size():
         sh("input", "keyevent", "BACK")
         sh("am", "start", "-W", "-n", f"{PKG}/.ContactsActivity")
         _shot("04_contacts")
+        sh("input", "keyevent", "KEYCODE_3")
+        _shot("04b_contacts_search")
         sh("input", "keyevent", "BACK")
         sh("am", "start", "-W", "-n", f"{PKG}/.ContactsActivity")
         sh("input", "keyevent", "ENTER")
@@ -500,6 +502,17 @@ def test_99_screenshots_qin_size():
         sh("input", "keyevent", "BACK")
         sh("am", "start", "-W", "-n", f"{PKG}/.DialerActivity")
         _shot("09_dialer")
+        for d in "0771234567":
+            sh("input", "keyevent", "KEYCODE_" + d)
+        _shot("09b_dialer_number")
+        sh("input", "keyevent", "CALL")              # on appelle un numéro inconnu
+        time.sleep(3)
+        _shot("09c_calling_unknown")
+        sh("input", "keyevent", "ENDCALL")
+        time.sleep(3)
+        sh("input", "keyevent", "224")
+        sh("am", "start", "-W", "-n", f"{PKG}/.DialerActivity", "-a", "android.intent.action.DIAL", "-d", "tel:050")
+        _shot("09d_dialer_results")
         sh("am", "start", "-W", "-n", f"{PKG}/.CameraActivity")
         _shot("10_camera")
         sh("input", "keyevent", "ENTER")             # une photo
@@ -518,9 +531,8 @@ def test_99_screenshots_qin_size():
         sh("input", "keyevent", "CALL")
         time.sleep(2)
         _shot("14_in_call")
-        sh("input", "keyevent", "DPAD_LEFT")
-        sh("input", "keyevent", "DPAD_LEFT")
-        sh("input", "keyevent", "ENTER")
+        for k in ("DPAD_RIGHT", "DPAD_RIGHT", "DPAD_LEFT", "DPAD_LEFT", "ENTER", "KEYCODE_1", "KEYCODE_2"):
+            sh("input", "keyevent", k)
         _shot("15_in_call_keypad")
         adb("emu", "gsm", "cancel", "0501234567")
         time.sleep(3)

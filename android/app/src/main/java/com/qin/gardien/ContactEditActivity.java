@@ -42,6 +42,8 @@ public class ContactEditActivity extends KeyActivity {
         Ui.TextInput nameIn = Ui.textInput(this, getString(R.string.contact_name_hint),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME | InputType.TYPE_TEXT_FLAG_CAP_WORDS,
                 MultiTap.HEBREW);
+        Ui.bigInput(nameIn);
+        nameLabel.setTextSize(15);
         name = nameIn.edit;
         col.addView(nameIn.view, matchWrap());
         Ui.linkLabel(nameLabel, name);
@@ -73,7 +75,9 @@ public class ContactEditActivity extends KeyActivity {
         boolean more = !numbers.isEmpty();
         android.widget.TextView label = Ui.label(numberBox, getString(more ? R.string.contact_phone_more : R.string.contact_phone));
         EditText e = Ui.field(this, getString(R.string.contact_optional), InputType.TYPE_CLASS_PHONE);
-        e.setMinimumHeight(AppGrid.dp(this, 40));
+        e.setMinimumHeight(AppGrid.dp(this, 50));
+        e.setTextSize(20);
+        label.setTextSize(15);
         e.setText(n);
         e.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
         LinearLayout.LayoutParams lp = matchWrap();

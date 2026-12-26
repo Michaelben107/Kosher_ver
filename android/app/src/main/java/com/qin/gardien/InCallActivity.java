@@ -88,7 +88,7 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
         compact.setVisibility(View.GONE);
         compactAvatar = Ui.avatar(this, "", 24);
         compact.addView(compactAvatar);
-        compactName = Ui.text(this, "", 15, Ui.TEXT);
+        compactName = Ui.text(this, "", 19, Ui.TEXT);
         compactName.setTypeface(Ui.medium());
         compactName.setSingleLine(true);
         compactName.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -96,11 +96,11 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         nl.setMarginStart(dp(6));
         compact.addView(compactName, nl);
-        compactTime = Ui.text(this, "", 13, Ui.GREEN_TEXT);
+        compactTime = Ui.text(this, "", 16, Ui.GREEN_TEXT);
         compactTime.setTypeface(Ui.medium());
         compactTime.setTextDirection(View.TEXT_DIRECTION_LTR);
         compact.addView(compactTime);
-        root.addView(compact, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(27)));
+        root.addView(compact, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32)));
 
         status = text(14, Ui.SUB);
         status.setTypeface(Ui.medium());
@@ -109,17 +109,22 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         sl.gravity = Gravity.CENTER_HORIZONTAL;
         root.addView(status, sl);
-        avatar = Ui.avatar(this, "", 62);
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(62), dp(62));
-        al.topMargin = dp(10);
+        avatar = Ui.avatar(this, "", 56);
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(dp(56), dp(56));
+        al.topMargin = dp(6);
         root.addView(avatar, al);
-        name = text(23, Ui.TEXT);
+        name = text(31, Ui.TEXT);
         name.setTypeface(Ui.medium());
-        name.setPadding(0, dp(5), 0, 0);
+        name.setPadding(0, dp(3), 0, 0);
+        name.setIncludeFontPadding(false);
         name.setSingleLine(true);
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         root.addView(name, matchWrap());
-        numberLine = text(14, Ui.SUB);
+        numberLine = text(25, Ui.TEXT);
+        numberLine.setTypeface(Ui.medium());
+        numberLine.setSingleLine(true);
+        numberLine.setIncludeFontPadding(false);
+        numberLine.setPadding(0, dp(4), 0, 0);
         numberLine.setTextDirection(View.TEXT_DIRECTION_LTR);
         root.addView(numberLine);
         // « 3 שיחות היום · אחרונה לפני 3 שעות »
@@ -128,7 +133,8 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
                 ViewGroup.LayoutParams.WRAP_CONTENT);
         ll.topMargin = dp(6);
         root.addView(lastLine, ll);
-        typed = text(22, Ui.TEXT);
+        typed = text(28, Ui.TEXT);
+        typed.setVisibility(View.GONE);            // seulement quand on tape des chiffres
         typed.setTextDirection(View.TEXT_DIRECTION_LTR);
         typed.setSingleLine(true);
         root.addView(typed);
@@ -304,8 +310,12 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
         String contact = Calls.contactName(this, number);
         String shownName = contact != null ? contact : (number.isEmpty() ? getString(R.string.call_unknown) : number);
         name.setText(contact != null ? shownName : Ui.phone(shownName));
+        // Le nom (ou le numéro inconnu) aussi grand que la largeur le permet.
+        name.setTextSize(name.length() > 16 ? 23 : name.length() > 12 ? 27 : 31);
         compactName.setText(name.getText());
         numberLine.setText(contact != null ? Ui.phone(number) : "");
+        numberLine.setTextSize(numberLine.length() > 14 ? 20 : 25);
+        numberLine.setVisibility(contact == null || keypad.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
         if (!number.equals(lastLineFor)) {
             lastLineFor = number;
             lastLine.setText("");
@@ -381,6 +391,7 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
     @Override
     public void onDigit(char c) {
         sent.append(c);
+        typed.setVisibility(View.VISIBLE);
         String t = sent.toString();
         typed.setText(t.length() > 14 ? "…" + t.substring(t.length() - 14) : t);
     }
@@ -485,7 +496,7 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
         status.setVisibility(show ? View.GONE : View.VISIBLE);
         name.setVisibility(show ? View.GONE : View.VISIBLE);
         for (ImageButton b : new ImageButton[]{speaker, mute, keys, record}) toolSize(b, show ? 46 : 58);
-        numberLine.setVisibility(show ? View.GONE : View.VISIBLE);
+        numberLine.setVisibility(show || numberLine.length() == 0 ? View.GONE : View.VISIBLE);
         showLastLine();
         avatar.setVisibility(show ? View.GONE : View.VISIBLE);
         if (show) releaseProximity();

@@ -85,7 +85,8 @@ final class Keypad {
 
     static Button key(Context c, String text) {
         Button b = Ui.button(c, text, Ui.SURFACE);
-        b.setTextSize(text.equals("*") ? 23 : 20);
+        b.setTextSize(text.equals("*") ? 29 : 26);
+        b.setIncludeFontPadding(false);
         b.setTextColor(Ui.TEXT);
         b.setPadding(0, 0, 0, 0);
         b.setBackground(Ui.stateBg(c, Ui.SURFACE, 10));

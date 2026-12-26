@@ -72,7 +72,7 @@ public class ContactsActivity extends KeyActivity {
             TextView avatar = (TextView) row.getChildAt(0);
             TextView t = Ui.rowTitle(row);
             TextView sub = Ui.rowUnder(row);
-            row.setMinimumHeight(dp(it.type == NEW ? 40 : 48));
+            row.setMinimumHeight(dp(it.type == NEW ? 54 : 62));
             String title, number;
             if (it.type == NEW) {
                 avatar.setText("");
@@ -95,12 +95,13 @@ public class ContactsActivity extends KeyActivity {
     private TextView letterView() {
         TextView h = Ui.sectionText(this, "");
         h.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+        h.setTextSize(17);
         return h;
     }
 
     /** Rond d'initiale, nom, numéro (au doigt : toute la ligne). */
     private LinearLayout rowView() {
-        LinearLayout row = Ui.personRow(this, 30);
+        LinearLayout row = Ui.bigRow(Ui.personRow(this, 42));
         Ui.rowUnder(row).setTextDirection(View.TEXT_DIRECTION_LTR);
         return row;
     }
@@ -114,7 +115,9 @@ public class ContactsActivity extends KeyActivity {
         if (speedKey == null) {
             LinearLayout head = Ui.header(this, getString(R.string.soft_contacts), "");
             head.removeViewAt(1);
+            ((TextView) head.getChildAt(0)).setTextSize(22);
             count = Ui.pill(this, "", Ui.SURFACE, Ui.SUB);
+            count.setTextSize(15);
             head.addView(count);
             root.addView(head);
         } else {
@@ -125,6 +128,7 @@ public class ContactsActivity extends KeyActivity {
         searchIn = Ui.textInput(this, getString(R.string.contact_search_hint),
                 android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS,
                 MultiTap.HEBREW, R.drawable.ic_search, 999);
+        Ui.bigInput(searchIn);
         search = searchIn.edit;
         search.setFocusable(true);
         search.addTextChangedListener(new android.text.TextWatcher() {
@@ -164,9 +168,9 @@ public class ContactsActivity extends KeyActivity {
         LinearLayout texts = new LinearLayout(this);
         texts.setOrientation(LinearLayout.VERTICAL);
         TextView t = Ui.title(this, getString(R.string.speed_dial));
-        t.setTextSize(16);
+        t.setTextSize(19);
         texts.addView(t);
-        texts.addView(Ui.text(this, getString(R.string.speed_pick, speedKey), 12, Ui.SUB));
+        texts.addView(Ui.text(this, getString(R.string.speed_pick, speedKey), 15, Ui.SUB));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp.setMarginStart(dp(8));
         head.addView(texts, lp);

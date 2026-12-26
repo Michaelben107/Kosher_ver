@@ -969,6 +969,22 @@ final class Ui {
         return new TextInput(row, e, tap, chip);
     }
 
+    /** Champ en plus grand : recherche et fiche des contacts. */
+    static void bigInput(TextInput in) {
+        Context c = in.view.getContext();
+        in.view.setMinimumHeight(dp(c, 50));
+        in.edit.setTextSize(20);
+        in.chip.setTextSize(16);
+        in.chip.getLayoutParams().height = dp(c, 28);
+        for (int i = 0; i < in.view.getChildCount(); i++) {
+            View v = in.view.getChildAt(i);
+            if (!(v instanceof ImageView)) continue;
+            int size = dp(c, i == 0 ? 23 : 38);          // la loupe, et le bouton clavier
+            v.getLayoutParams().width = size;
+            v.getLayoutParams().height = size;
+        }
+    }
+
     static TextView label(LinearLayout parent, String text) {
         Context c = parent.getContext();
         TextView t = text(c, text, 12, SUB);
@@ -1227,6 +1243,14 @@ final class Ui {
         tl.setMarginStart(dp(c, 8));
         row.addView(texts, tl);
         return row;
+    }
+
+    /** Ligne de personne en grand : nom et numéro bien lisibles. */
+    static LinearLayout bigRow(LinearLayout personRow) {
+        personRow.setMinimumHeight(dp(personRow.getContext(), 62));
+        rowTitle(personRow).setTextSize(20);
+        rowUnder(personRow).setTextSize(17);
+        return personRow;
     }
 
     static TextView rowTitle(LinearLayout personRow) {

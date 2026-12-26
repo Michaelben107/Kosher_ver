@@ -34,7 +34,7 @@ public class DialerActivity extends KeyActivity {
         @Override
         public View getView(int pos, View convert, ViewGroup parent) {
             LinearLayout row = convert instanceof LinearLayout ? (LinearLayout) convert
-                    : Ui.personRow(DialerActivity.this, 30);
+                    : Ui.bigRow(Ui.personRow(DialerActivity.this, 42));
             String[] c = results.get(pos);
             Ui.setAvatar((TextView) row.getChildAt(0), c[0]);
             Ui.rowTitle(row).setText(c[0]);
@@ -77,6 +77,8 @@ public class DialerActivity extends KeyActivity {
         display = Ui.text(this, "", 25, Ui.TEXT);
         display.setGravity(Gravity.CENTER);
         display.setSingleLine(true);
+        display.setTypeface(Ui.medium());
+        display.setEllipsize(android.text.TextUtils.TruncateAt.START);   // très long : on voit la fin
         display.setIncludeFontPadding(false);
         line.addView(display, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         android.widget.ImageView del = new android.widget.ImageView(this);
@@ -93,10 +95,11 @@ public class DialerActivity extends KeyActivity {
             return true;
         });
         line.addView(del, new LinearLayout.LayoutParams(dp(46), dp(40)));
-        root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
+        root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(54)));
 
         // « 3 תוצאות », ou le nom du numéro tapé
         nameLine = Ui.sectionText(this, "");
+        nameLine.setTextSize(16);
         root.addView(nameLine);
 
         // Contacts trouvés par les touches (ex. 2-2-2 = דוד) : flèche bas pour choisir, OK / verte pour appeler.
@@ -114,7 +117,7 @@ public class DialerActivity extends KeyActivity {
 
         space = new View(this);
         root.addView(space, new LinearLayout.LayoutParams(0, 0, 1f));
-        pad = Keypad.build(this, 42, 6, this::type);
+        pad = Keypad.build(this, 44, 6, this::type);
         for (int r = 0; r < pad.getChildCount(); r++) {          // au doigt aussi : appui long = חיוג מהיר
             LinearLayout keys = (LinearLayout) pad.getChildAt(r);
             for (int k = 0; k < keys.getChildCount(); k++) {
@@ -222,8 +225,9 @@ public class DialerActivity extends KeyActivity {
     private void refresh() {
         boolean none = number.length() == 0;
         display.setText(none ? getString(R.string.dial_hint) : Ui.phone(number.toString()));
-        display.setTextSize(none ? 14 : number.length() > 14 ? 18 : 25);
-        display.setTextColor(none ? Ui.FAINT : Ui.TEXT);
+        int len = display.length();                 // aussi grand que la ligne le permet
+        display.setTextSize(none ? 22 : len <= 12 ? 34 : len <= 16 ? 26 : 20);
+        display.setTextColor(none ? Ui.SUB : Ui.TEXT);
         display.setTextDirection(none ? View.TEXT_DIRECTION_LOCALE : View.TEXT_DIRECTION_LTR);
         String name = number.length() >= 7 ? Calls.contactName(this, number.toString()) : null;
         typedName = name == null ? "" : name;
@@ -277,7 +281,7 @@ public class DialerActivity extends KeyActivity {
         pad.setVisibility(Policy.touchLocked(this) || !results.isEmpty() ? View.GONE : View.VISIBLE);
         space.setVisibility(results.isEmpty() ? View.VISIBLE : View.GONE);
         boolean banner = missedBanner.getVisibility() == View.VISIBLE || Calls.ongoing() != null;
-        Keypad.setKeyHeight(pad, banner ? 36 : 42, banner ? 4 : 6);
+        Keypad.setKeyHeight(pad, banner ? 36 : 44, banner ? 4 : 6);
     }
 
     private void call() {

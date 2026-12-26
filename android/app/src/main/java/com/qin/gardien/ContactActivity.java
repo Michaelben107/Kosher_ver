@@ -47,13 +47,13 @@ public class ContactActivity extends KeyActivity {
         head.setGravity(Gravity.CENTER_HORIZONTAL);
         head.setPadding(0, dp(10), 0, dp(8));
         head.addView(Ui.avatar(this, contact.name, 58));
-        TextView name = Ui.text(this, contact.name.isEmpty() ? Ui.phone(contact.firstNumber()) : contact.name, 22, Ui.TEXT);
+        TextView name = Ui.text(this, contact.name.isEmpty() ? Ui.phone(contact.firstNumber()) : contact.name, 27, Ui.TEXT);
         name.setTypeface(Ui.medium());
         name.setGravity(Gravity.CENTER);
         name.setPadding(0, dp(4), 0, 0);
         head.addView(name);
         if (!contact.name.isEmpty() && !contact.numbers.isEmpty()) {
-            TextView num = Ui.text(this, Ui.phone(contact.firstNumber()), 14, Ui.SUB);
+            TextView num = Ui.text(this, Ui.phone(contact.firstNumber()), 21, Ui.TEXT);
             num.setTextDirection(View.TEXT_DIRECTION_LTR);
             num.setGravity(Gravity.CENTER);
             head.addView(num);
@@ -80,15 +80,20 @@ public class ContactActivity extends KeyActivity {
             Ui.Row r = Ui.row(col, R.drawable.ic_call, Ui.GREEN, Ui.phone(n), getString(R.string.contact_call));
             r.title.setTextDirection(View.TEXT_DIRECTION_LTR);
             r.title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-            r.view.setMinimumHeight(dp(52));
+            r.title.setTextSize(20);
+            r.summary.setTextSize(15);
+            r.view.setMinimumHeight(dp(58));
             r.onClick(v -> Calls.placeCall(this, n));
         }
         // חיוג מהיר : la touche 1 à 9 de ce contact
         if (!contact.numbers.isEmpty()) {
             String key = SpeedDial.keyOf(this, contact.id);
-            Ui.row(col, R.drawable.ic_dialpad, Ui.BLUE, getString(R.string.speed_dial),
+            Ui.Row speed = Ui.row(col, R.drawable.ic_dialpad, Ui.BLUE, getString(R.string.speed_dial),
                     key == null ? getString(R.string.speed_hint) : getString(R.string.speed_hold, key)).chevron()
-                    .onClick(v -> SpeedDial.chooseKey(this, contact, this::build)).view.setMinimumHeight(dp(52));
+                    .onClick(v -> SpeedDial.chooseKey(this, contact, this::build));
+            speed.title.setTextSize(18);
+            speed.summary.setTextSize(15);
+            speed.view.setMinimumHeight(dp(58));
         }
         View start = contact.numbers.isEmpty() ? edit : call;     // OK = appeler
         start.setFocusedByDefault(true);           // même après un toucher, la 1re flèche va là
