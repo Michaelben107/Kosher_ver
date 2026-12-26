@@ -99,11 +99,11 @@ public class CallLogActivity extends KeyActivity {
 
         // En bas, discret : le clavier (au doigt). Avec les touches, taper un chiffre suffit.
         Button dial = Ui.button(this, getString(R.string.call_dial_pad), Ui.SURFACE);
-        dial.setTextSize(13);
-        Ui.iconText(dial, R.drawable.ic_dialpad, Ui.ACCENT, 15);
+        dial.setTextSize(16);
+        Ui.iconText(dial, R.drawable.ic_dialpad, Ui.ACCENT, 23);
         dial.setFocusable(false);
         dial.setOnClickListener(v -> startActivity(new Intent(this, DialerActivity.class)));
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36));
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
         dl.setMargins(dp(8), dp(5), dp(8), dp(8));
         root.addView(dial, dl);
         setContentView(root);
@@ -159,13 +159,15 @@ public class CallLogActivity extends KeyActivity {
 
     /** Carte : rond (initiale ou silhouette), nom et nombre d'appels, dernier appel ; bouton vert à la fin. */
     private LinearLayout newRow() {
-        LinearLayout row = Ui.personRow(this, 32);
-        row.setMinimumHeight(dp(56));
+        LinearLayout row = Ui.personRow(this, 42);
+        row.setMinimumHeight(dp(64));
+        Ui.rowTitle(row).setTextSize(17);
+        Ui.rowUnder(row).setTextSize(14);
         Ui.rowUnder(row).setCompoundDrawablePadding(dp(4));
         ImageView call = new ImageView(this);
         call.setImageDrawable(Ui.roundIcon(this, R.drawable.ic_call, Ui.GREEN));
         call.setFocusable(false);           // au doigt seulement ; avec les touches : la touche verte
-        row.addView(call, new LinearLayout.LayoutParams(dp(32), dp(32)));
+        row.addView(call, new LinearLayout.LayoutParams(dp(46), dp(46)));
         return row;
     }
 
@@ -199,7 +201,7 @@ public class CallLogActivity extends KeyActivity {
         when.setText(sb);
         Drawable ic = getDrawable(icon(last.type)).mutate();
         ic.setTint(color(last.type));
-        ic.setBounds(0, 0, dp(12), dp(12));
+        ic.setBounds(0, 0, dp(17), dp(17));
         when.setCompoundDrawablesRelative(ic, null, null, null);
         call.setOnClickListener(v -> Calls.placeCall(this, last.number));
     }

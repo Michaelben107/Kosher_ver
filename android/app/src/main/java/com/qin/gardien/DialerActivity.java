@@ -68,7 +68,7 @@ public class DialerActivity extends KeyActivity {
         LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         second.setMarginStart(dp(6));
         top.addView(contacts, second);
-        root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32)));
+        root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
 
         // Le numéro, en grand, avec ⌫
         LinearLayout line = new LinearLayout(this);
@@ -92,7 +92,7 @@ public class DialerActivity extends KeyActivity {
             refresh();
             return true;
         });
-        line.addView(del, new LinearLayout.LayoutParams(dp(36), dp(32)));
+        line.addView(del, new LinearLayout.LayoutParams(dp(46), dp(40)));
         root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
 
         // « 3 תוצאות », ou le nom du numéro tapé
@@ -131,8 +131,8 @@ public class DialerActivity extends KeyActivity {
         root.addView(pad);
 
         Button call = Ui.button(this, getString(R.string.call_dial), Ui.GREEN);
-        call.setTextSize(17);
-        Ui.iconText(call, R.drawable.ic_call, Ui.WHITE, 18);
+        call.setTextSize(19);
+        Ui.iconText(call, R.drawable.ic_call, Ui.WHITE, 28);
         call.setOnClickListener(v -> call());
         callButton = call;
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -149,8 +149,8 @@ public class DialerActivity extends KeyActivity {
 
     private Button chip(int text, int icon) {
         Button b = Ui.button(this, getString(text), Ui.SURFACE);
-        b.setTextSize(13);
-        Ui.iconText(b, icon, Ui.SUB, 15);
+        b.setTextSize(15);
+        Ui.iconText(b, icon, Ui.TEXT, 22);
         return b;
     }
 

@@ -159,20 +159,20 @@ public class CallDetailsActivity extends KeyActivity {
         LinearLayout buttons = new LinearLayout(this);
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         Button call = Ui.button(this, getString(R.string.call_dial), Ui.GREEN);
-        call.setTextSize(14);
-        Ui.iconText(call, R.drawable.ic_call, Ui.WHITE, 16);
+        call.setTextSize(18);
+        Ui.iconText(call, R.drawable.ic_call, Ui.WHITE, 24);
         call.setOnClickListener(v -> Calls.placeCall(this, number));
-        buttons.addView(call, new LinearLayout.LayoutParams(0, dp(38 + 2 * Ui.RING), 1f));
+        buttons.addView(call, new LinearLayout.LayoutParams(0, dp(48 + 2 * Ui.RING), 1f));
         if (!number.isEmpty()) {
             boolean known = d.contactId > 0;
             Button second = Ui.button(this, getString(known ? R.string.contact_open : R.string.contact_add), Ui.SURFACE_HI);
-            second.setTextSize(13);
-            second.setPadding(dp(6), 0, dp(6), 0);
-            Ui.iconText(second, known ? R.drawable.ic_person : R.drawable.ic_add, Ui.TEXT, 15);
+            second.setTextSize(14);
+            second.setPadding(dp(4), 0, dp(4), 0);
+            Ui.iconText(second, known ? R.drawable.ic_person : R.drawable.ic_add, Ui.TEXT, 22);
             second.setOnClickListener(v -> startActivity(known
                     ? new Intent(this, ContactActivity.class).putExtra(ContactActivity.EXTRA_ID, d.contactId)
                     : new Intent(this, ContactEditActivity.class).putExtra(ContactEditActivity.EXTRA_NUMBER, number)));
-            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, dp(38), 1f);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, dp(48), 1.3f);
             sl.setMarginStart(dp(4));
             buttons.addView(second, sl);
         }
@@ -218,14 +218,16 @@ public class CallDetailsActivity extends KeyActivity {
 
     private Ui.Row line(LinearLayout col, android.graphics.drawable.Drawable icon, String title) {
         Ui.Row r = Ui.row(col, icon, title, null);
-        r.view.setMinimumHeight(dp(39));
+        r.view.setMinimumHeight(dp(50));
         r.view.setPadding(dp(8), dp(3), dp(8), dp(3));
-        r.title.setTextSize(13.5f);
+        r.title.setTextSize(16);
+        r.view.getChildAt(0).getLayoutParams().width = dp(40);      // l'icône
+        r.view.getChildAt(0).getLayoutParams().height = dp(40);
         return r;
     }
 
     private void end(Ui.Row r, String text) {
-        TextView t = Ui.text(this, text, 12, Ui.SUB);
+        TextView t = Ui.text(this, text, 15, Ui.SUB);
         t.setTextDirection(View.TEXT_DIRECTION_LTR);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);

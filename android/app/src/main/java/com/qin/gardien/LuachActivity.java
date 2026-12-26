@@ -30,31 +30,31 @@ import java.util.TimeZone;
  */
 public class LuachActivity extends KeyActivity {
 
-    /** Villes : nom, latitude, longitude, altitude (m), minutes avant la chkia pour l'allumage. */
+    /** Villes : nom, latitude, longitude, minutes avant la chkia pour l'allumage. */
     static final Object[][] CITIES = {
-            {"ירושלים", 31.7683, 35.2137, 754.0, 40},
-            {"בני ברק", 32.0807, 34.8338, 40.0, 20},
-            {"תל אביב", 32.0853, 34.7818, 20.0, 20},
-            {"פתח תקווה", 32.0840, 34.8878, 50.0, 30},
-            {"חיפה", 32.7940, 34.9896, 250.0, 30},
-            {"באר שבע", 31.2518, 34.7913, 280.0, 20},
-            {"אשדוד", 31.8014, 34.6435, 30.0, 20},
-            {"אשקלון", 31.6688, 34.5743, 30.0, 20},
-            {"נתניה", 32.3215, 34.8532, 30.0, 20},
-            {"בית שמש", 31.7470, 34.9881, 300.0, 30},
-            {"ביתר עילית", 31.6969, 35.1167, 750.0, 40},
-            {"מודיעין עילית", 31.9330, 35.0410, 300.0, 20},
-            {"אלעד", 32.0522, 34.9516, 150.0, 20},
-            {"רחובות", 31.8928, 34.8113, 60.0, 20},
-            {"ראשון לציון", 31.9730, 34.7925, 40.0, 20},
-            {"חולון", 32.0158, 34.7874, 30.0, 20},
-            {"רמת גן", 32.0684, 34.8248, 50.0, 20},
-            {"קריית גת", 31.6100, 34.7642, 150.0, 20},
-            {"נתיבות", 31.4210, 34.5885, 150.0, 20},
-            {"עפולה", 32.6078, 35.2897, 60.0, 20},
-            {"צפת", 32.9646, 35.4960, 850.0, 30},
-            {"טבריה", 32.7959, 35.5310, 0.0, 20},
-            {"אילת", 29.5577, 34.9519, 0.0, 20},
+            {"ירושלים", 31.7683, 35.2137, 40},
+            {"בני ברק", 32.0807, 34.8338, 20},
+            {"תל אביב", 32.0853, 34.7818, 20},
+            {"פתח תקווה", 32.0840, 34.8878, 30},
+            {"חיפה", 32.7940, 34.9896, 30},
+            {"באר שבע", 31.2518, 34.7913, 20},
+            {"אשדוד", 31.8014, 34.6435, 20},
+            {"אשקלון", 31.6688, 34.5743, 20},
+            {"נתניה", 32.3215, 34.8532, 20},
+            {"בית שמש", 31.7470, 34.9881, 30},
+            {"ביתר עילית", 31.6969, 35.1167, 40},
+            {"מודיעין עילית", 31.9330, 35.0410, 20},
+            {"אלעד", 32.0522, 34.9516, 20},
+            {"רחובות", 31.8928, 34.8113, 20},
+            {"ראשון לציון", 31.9730, 34.7925, 20},
+            {"חולון", 32.0158, 34.7874, 20},
+            {"רמת גן", 32.0684, 34.8248, 20},
+            {"קריית גת", 31.6100, 34.7642, 20},
+            {"נתיבות", 31.4210, 34.5885, 20},
+            {"עפולה", 32.6078, 35.2897, 20},
+            {"צפת", 32.9646, 35.4960, 30},
+            {"טבריה", 32.7959, 35.5310, 20},
+            {"אילת", 29.5577, 34.9519, 20},
     };
 
     static final String EXTRA_DATE = "date";
@@ -83,6 +83,7 @@ public class LuachActivity extends KeyActivity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(8), dp(5), dp(8), dp(6));
         scroll.addView(content);
+        scroll.setFillViewport(true);              // les heures s'étirent jusqu'en bas de l'écran
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         // La ville, en bas de « כל הזמנים »
@@ -152,10 +153,7 @@ public class LuachActivity extends KeyActivity {
         SimpleDateFormat greg = new SimpleDateFormat("d.M.yyyy", Locale.ROOT);
         greg.setTimeZone(TZ);
 
-        GeoLocation geo = new GeoLocation((String) city[0], (Double) city[1], (Double) city[2], (Double) city[3], TZ);
-        ComplexZmanimCalendar z = new ComplexZmanimCalendar(geo);
-        z.setCalendar((Calendar) day.clone());
-        z.setCandleLightingOffset((Integer) city[4]);
+        ComplexZmanimCalendar z = zmanim(city, day);
         if (allZmanim) {
             renderZmanim(z, jc, hdf.format(jc) + " · " + greg.format(day.getTime()));
             return;
@@ -327,10 +325,10 @@ public class LuachActivity extends KeyActivity {
         v.setGravity(Gravity.CENTER_VERTICAL);
         v.setPadding(dp(8), dp(2), dp(8), dp(2));
         v.setBackground(Ui.shape(this, Ui.SURFACE, 10));
-        TextView l = Ui.text(this, label, 11.5f, Ui.SUB);
+        TextView l = Ui.text(this, label, 13, Ui.SUB);
         l.setSingleLine(true);
         v.addView(l);
-        TextView t = Ui.text(this, time == null ? "–" : clock(time), 15, Ui.ACCENT);
+        TextView t = Ui.text(this, time == null ? "–" : clock(time), 20, Ui.ACCENT);
         t.setTypeface(Ui.medium());
         t.setIncludeFontPadding(false);
         v.addView(t);
@@ -343,7 +341,7 @@ public class LuachActivity extends KeyActivity {
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         bl.setMarginStart(dp(4));
         row.addView(b, bl);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46), 1f);
         lp.bottomMargin = dp(4);
         content.addView(row, lp);
     }
@@ -352,6 +350,19 @@ public class LuachActivity extends KeyActivity {
         SimpleDateFormat f = new SimpleDateFormat("H:mm", Locale.ROOT);
         f.setTimeZone(TZ);
         return f.format(time);
+    }
+
+    /**
+     * Les heures d'une ville pour un jour. La chkia et le lever sont ceux « au niveau de la mer »
+     * (שקיעה מישורית), comme dans les louhot courants et comme l'allumage des bougies : avec
+     * l'altitude, Jérusalem avait 4 à 5 minutes d'écart.
+     */
+    static ComplexZmanimCalendar zmanim(Object[] city, Calendar day) {
+        ComplexZmanimCalendar z = new ComplexZmanimCalendar(
+                new GeoLocation((String) city[0], (Double) city[1], (Double) city[2], 0.0, TZ));
+        z.setCalendar((Calendar) day.clone());
+        z.setCandleLightingOffset((Integer) city[3]);
+        return z;
     }
 
     /** צאת הכוכבים : 40 minutes après la chkia. */

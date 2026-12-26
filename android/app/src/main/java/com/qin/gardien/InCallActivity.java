@@ -177,12 +177,12 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
         recordLabel = label(record);
         activeBox.addView(tools, matchWrap());
         end = Ui.button(this, getString(R.string.call_end), Ui.RED);
-        end.setTextSize(17);
-        Ui.iconText(end, R.drawable.ic_call_end, Ui.WHITE, 18);
+        end.setTextSize(19);
+        Ui.iconText(end, R.drawable.ic_call_end, Ui.WHITE, 28);
         end.setOnClickListener(v -> hangUp());
         LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(42 + 2 * Ui.RING));
-        el.topMargin = dp(6);
+                dp(48 + 2 * Ui.RING));
+        el.topMargin = dp(4);
         activeBox.addView(end, el);
         root.addView(activeBox, matchWrap());
 
@@ -197,12 +197,12 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
 
     /** ענה / דחה : grande pilule, et dessous la touche du téléphone qui fait pareil. */
     private LinearLayout ringColumn(android.widget.Button b, int icon, int hint) {
-        b.setTextSize(17);
-        Ui.iconText(b, icon, Ui.WHITE, 20);
+        b.setTextSize(19);
+        Ui.iconText(b, icon, Ui.WHITE, 28);
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(48 + 2 * Ui.RING));
+                dp(56 + 2 * Ui.RING));
         bl.setMargins(dp(2), 0, dp(2), 0);
         c.addView(b, bl);
         TextView t = text(12, Ui.SUB);
@@ -222,14 +222,14 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
         c.setOrientation(LinearLayout.VERTICAL);
         c.setGravity(Gravity.CENTER_HORIZONTAL);
         c.addView(b);
-        TextView t = text(12, Ui.SUB);
+        TextView t = text(14, Ui.SUB);
         t.setText(label);
         t.setTypeface(Ui.medium());
         t.setSingleLine(true);
         c.addView(t);
         b.setOnFocusChangeListener((v, has) -> paintLabel(t, b));
         tools.addView(c, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        toolSize(b, 40);
+        toolSize(b, 58);
         return b;
     }
 
@@ -243,7 +243,7 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
     }
 
     private void toolSize(ImageButton b, int sizeDp) {
-        int p = dp(Ui.RING) + dp(sizeDp) * 11 / 40;
+        int p = dp(Ui.RING) + dp(sizeDp) * 9 / 40;
         b.setPadding(p, p, p, p);
         b.setLayoutParams(new LinearLayout.LayoutParams(dp(sizeDp + 2 * Ui.RING), dp(sizeDp + 2 * Ui.RING)));
     }
@@ -484,7 +484,7 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
         compact.setVisibility(show ? View.VISIBLE : View.GONE);
         status.setVisibility(show ? View.GONE : View.VISIBLE);
         name.setVisibility(show ? View.GONE : View.VISIBLE);
-        for (ImageButton b : new ImageButton[]{speaker, mute, keys, record}) toolSize(b, show ? 32 : 40);
+        for (ImageButton b : new ImageButton[]{speaker, mute, keys, record}) toolSize(b, show ? 46 : 58);
         numberLine.setVisibility(show ? View.GONE : View.VISIBLE);
         showLastLine();
         avatar.setVisibility(show ? View.GONE : View.VISIBLE);

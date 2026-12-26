@@ -359,15 +359,15 @@ def test_08h_speed_dial():
 
     sh("input", "keyevent", "HOME")
     wait_for(lambda: resumed("Launcher"), timeout=15, what="accueil")
-    sh("input", "keyevent", "2")
+    sh("input", "keyevent", "KEYCODE_2")      # « 2 » tout seul serait le code 2 = SOFT_RIGHT
     wait_for(lambda: resumed("DialerActivity"), timeout=15, what="appui court = composeur")
     sh("input", "keyevent", "HOME")
     wait_for(lambda: resumed("Launcher"), timeout=15, what="accueil")
-    sh("input", "keyevent", "--longpress", "2")
+    sh("input", "keyevent", "--longpress", "KEYCODE_2")
     wait_for(lambda: resumed("ContactsActivity"), timeout=15, what="touche vide = choisir un contact")
     wait_for(lambda: tap_text("KosherTest"), timeout=15, what="contact choisi")
     wait_for(lambda: resumed("Launcher"), timeout=15, what="retour à l'accueil")
-    sh("input", "keyevent", "--longpress", "2")
+    sh("input", "keyevent", "--longpress", "KEYCODE_2")
     wait_for(lambda: "InCallActivity" in top() or "501234567" in sh("dumpsys", "telecom"), timeout=20,
              what="appui long = appel")
     sh("input", "keyevent", "ENDCALL")
@@ -510,6 +510,20 @@ def test_99_screenshots_qin_size():
         sh("input", "keyevent", "ENTER")
         _shot("12_photo")
         sh("input", "keyevent", "BACK")
+        # Un vrai appel (simulé par l'émulateur) : ça sonne, en conversation, clavier ouvert
+        adb("emu", "gsm", "call", "0501234567")
+        time.sleep(4)
+        sh("am", "start", "-n", f"{PKG}/.InCallActivity")
+        _shot("13_ringing")
+        sh("input", "keyevent", "CALL")
+        time.sleep(2)
+        _shot("14_in_call")
+        sh("input", "keyevent", "DPAD_LEFT")
+        sh("input", "keyevent", "DPAD_LEFT")
+        sh("input", "keyevent", "ENTER")
+        _shot("15_in_call_keypad")
+        adb("emu", "gsm", "cancel", "0501234567")
+        time.sleep(3)
     except Exception as e:                              # jamais bloquant
         print("captures :", e)
     finally:

@@ -689,8 +689,8 @@ final class Ui {
         iv.setColorFilter(color == RED ? RED_TEXT : WHITE);
         iv.setBackground(color == RED ? dangerBg(c, 999) : solidBg(c, color, 999));
         iv.setDuplicateParentStateEnabled(true);
-        v.addView(iv, new LinearLayout.LayoutParams(dp(c, 41 + 2 * RING), dp(c, 41 + 2 * RING)));
-        TextView t = text(c, label, 12, SUB);
+        v.addView(iv, new LinearLayout.LayoutParams(dp(c, 52 + 2 * RING), dp(c, 52 + 2 * RING)));
+        TextView t = text(c, label, 14, SUB);
         t.setTextColor(onSelect(SUB));
         t.setTypeface(medium());
         t.setDuplicateParentStateEnabled(true);

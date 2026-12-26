@@ -7,7 +7,6 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.kosherjava.zmanim.ComplexZmanimCalendar;
-import com.kosherjava.zmanim.util.GeoLocation;
 
 import org.junit.Test;
 
@@ -42,17 +41,29 @@ public class NotifGalleryZmanimTest {
         assertNotEquals(NotifHider.group("rappel", 1), NotifHider.group("discret", 1));
     }
 
+    /** Jérusalem, 26.12.2026 : mêmes heures que les louhot publiés (הנץ 6:37, שקיעה 16:42, צאת 17:22). */
+    @Test
+    public void jerusalemMatchesPublishedLuach() {
+        TimeZone tz = TimeZone.getTimeZone("Asia/Jerusalem");
+        Calendar day = Calendar.getInstance(tz);
+        day.set(2026, Calendar.DECEMBER, 26, 12, 0, 0);
+        ComplexZmanimCalendar z = LuachActivity.zmanim(LuachActivity.CITIES[0], day);
+        java.text.SimpleDateFormat f = new java.text.SimpleDateFormat("H:mm", java.util.Locale.ROOT);
+        f.setTimeZone(tz);
+        assertEquals("6:37", f.format(z.getSunrise()));
+        assertEquals("16:42", f.format(z.getSunset()));
+        assertEquals("17:22", f.format(LuachActivity.tzeit(z.getSunset())));
+    }
+
     @Test
     public void tzeitIsFortyMinutesAfterSunsetInEveryCityAllYear() {
         assertNull(LuachActivity.tzeit(null));
         TimeZone tz = TimeZone.getTimeZone("Asia/Jerusalem");
         for (Object[] city : LuachActivity.CITIES) {
-            ComplexZmanimCalendar z = new ComplexZmanimCalendar(new GeoLocation((String) city[0],
-                    (Double) city[1], (Double) city[2], (Double) city[3], tz));
             Calendar day = Calendar.getInstance(tz);
             day.set(2027, Calendar.JANUARY, 1, 12, 0, 0);
             for (int i = 0; i < 365; i++) {
-                z.setCalendar((Calendar) day.clone());
+                ComplexZmanimCalendar z = LuachActivity.zmanim(city, day);
                 Date tzeit = LuachActivity.tzeit(z.getSunset());
                 assertEquals(40 * 60_000L, tzeit.getTime() - z.getSunset().getTime());
                 Date motzei = LuachActivity.later(tzeit, z.getTzaisGeonim8Point5Degrees());
