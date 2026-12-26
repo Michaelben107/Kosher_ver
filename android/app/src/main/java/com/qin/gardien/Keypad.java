@@ -1,8 +1,6 @@
 package com.qin.gardien;
 
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -24,7 +22,7 @@ final class Keypad {
     /** Clavier « appuyer / relâcher » : le son dure tant que le doigt appuie (écran d'appel). */
     @android.annotation.SuppressLint("ClickableViewAccessibility")
     static LinearLayout buildHold(Context c, OnKey down, OnRelease up) {
-        LinearLayout pad = build(c, ch -> { });
+        LinearLayout pad = build(c, 36, 4, ch -> { });
         for (int r = 0; r < pad.getChildCount(); r++) {
             LinearLayout row = (LinearLayout) pad.getChildAt(r);
             for (int k = 0; k < row.getChildCount(); k++) {
@@ -51,44 +49,47 @@ final class Keypad {
         return pad;
     }
 
-    static LinearLayout build(Context c, OnKey listener) {
+    /** Touches de hauteur fixe : elles ne sont jamais écrasées, même quand un bandeau s'affiche. */
+    static LinearLayout build(Context c, int keyDp, int gapDp, OnKey listener) {
         LinearLayout pad = new LinearLayout(c);
         pad.setOrientation(LinearLayout.VERTICAL);
         pad.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        for (String[] r : KEYS) {
+        for (int r = 0; r < KEYS.length; r++) {
             LinearLayout row = new LinearLayout(c);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            for (String k : r) {
-                Button b = button(c, k, "#33FFFFFF", 21);
+            for (int k = 0; k < 3; k++) {
+                String key = KEYS[r][k];
+                Button b = key(c, key);
                 b.setFocusable(false);           // les touches du téléphone tapent directement
-                b.setPadding(0, 0, 0, 0);
-                b.setMinHeight(0);
-                b.setMinimumHeight(0);
-                b.setIncludeFontPadding(false);
-                b.setOnClickListener(v -> listener.onKey(k.charAt(0)));
-                row.addView(b, cell(c));
+                b.setOnClickListener(v -> listener.onKey(key.charAt(0)));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+                if (k > 0) lp.leftMargin = Ui.dp(c, gapDp);
+                row.addView(b, lp);
             }
-            pad.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.dp(c, keyDp));
+            if (r > 0) rl.topMargin = Ui.dp(c, gapDp);
+            pad.addView(row, rl);
         }
         return pad;
     }
 
-    static Button button(Context c, String text, String color, int sp) {
-        Button b = new Button(c);
-        b.setText(text);
-        b.setAllCaps(false);
-        b.setTextSize(sp);
-        b.setTextColor(Color.WHITE);
-        b.setBackground(Ui.stateBg(c, Color.parseColor(color), 16));   // cadre blanc quand choisi
-        b.setStateListAnimator(null);
-        return b;
+    /** Change la hauteur des touches (plus petites quand un bandeau prend de la place). */
+    static void setKeyHeight(LinearLayout pad, int keyDp, int gapDp) {
+        Context c = pad.getContext();
+        for (int r = 0; r < pad.getChildCount(); r++) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) pad.getChildAt(r).getLayoutParams();
+            lp.height = Ui.dp(c, keyDp);
+            lp.topMargin = r > 0 ? Ui.dp(c, gapDp) : 0;
+            pad.getChildAt(r).setLayoutParams(lp);
+        }
     }
 
-    static LinearLayout.LayoutParams cell(Context c) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        int m = AppGrid.dp(c, 4);
-        lp.setMargins(m, m, m, m);
-        return lp;
+    static Button key(Context c, String text) {
+        Button b = Ui.button(c, text, Ui.SURFACE);
+        b.setTextSize(text.equals("*") ? 23 : 20);
+        b.setTextColor(Ui.TEXT);
+        b.setPadding(0, 0, 0, 0);
+        b.setBackground(Ui.stateBg(c, Ui.SURFACE, 10));
+        return b;
     }
 
     private Keypad() {}

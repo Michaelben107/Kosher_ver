@@ -26,7 +26,6 @@ public class ContactEditActivity extends KeyActivity {
 
     private ContactsStore.Contact old;
     private EditText name;
-    private android.widget.TextView avatar;
     private final List<EditText> numbers = new ArrayList<>();
     private LinearLayout numberBox;
 
@@ -39,29 +38,14 @@ public class ContactEditActivity extends KeyActivity {
         old = id == 0 ? null : ContactsStore.get(this, id);
 
         LinearLayout col = Ui.page(this, getString(old == null ? R.string.contact_new : R.string.contact_edit), null);
-        // Le rond d'initiale suit le nom qu'on écrit
-        avatar = Ui.avatar(this, old == null ? "" : old.name, 72);
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(AppGrid.dp(this, 72), AppGrid.dp(this, 72));
-        al.gravity = android.view.Gravity.CENTER_HORIZONTAL;
-        al.topMargin = AppGrid.dp(this, 4);
-        col.addView(avatar, al);
-        Ui.label(col, getString(R.string.contact_name));
-        Ui.TextInput nameIn = Ui.textInput(this, getString(R.string.contact_name),
+        android.widget.TextView nameLabel = Ui.label(col, getString(R.string.contact_name));
+        Ui.TextInput nameIn = Ui.textInput(this, getString(R.string.contact_name_hint),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PERSON_NAME | InputType.TYPE_TEXT_FLAG_CAP_WORDS,
                 MultiTap.HEBREW);
         name = nameIn.edit;
         col.addView(nameIn.view, matchWrap());
-        name.addTextChangedListener(new android.text.TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int a, int b, int c) {}
-            @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
-            @Override public void afterTextChanged(android.text.Editable e) {
-                String n = e.toString().trim();
-                if (n.isEmpty()) Ui.setUnknownAvatar(ContactEditActivity.this, avatar);
-                else Ui.setAvatar(avatar, n);
-            }
-        });
+        Ui.linkLabel(nameLabel, name);
 
-        Ui.label(col, getString(R.string.contact_phone));
         numberBox = new LinearLayout(this);
         numberBox.setOrientation(LinearLayout.VERTICAL);
         col.addView(numberBox, matchWrap());
@@ -76,21 +60,25 @@ public class ContactEditActivity extends KeyActivity {
             if (presetName != null) name.setText(presetName);
             if (presetNumber != null) addNumber(presetNumber);
         }
+        if (numbers.isEmpty()) addNumber("");
         addNumber("");                              // toujours une case vide pour un numéro de plus
 
-        if (name.length() == 0) Ui.setUnknownAvatar(this, avatar);
-        Button save = Ui.addButton(col, getString(R.string.adv_save), Ui.ACCENT);
+        Ui.push(col);                               // שמירה toujours en bas
+        Button save = Ui.addButton(col, getString(R.string.adv_save), Ui.GREEN);
         save.setOnClickListener(v -> save());
         name.requestFocus();
     }
 
     private void addNumber(String n) {
-        EditText e = Ui.field(this, getString(R.string.contact_phone), InputType.TYPE_CLASS_PHONE);
+        boolean more = !numbers.isEmpty();
+        android.widget.TextView label = Ui.label(numberBox, getString(more ? R.string.contact_phone_more : R.string.contact_phone));
+        EditText e = Ui.field(this, getString(R.string.contact_optional), InputType.TYPE_CLASS_PHONE);
+        e.setMinimumHeight(AppGrid.dp(this, 40));
         e.setText(n);
         e.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
         LinearLayout.LayoutParams lp = matchWrap();
-        lp.bottomMargin = AppGrid.dp(this, 8);
         numberBox.addView(e, lp);
+        Ui.linkLabel(label, e);
         numbers.add(e);
     }
 

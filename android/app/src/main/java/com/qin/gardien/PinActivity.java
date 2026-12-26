@@ -3,7 +3,6 @@ package com.qin.gardien;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -25,113 +24,81 @@ public class PinActivity extends KeyActivity {
     static final String TARGET_WIFI = "wifi";
 
     private final StringBuilder code = new StringBuilder();
-    private TextView dots;
+    private LinearLayout dots;
     private TextView message;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout root = Ui.column(this);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
-        root.setBackground(AppGrid.bg());
-        root.setPadding(dp(18), dp(34), dp(18), dp(14));
+        root.setPadding(dp(8), dp(11), dp(8), dp(5));
 
-        TextView title = new TextView(this);
-        title.setText(R.string.pin_title);
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(20);
-        title.setGravity(Gravity.CENTER);
+        TextView title = Ui.title(this, getString(R.string.pin_title));
+        title.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        Ui.iconText(title, R.drawable.ic_lock, Ui.ACCENT, 17);
         root.addView(title);
-
-        dots = new TextView(this);
-        dots.setTextColor(Color.WHITE);
-        dots.setTextSize(34);
-        dots.setGravity(Gravity.CENTER);
-        dots.setLetterSpacing(0.3f);
-        dots.setMinHeight(dp(56));
-        root.addView(dots, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(64)));
-
-        message = new TextView(this);
-        message.setTextColor(Color.parseColor("#FFB4A8"));
-        message.setTextSize(14);
+        message = Ui.text(this, getString(R.string.pin_type), 13, Ui.SUB);
         message.setGravity(Gravity.CENTER);
-        message.setMinHeight(dp(20));
+        message.setPadding(0, dp(3), 0, 0);
         root.addView(message);
+        dots = new LinearLayout(this);
+        dots.setGravity(Gravity.CENTER);
+        dots.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28));
+        dl.topMargin = dp(8);
+        root.addView(dots, dl);
+        Ui.push(root);
 
-        // Clavier 3 x 4 : 1 2 3 / 4 5 6 / 7 8 9 / ⌫ 0 ✓
-        String[][] rows = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"⌫", "0", "✓"}};
-        LinearLayout pad = new LinearLayout(this);
-        pad.setOrientation(LinearLayout.VERTICAL);
-        pad.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);    // même disposition que les touches
-        for (String[] r : rows) {
-            LinearLayout row = new LinearLayout(this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            for (String k : r) row.addView(key(k), cell());
-            pad.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        }
-        root.addView(pad, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        // Clavier 3 x 4 : 1 2 3 / 4 5 6 / 7 8 9 / ⌫ 0 ✓ (même disposition que les touches)
+        LinearLayout pad = Keypad.build(this, 40, 5, c -> {
+            if (c == '*') back();
+            else if (c == '#') submit();
+            else type(c);
+        });
+        LinearLayout last = (LinearLayout) pad.getChildAt(3);
+        icon((Button) last.getChildAt(0), R.drawable.ic_backspace, Ui.SUB);
+        icon((Button) last.getChildAt(2), R.drawable.ic_check, Ui.GREEN_TEXT);
+        root.addView(pad);
 
-        // Grands boutons en bas : אישור et ביטול
+        // Grands boutons en bas : ביטול et אישור
         LinearLayout actions = new LinearLayout(this);
-        actions.setOrientation(LinearLayout.HORIZONTAL);
-        Button ok = action(getString(R.string.pin_ok), "#2E9E62");
-        ok.setOnClickListener(v -> submit());
-        Button cancel = action(getString(R.string.pin_cancel), "#5A6382");
+        actions.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+        Button cancel = Ui.button(this, getString(R.string.pin_cancel), Ui.SURFACE_HI);
         cancel.setOnClickListener(v -> finish());
-        actions.addView(ok, cell());
-        actions.addView(cancel, cell());
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(62));
-        al.topMargin = dp(8);
+        Button ok = Ui.button(this, getString(R.string.pin_ok), Ui.GREEN);
+        ok.setOnClickListener(v -> submit());
+        ok.setFocusedByDefault(true);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        cl.rightMargin = dp(4);
+        actions.addView(cancel, cl);
+        actions.addView(ok, new LinearLayout.LayoutParams(0, dp(40 + 2 * Ui.RING), 1f));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        al.topMargin = dp(5);
         root.addView(actions, al);
 
         setContentView(root);
+        ok.requestFocus();
         refresh();
     }
 
-    private LinearLayout.LayoutParams cell() {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
-        lp.setMargins(dp(5), dp(5), dp(5), dp(5));
-        return lp;
+    private static void icon(Button key, int icon, int color) {
+        key.setText("");
+        Ui.iconText(key, icon, color, 20);
     }
 
-    private Button key(String k) {
-        Button b = new Button(this);
-        b.setText(k);
-        b.setAllCaps(false);
-        b.setTextSize(28);
-        b.setTextColor(Color.WHITE);
-        b.setBackground(round("#33FFFFFF"));
-        b.setFocusable(false);                 // les touches du téléphone tapent directement
-        b.setOnClickListener(v -> {
-            if ("⌫".equals(k)) back();
-            else if ("✓".equals(k)) submit();
-            else type(k.charAt(0));
-        });
-        return b;
-    }
-
-    private Button action(String text, String color) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setAllCaps(false);
-        b.setTextSize(22);
-        b.setTextColor(Color.WHITE);
-        b.setBackground(round(color));
-        return b;
-    }
-
-    private GradientDrawable round(String color) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.parseColor(color));
-        g.setCornerRadius(dp(16));
-        return g;
+    private void error(CharSequence text) {
+        message.setText(text);
+        message.setTextColor(Ui.RED_TEXT);
     }
 
     private void type(char c) {
         if (code.length() >= 12) return;
         code.append(c);
-        message.setText("");
+        message.setText(R.string.pin_type);
+        message.setTextColor(Ui.SUB);
         refresh();
     }
 
@@ -141,21 +108,28 @@ public class PinActivity extends KeyActivity {
     }
 
     private void refresh() {
-        StringBuilder s = new StringBuilder();
-        for (int i = 0; i < code.length(); i++) s.append('●');
-        dots.setText(code.length() == 0 ? "– – – –" : s.toString());
+        dots.removeAllViews();
+        for (int i = 0; i < Math.max(4, code.length()); i++) {
+            View dot = new View(this);
+            GradientDrawable g = Ui.circle(i < code.length() ? Ui.ACCENT : 0);
+            if (i >= code.length()) g.setStroke(dp(2), Ui.SUB);
+            dot.setBackground(g);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(15), dp(15));
+            lp.setMargins(dp(code.length() > 8 ? 3 : 7), 0, dp(code.length() > 8 ? 3 : 7), 0);
+            dots.addView(dot, lp);
+        }
     }
 
     private void submit() {
         if (!Policy.hasPin(this)) {
-            message.setText(R.string.need_pin);
+            error(getString(R.string.need_pin));
             return;
         }
         SharedPreferences p = Policy.prefs(this);
         long now = System.currentTimeMillis();
         long blockedUntil = p.getLong("pin_block_until", 0);
         if (now < blockedUntil) {
-            message.setText(getString(R.string.too_many_tries_wait, (int) ((blockedUntil - now) / 1000 + 1)));
+            error(getString(R.string.too_many_tries_wait, (int) ((blockedUntil - now) / 1000 + 1)));
             code.setLength(0);
             refresh();
             return;
@@ -168,7 +142,7 @@ public class PinActivity extends KeyActivity {
         } else {
             long[] st = Pin.registerFailure(p.getInt("pin_fail", 0), now);
             p.edit().putInt("pin_fail", (int) st[0]).putLong("pin_block_until", st[1]).commit();
-            message.setText(st[1] > 0 ? R.string.blocked_5_min : R.string.wrong_pin);
+            error(getString(st[1] > 0 ? R.string.blocked_5_min : R.string.wrong_pin));
             code.setLength(0);
             refresh();
         }

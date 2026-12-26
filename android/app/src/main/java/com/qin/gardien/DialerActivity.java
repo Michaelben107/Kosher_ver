@@ -2,7 +2,6 @@ package com.qin.gardien;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -34,25 +33,13 @@ public class DialerActivity extends KeyActivity {
 
         @Override
         public View getView(int pos, View convert, ViewGroup parent) {
-            LinearLayout row = convert instanceof LinearLayout ? (LinearLayout) convert : null;
-            if (row == null) {
-                row = new LinearLayout(DialerActivity.this);
-                row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(dp(12), dp(8), dp(12), dp(8));
-                TextView n = new TextView(DialerActivity.this);
-                n.setTextColor(Color.WHITE);
-                n.setTextSize(17);
-                n.setSingleLine(true);
-                row.addView(n, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-                TextView num = new TextView(DialerActivity.this);
-                num.setTextColor(Color.parseColor("#B9C4E0"));
-                num.setTextSize(14);
-                num.setTextDirection(View.TEXT_DIRECTION_LTR);
-                row.addView(num);
-            }
-            ((TextView) row.getChildAt(0)).setText(results.get(pos)[0]);
-            ((TextView) row.getChildAt(1)).setText(results.get(pos)[1]);
+            LinearLayout row = convert instanceof LinearLayout ? (LinearLayout) convert
+                    : Ui.personRow(DialerActivity.this, 30);
+            String[] c = results.get(pos);
+            Ui.setAvatar((TextView) row.getChildAt(0), c[0]);
+            Ui.rowTitle(row).setText(c[0]);
+            Ui.rowUnder(row).setText(Ui.markDigits(c[1], number.toString()));
+            Ui.rowUnder(row).setTextDirection(View.TEXT_DIRECTION_LTR);
             return row;
         }
     };
@@ -60,61 +47,44 @@ public class DialerActivity extends KeyActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(AppGrid.bg());
-        root.setPadding(dp(14), dp(30), dp(14), dp(12));
+        LinearLayout root = Ui.column(this);
+        root.setPadding(dp(8), dp(6), dp(8), dp(4));
 
         // Appel en cours : « חזרה לשיחה » tout en haut
         CallBanner back = new CallBanner(this);     // ▲ depuis les boutons du haut, puis OK = retour à l'appel
-        LinearLayout.LayoutParams bb = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        bb.bottomMargin = dp(6);
-        root.addView(back, bb);
-
-        // Appel manqué : bien visible dès qu'on ouvre le téléphone (toucher = journal d'appels)
-        missedBanner = new TextView(this);
-        missedBanner.setTextColor(Color.WHITE);
-        missedBanner.setTextSize(17);
-        missedBanner.setGravity(Gravity.CENTER_VERTICAL);
-        missedBanner.setCompoundDrawablePadding(dp(10));
-        android.graphics.drawable.GradientDrawable red = new android.graphics.drawable.GradientDrawable();
-        red.setColor(Color.parseColor("#D64545"));
-        red.setCornerRadius(dp(16));
-        missedBanner.setBackground(red);
-        missedBanner.setPadding(dp(14), dp(10), dp(14), dp(10));
-        missedBanner.setVisibility(View.GONE);
-        missedBanner.setOnClickListener(v -> startActivity(new Intent(this, CallLogActivity.class)));
-        LinearLayout.LayoutParams mb = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        mb.bottomMargin = dp(6);
-        root.addView(missedBanner, mb);
+        root.addView(back, bannerParams());
+        // Appel manqué : bien visible dès qu'on ouvre le téléphone (OK ou toucher = journal d'appels)
+        missedBanner = new MissedBanner(this);
+        root.addView(missedBanner, bannerParams());
 
         // En haut : יומן שיחות / אנשי קשר
         LinearLayout top = new LinearLayout(this);
-        top.setOrientation(LinearLayout.HORIZONTAL);
-        Button log = Keypad.button(this, getString(R.string.call_log), "#26FFFFFF", 16);
-        log.setOnClickListener(v -> startActivity(new Intent(this, CallLogActivity.class)));
-        Button contacts = Keypad.button(this, getString(R.string.soft_contacts), "#26FFFFFF", 16);
+        logButton = chip(R.string.call_log, R.drawable.ic_clock);
+        logButton.setOnClickListener(v -> startActivity(new Intent(this, CallLogActivity.class)));
+        Button contacts = chip(R.string.soft_contacts, R.drawable.ic_person);
         contacts.setOnClickListener(v -> openContacts());
         // Avec les flèches : ▲ = ces deux boutons, ◀ ▶ entre eux, OK = ouvrir ; ▼ = revenir sur « חייג ».
-        top.addView(log, Keypad.cell(this));
-        top.addView(contacts, Keypad.cell(this));
-        root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(52)));
+        top.addView(logButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        LinearLayout.LayoutParams second = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        second.setMarginStart(dp(6));
+        top.addView(contacts, second);
+        root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(32)));
 
         // Le numéro, en grand, avec ⌫
         LinearLayout line = new LinearLayout(this);
-        line.setOrientation(LinearLayout.HORIZONTAL);
         line.setGravity(Gravity.CENTER_VERTICAL);
-        line.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
-        display = new TextView(this);
-        display.setTextColor(Color.WHITE);
-        display.setTextSize(32);
+        line.setPadding(dp(4), 0, dp(4), 0);
+        display = Ui.text(this, "", 25, Ui.TEXT);
         display.setGravity(Gravity.CENTER);
         display.setSingleLine(true);
-        display.setTextDirection(View.TEXT_DIRECTION_LTR);
+        display.setIncludeFontPadding(false);
         line.addView(display, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        Button del = Keypad.button(this, "⌫", "#00000000", 26);
+        android.widget.ImageView del = new android.widget.ImageView(this);
+        del.setImageResource(R.drawable.ic_backspace);
+        del.setColorFilter(Ui.SUB);
+        del.setPadding(dp(8), dp(6), dp(8), dp(6));
+        del.setBackground(Ui.flatBg(this, 8));
+        del.setContentDescription("⌫");
         del.setFocusable(false);
         del.setOnClickListener(v -> erase());
         del.setOnLongClickListener(v -> {
@@ -122,28 +92,29 @@ public class DialerActivity extends KeyActivity {
             refresh();
             return true;
         });
-        line.addView(del, new LinearLayout.LayoutParams(dp(64), dp(56)));
-        root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(66)));
+        line.addView(del, new LinearLayout.LayoutParams(dp(36), dp(32)));
+        root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44)));
 
-        nameLine = new TextView(this);
-        nameLine.setTextColor(Color.parseColor("#B9C4E0"));
-        nameLine.setTextSize(15);
-        nameLine.setGravity(Gravity.CENTER);
+        // « 3 תוצאות », ou le nom du numéro tapé
+        nameLine = Ui.sectionText(this, "");
         root.addView(nameLine);
 
         // Contacts trouvés par les touches (ex. 2-2-2 = דוד) : flèche bas pour choisir, OK / verte pour appeler.
+        // La liste prend la place libre : « חייג » reste toujours visible en bas.
         resultList = new android.widget.ListView(this);
-        resultList.setSelector(AppGrid.selector(this));
-        resultList.setDivider(null);
+        Ui.styleList(resultList);
+        resultList.setPadding(0, 0, 0, dp(4));
         resultList.setAdapter(resultAdapter);
         resultList.setVisibility(View.GONE);
         resultList.setOnItemClickListener((p, v, pos, id) -> {
             if (Calls.placeCall(this, results.get(pos)[1])) finish();
         });
-        root.addView(resultList, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(132)));
+        root.addView(resultList, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         new Thread(this::loadContacts, "contacts").start();
 
-        pad = Keypad.build(this, this::type);
+        space = new View(this);
+        root.addView(space, new LinearLayout.LayoutParams(0, 0, 1f));
+        pad = Keypad.build(this, 42, 6, this::type);
         for (int r = 0; r < pad.getChildCount(); r++) {          // au doigt aussi : appui long = חיוג מהיר
             LinearLayout keys = (LinearLayout) pad.getChildAt(r);
             for (int k = 0; k < keys.getChildCount(); k++) {
@@ -157,21 +128,37 @@ public class DialerActivity extends KeyActivity {
                 });
             }
         }
-        root.addView(pad, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        padSpace = new View(this);                     // tactile bloqué : pas de clavier à l'écran, juste de l'espace
-        padSpace.setVisibility(View.GONE);
-        root.addView(padSpace, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(pad);
 
-        Button call = Keypad.button(this, "📞  " + getString(R.string.call_dial), "#2E9E62", 22);
+        Button call = Ui.button(this, getString(R.string.call_dial), Ui.GREEN);
+        call.setTextSize(17);
+        Ui.iconText(call, R.drawable.ic_call, Ui.WHITE, 18);
         call.setOnClickListener(v -> call());
-        call.setFocusedByDefault(true);     // au départ : OK = appeler
         callButton = call;
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(62));
-        cl.topMargin = dp(6);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(42 + 2 * Ui.RING));
+        cl.topMargin = dp(4);
+        cl.setMarginStart(-dp(Ui.RING));
+        cl.setMarginEnd(-dp(Ui.RING));
         root.addView(call, cl);
+        root.setClipToPadding(false);
 
         setContentView(root);
         fromIntent(getIntent());
+    }
+
+    private Button chip(int text, int icon) {
+        Button b = Ui.button(this, getString(text), Ui.SURFACE);
+        b.setTextSize(13);
+        Ui.iconText(b, icon, Ui.SUB, 15);
+        return b;
+    }
+
+    private LinearLayout.LayoutParams bannerParams() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                dp(38 + 2 * Ui.RING));
+        lp.setMargins(-dp(Ui.RING), -dp(Ui.RING), -dp(Ui.RING), dp(2));
+        return lp;
     }
 
     @Override
@@ -188,6 +175,8 @@ public class DialerActivity extends KeyActivity {
             if (n != null) number.append(n.replaceAll("[^0-9*#+]", ""));
         }
         refresh();
+        // Rien de tapé : « יומן שיחות » est choisi ; un numéro : OK = appeler.
+        (number.length() == 0 ? logButton : callButton).requestFocus();
     }
 
     private void type(char c) {
@@ -231,9 +220,13 @@ public class DialerActivity extends KeyActivity {
     }
 
     private void refresh() {
-        display.setText(number.length() == 0 ? "" : number.toString());
+        boolean none = number.length() == 0;
+        display.setText(none ? getString(R.string.dial_hint) : Ui.phone(number.toString()));
+        display.setTextSize(none ? 14 : number.length() > 14 ? 18 : 25);
+        display.setTextColor(none ? Ui.FAINT : Ui.TEXT);
+        display.setTextDirection(none ? View.TEXT_DIRECTION_LOCALE : View.TEXT_DIRECTION_LTR);
         String name = number.length() >= 7 ? Calls.contactName(this, number.toString()) : null;
-        nameLine.setText(name == null ? "" : name);
+        typedName = name == null ? "" : name;
         search();
     }
 
@@ -272,12 +265,19 @@ public class DialerActivity extends KeyActivity {
         }
         resultAdapter.notifyDataSetChanged();
         resultList.setVisibility(results.isEmpty() ? View.GONE : View.VISIBLE);
-        // Clavier à l'écran : caché s'il y a des contacts proposés, ou si le tactile est bloqué.
-        if (pad != null) {
-            boolean locked = Policy.touchLocked(this);
-            pad.setVisibility(locked ? View.GONE : results.isEmpty() ? View.VISIBLE : View.INVISIBLE);
-            padSpace.setVisibility(locked ? View.VISIBLE : View.GONE);
-        }
+        nameLine.setText(results.isEmpty() ? typedName : results.size() == 1 ? getString(R.string.dial_result_one)
+                : getString(R.string.dial_results, results.size()));
+        nameLine.setVisibility(nameLine.length() == 0 ? View.GONE : View.VISIBLE);
+        layoutPad();
+    }
+
+    /** Clavier à l'écran : caché s'il y a des contacts proposés, ou si le tactile est bloqué. */
+    private void layoutPad() {
+        if (pad == null) return;
+        pad.setVisibility(Policy.touchLocked(this) || !results.isEmpty() ? View.GONE : View.VISIBLE);
+        space.setVisibility(results.isEmpty() ? View.VISIBLE : View.GONE);
+        boolean banner = missedBanner.getVisibility() == View.VISIBLE || Calls.ongoing() != null;
+        Keypad.setKeyHeight(pad, banner ? 36 : 42, banner ? 4 : 6);
     }
 
     private void call() {
@@ -300,7 +300,8 @@ public class DialerActivity extends KeyActivity {
         startActivity(new Intent(this, ContactsActivity.class));
     }
 
-    private TextView missedBanner;
+    private MissedBanner missedBanner;
+    private String typedName = "";
 
     @Override
     protected void onResume() {
@@ -312,22 +313,13 @@ public class DialerActivity extends KeyActivity {
     }
 
     private void showMissed(Calls.Missed m) {
-        if (m.count <= 0) {
-            missedBanner.setVisibility(View.GONE);
-            return;
-        }
-        android.graphics.drawable.Drawable ic = getDrawable(R.drawable.ic_missed).mutate();
-        ic.setTint(Color.WHITE);
-        ic.setBounds(0, 0, dp(24), dp(24));
-        missedBanner.setCompoundDrawablesRelative(ic, null, null, null);
-        String time = new java.text.SimpleDateFormat("H:mm", java.util.Locale.ROOT).format(new java.util.Date(m.when));
-        missedBanner.setText(m.count == 1 ? getString(R.string.missed_one, m.who) + "  ·  " + time
-                : getString(R.string.missed_many, m.count));
-        missedBanner.setVisibility(View.VISIBLE);
+        missedBanner.show(m);
+        layoutPad();
     }
 
     private LinearLayout pad;
-    private View padSpace;
+    private View space;
+    private Button logButton;
     private Button callButton;
 
     private final android.os.Handler holdHandler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -370,7 +362,7 @@ public class DialerActivity extends KeyActivity {
                 speedDial();
             }
             View f = getCurrentFocus();
-            if (f instanceof Button && f != callButton) callButton.requestFocus();   // on retape : OK = appeler
+            if (f != callButton) callButton.requestFocus();   // on retape : OK = appeler
             return true;
         }
         View f = getCurrentFocus();

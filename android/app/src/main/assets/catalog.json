@@ -5,55 +5,78 @@
       "package": "com.whatsapp",
       "label": "WhatsApp",
       "category": "Communication",
+      "category_he": "תקשורת",
+      "kind": "chat",
       "default": true,
       "url": "https://www.whatsapp.com/android/current/WhatsApp.apk"
     },
     {
       "package": "org.fossify.contacts",
       "label": "Contacts (local)",
+      "label_he": "אנשי קשר (מקומי)",
       "category": "Téléphone",
+      "category_he": "טלפון",
+      "kind": "contacts",
       "default": false,
       "url": "https://f-droid.org/repo/org.fossify.contacts_13.apk"
     },
     {
       "package": "org.fossify.gallery",
       "label": "Galerie photos (local)",
+      "label_he": "גלריית תמונות (מקומית)",
       "category": "Photos",
+      "category_he": "תמונות",
+      "kind": "gallery",
       "default": true,
       "url": "https://f-droid.org/repo/org.fossify.gallery_50.apk"
     },
     {
       "package": "net.sourceforge.opencamera",
       "label": "Appareil photo",
+      "label_he": "מצלמה מתקדמת",
       "category": "Photos",
+      "category_he": "תמונות",
+      "kind": "camera",
       "default": true,
       "url": "https://f-droid.org/repo/net.sourceforge.opencamera_96.apk"
     },
     {
       "package": "org.fossify.messages",
       "label": "SMS (sans pub)",
+      "label_he": "הודעות SMS (ללא פרסומות)",
       "category": "Téléphone",
+      "category_he": "טלפון",
+      "kind": "chat",
       "default": false,
       "url": "https://f-droid.org/repo/org.fossify.messages_23.apk"
     },
     {
       "package": "org.fossify.calendar",
       "label": "Agenda (sans Google, sans pub)",
+      "label_he": "יומן (ללא Google, ללא פרסומות)",
       "category": "Utilitaires",
+      "category_he": "כלים",
+      "kind": "calendar",
       "default": false,
       "url": "https://f-droid.org/repo/org.fossify.calendar_25.apk"
     },
     {
       "package": "app.organicmaps",
       "label": "Cartes hors-ligne (sans pub)",
+      "label_he": "מפות לא מקוונות (ללא פרסומות)",
       "category": "Navigation",
+      "category_he": "ניווט",
+      "kind": "map",
       "default": false,
       "url": "https://f-droid.org/repo/app.organicmaps_26092932.apk"
     },
     {
       "package": "org.fossify.filemanager",
       "label": "Fichiers",
+      "label_he": "קבצים",
       "category": "Utilitaires",
+      "category_he": "כלים",
+      "kind": "files",
       "default": false,
       "url": "https://f-droid.org/repo/org.fossify.filemanager_13.apk"
     },
@@ -61,41 +84,57 @@
       "package": "com.google.android.gm",
       "label": "Gmail",
       "category": "Communication",
+      "category_he": "תקשורת",
+      "kind": "mail",
       "default": true,
       "url": ""
     },
     {
       "package": "com.waze",
       "label": "Waze (contient des pubs)",
+      "label_he": "Waze (כולל פרסומות)",
       "category": "Navigation",
+      "category_he": "ניווט",
+      "kind": "map",
       "default": false,
       "url": ""
     },
     {
       "package": "com.bnhp.payments.paymentsapp",
       "label": "Bit",
+      "label_he": "ביט",
       "category": "Argent",
+      "category_he": "תשלומים",
+      "kind": "bank",
       "default": false,
       "url": ""
     },
     {
       "package": "org.sefaria.sefaria",
       "label": "Sefaria (Play Store)",
+      "label_he": "ספריא",
       "category": "Torah",
+      "category_he": "תורה",
+      "kind": "book",
       "default": false,
       "url": ""
     },
     {
       "package": "com.ichhabad.siddur",
       "label": "Siddour / Tehillim (autre)",
+      "label_he": "סידור ותהילים (אחר)",
       "category": "Torah",
+      "category_he": "תורה",
+      "kind": "book",
       "default": false,
       "url": ""
     },
     {
       "package": "clalit.android",
       "label": "כללית (Clalit)",
+      "label_he": "כללית",
       "category": "Santé",
+      "category_he": "בריאות",
       "default": false,
       "url": ""
     },
@@ -103,6 +142,8 @@
       "package": "com.tranzmate",
       "label": "Moovit",
       "category": "Transports",
+      "category_he": "תחבורה",
+      "kind": "bus",
       "default": false,
       "url": ""
     },
@@ -110,13 +151,18 @@
       "package": "com.openai.chatgpt",
       "label": "ChatGPT",
       "category": "Outils",
+      "category_he": "כלים",
+      "kind": "spark",
       "default": false,
       "url": ""
     },
     {
       "package": "com.leumi.leumiwallet",
       "label": "לאומי (Bank Leumi)",
+      "label_he": "בנק לאומי",
       "category": "Banque",
+      "category_he": "בנק",
+      "kind": "bank",
       "default": false,
       "url": ""
     },
@@ -124,6 +170,8 @@
       "package": "com.ideomobile.leumicard",
       "label": "max",
       "category": "Banque",
+      "category_he": "בנק",
+      "kind": "bank",
       "default": false,
       "url": ""
     }

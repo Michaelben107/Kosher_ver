@@ -59,6 +59,7 @@ public class HebrewCalendarActivity extends KeyActivity {
         private final RectF r = new RectF();
         private final float radius, stroke, dotR, inset;
         int fill, ring, dot;
+        boolean solid;
 
         DayBg(float radius, float stroke, float dotR, float inset) {
             this.radius = radius;
@@ -70,7 +71,8 @@ public class HebrewCalendarActivity extends KeyActivity {
         @Override
         public void draw(Canvas c) {
             Rect b = getBounds();
-            r.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
+            float in0 = inset + (ring != 0 && solid ? stroke * 2 : 0);      // aujourd'hui choisi : anneau à part
+            r.set(b.left + in0, b.top + in0, b.right - in0, b.bottom - in0);
             float rad = Math.min(radius, Math.min(r.width(), r.height()) / 2f);
             if (fill != 0) {
                 paint.setStyle(Paint.Style.FILL);
@@ -81,6 +83,7 @@ public class HebrewCalendarActivity extends KeyActivity {
                 paint.setStyle(Paint.Style.STROKE);
                 paint.setStrokeWidth(stroke);
                 paint.setColor(ring);
+                r.set(b.left + inset, b.top + inset, b.right - inset, b.bottom - inset);
                 RectF in = new RectF(r.left + stroke / 2, r.top + stroke / 2, r.right - stroke / 2, r.bottom - stroke / 2);
                 c.drawRoundRect(in, rad, rad, paint);
             }
@@ -100,10 +103,8 @@ public class HebrewCalendarActivity extends KeyActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         hdf.setHebrewFormat(true);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(Ui.pageBg());
-        root.setPadding(dp(10), dp(18), dp(10), dp(8));
+        LinearLayout root = Ui.column(this);
+        root.setPadding(dp(6), 0, dp(6), dp(8));
 
         // En-tête : « דצמבר 2026 » / « כסלו – טבת תשפ״ז » à droite, flèches rondes à gauche.
         // (placé à la main : la rangée reste de gauche à droite)
@@ -114,30 +115,30 @@ public class HebrewCalendarActivity extends KeyActivity {
         ImageView plus = new ImageView(this);              // « + » doré : nouveau rendez-vous (touche menu)
         plus.setImageResource(R.drawable.ic_add);
         plus.setColorFilter(Ui.ON_ACCENT);
-        plus.setPadding(dp(7), dp(7), dp(7), dp(7));
-        plus.setBackground(Ui.stateBg(this, Ui.ACCENT, 999));
+        plus.setPadding(dp(8), dp(8), dp(8), dp(8));
+        plus.setBackground(Ui.circle(Ui.ACCENT));
         plus.setFocusable(false);
         plus.setClickable(true);
         plus.setOnClickListener(v -> newEvent());
-        head.addView(plus, new LinearLayout.LayoutParams(dp(36), dp(36)));
-        LinearLayout.LayoutParams gap0 = new LinearLayout.LayoutParams(dp(36), dp(36));
-        gap0.leftMargin = dp(10);
+        head.addView(plus, new LinearLayout.LayoutParams(dp(31), dp(31)));
+        LinearLayout.LayoutParams gap0 = new LinearLayout.LayoutParams(dp(31), dp(31));
+        gap0.leftMargin = dp(5);
         head.addView(arrow(true), gap0);
-        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(dp(36), dp(36));
-        gap.leftMargin = dp(4);
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(dp(31), dp(31));
+        gap.leftMargin = dp(5);
         head.addView(arrow(false), gap);
         LinearLayout titles = new LinearLayout(this);
         titles.setOrientation(LinearLayout.VERTICAL);
         titles.setGravity(Gravity.RIGHT);
-        monthTitle = text(21, Ui.TEXT);
+        monthTitle = text(17.5f, Ui.TEXT);
         monthTitle.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         monthTitle.setGravity(Gravity.RIGHT);
-        hebrewTitle = text(13, Ui.ACCENT);
+        hebrewTitle = text(12, Ui.ACCENT);
         hebrewTitle.setGravity(Gravity.RIGHT);
         titles.addView(monthTitle);
         titles.addView(hebrewTitle);
         head.addView(titles, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        head.setPadding(dp(4), 0, dp(6), dp(8));
+        head.setPadding(dp(3), dp(4), dp(3), dp(3));
         root.addView(head);
 
         // Jours de la semaine (א … ש), de droite à gauche
@@ -151,7 +152,7 @@ public class HebrewCalendarActivity extends KeyActivity {
             t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             week.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
-        week.setPadding(0, 0, 0, dp(4));
+        week.setPadding(0, dp(1), 0, dp(1));
         root.addView(week);
 
         // Grille (4 à 6 semaines selon le mois). Les cases ne prennent jamais le « focus » :
@@ -166,28 +167,31 @@ public class HebrewCalendarActivity extends KeyActivity {
                 final int i = r * 7 + c;
                 TextView t = new TextView(this);
                 t.setGravity(Gravity.CENTER);
-                t.setTextSize(16);
+                t.setTextSize(14.5f);
                 t.setIncludeFontPadding(false);
                 t.setLineSpacing(0, 0.92f);
                 t.setOnClickListener(v -> tap(i));
                 t.setFocusable(false);
                 t.setFocusableInTouchMode(false);
-                DayBg bg = new DayBg(dp(14), dp(2), dp(2.6f), dp(2));
+                DayBg bg = new DayBg(dp(8f), dp(2f), dp(2f), dp(1f));
                 t.setBackground(bg);
                 cells[i] = t;
                 cellBgs[i] = bg;
                 row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
             }
             rows[r] = row;
-            grid.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            grid.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
         }
-        root.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(grid);
+        Ui.push(root);
 
         // Carte du jour choisi : date hébraïque, date civile, fête / paracha, rendez-vous, boutons
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setPadding(dp(14), dp(10), dp(10), dp(10));
-        card.setBackground(Ui.stateBg(this, Ui.SURFACE, 22));
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setMinimumHeight(dp(50));
+        card.setPadding(dp(10), dp(4), dp(8), dp(4));
+        card.setBackground(Ui.rowBg(this));
         card.setFocusable(false);
         card.setClickable(true);
         card.setOnClickListener(v -> openDay());           // toucher la carte = ouvrir le jour (OK)
@@ -196,12 +200,12 @@ public class HebrewCalendarActivity extends KeyActivity {
         top.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout dates = new LinearLayout(this);
         dates.setOrientation(LinearLayout.VERTICAL);
-        dayHebrew = text(18, Ui.TEXT);
+        dayHebrew = text(15, Ui.TEXT);
         dayHebrew.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         dayHebrew.setGravity(Gravity.START);
         dayHebrew.setSingleLine(true);
         dayHebrew.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        dayCivil = text(13, Ui.SUB);
+        dayCivil = text(12, Ui.SUB);
         dayCivil.setGravity(Gravity.START);
         dates.addView(dayHebrew);
         dates.addView(dayCivil);
@@ -214,20 +218,19 @@ public class HebrewCalendarActivity extends KeyActivity {
         ImageView go = new ImageView(this);
         go.setImageResource(R.drawable.ic_chevron);
         go.setColorFilter(Ui.SUB);
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(dp(22), dp(22));
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(dp(15), dp(15));
         gl.setMarginStart(dp(4));
         top.addView(go, gl);
         card.addView(top);
-        dayEvents = text(14, Ui.TEXT);
+        dayEvents = text(12.5f, Ui.TEXT);
         dayEvents.setGravity(Gravity.START);
-        dayEvents.setPadding(0, dp(6), 0, 0);
-        dayEvents.setMaxLines(3);
-        dayEvents.setLineSpacing(dp(2), 1f);
+        dayEvents.setPadding(0, dp(1), 0, 0);
+        dayEvents.setMaxLines(2);
         dayEvents.setEllipsize(android.text.TextUtils.TruncateAt.END);
         card.addView(dayEvents);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        cl.topMargin = dp(8);
+        cl.setMargins(dp(2), dp(3), dp(2), 0);
         root.addView(card, cl);
 
         setContentView(root);
@@ -238,7 +241,7 @@ public class HebrewCalendarActivity extends KeyActivity {
         ImageView v = new ImageView(this);
         v.setImageResource(R.drawable.ic_chevron);
         v.setColorFilter(Ui.TEXT);
-        v.setPadding(dp(7), dp(7), dp(7), dp(7));
+        v.setPadding(dp(8), dp(8), dp(8), dp(8));
         v.setBackground(Ui.stateBg(this, Ui.SURFACE, 999));
         v.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
         if (next) v.setScaleX(-1f);                  // ‹ : mois suivant
@@ -257,8 +260,6 @@ public class HebrewCalendarActivity extends KeyActivity {
 
     private java.util.List<Events.Event> events = new java.util.ArrayList<>();
 
-    private static final int OUT_TEXT = 0x4DFFFFFF;
-    private static final int EVENT_DOT = 0xFFFF8F6B;
 
     private void render() {
         Calendar first = (Calendar) selected.clone();
@@ -291,11 +292,11 @@ public class HebrewCalendarActivity extends KeyActivity {
             boolean has = !Events.on(events, day.get(Calendar.YEAR), day.get(Calendar.MONTH),
                     day.get(Calendar.DAY_OF_MONTH)).isEmpty();
 
-            int number = !inMonth ? OUT_TEXT : (shabbat || holiday) ? Ui.ACCENT : Ui.TEXT;
-            int small = !inMonth ? 0x33FFFFFF : (shabbat || holiday) ? 0xB3F5C451 : Ui.SUB;
+            int number = !inMonth ? Ui.alpha(Ui.FAINT, 0xA0) : (shabbat || holiday) ? Ui.ACCENT : Ui.TEXT;
+            int small = !inMonth ? Ui.alpha(Ui.FAINT, 0xA0) : (shabbat || holiday) ? Ui.ACCENT : Ui.SUB;
             if (isToday) {
                 number = Ui.ON_ACCENT;
-                small = 0xB32A1E00;
+                small = Ui.ON_ACCENT;
             }
             String heb = Sefaria.hebrewNumber(jc.getJewishDayOfMonth());
             android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder();
@@ -310,9 +311,10 @@ public class HebrewCalendarActivity extends KeyActivity {
 
             DayBg bg = cellBgs[i];
             bg.fill = isToday ? Ui.ACCENT : isSelected ? Ui.SURFACE_HI
-                    : (inMonth && (shabbat || holiday)) ? 0x12F5C451 : 0;
-            bg.ring = isSelected ? (isToday ? Ui.WHITE : Ui.ACCENT) : 0;
-            bg.dot = has ? (isToday ? Ui.ON_ACCENT : EVENT_DOT) : 0;
+                    : (inMonth && (shabbat || holiday)) ? 0x1FF5C451 : 0;
+            bg.ring = isSelected ? Ui.ACCENT : 0;
+            bg.solid = isToday;
+            bg.dot = has ? (isToday ? Ui.ON_ACCENT : Ui.onContainer(Ui.ORANGE)) : 0;
             bg.invalidateSelf();
             cellDates[i] = day.getTimeInMillis();
             day.add(Calendar.DAY_OF_MONTH, 1);
@@ -323,7 +325,9 @@ public class HebrewCalendarActivity extends KeyActivity {
         dayHebrew.setText(hdf.format(sel));
         String[] weekdays = {"", "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"};
         dayCivil.setText("יום " + weekdays[selected.get(Calendar.DAY_OF_WEEK)] + ", "
-                + selected.get(Calendar.DAY_OF_MONTH) + " ב" + MONTHS[selected.get(Calendar.MONTH)]);
+                + selected.get(Calendar.DAY_OF_MONTH) + " ב" + MONTHS[selected.get(Calendar.MONTH)]
+                + (Events.on(events, selected.get(Calendar.YEAR), selected.get(Calendar.MONTH),
+                selected.get(Calendar.DAY_OF_MONTH)).isEmpty() ? " · " + getString(R.string.events_none) : ""));
         String yt = safe(() -> hdf.formatYomTov(sel));
         if (yt.isEmpty() && sel.isRoshChodesh()) yt = safe(() -> hdf.formatRoshChodesh(sel));
         if (yt.isEmpty() && selected.get(Calendar.DAY_OF_WEEK) == Calendar.SATURDAY) {
@@ -338,14 +342,14 @@ public class HebrewCalendarActivity extends KeyActivity {
         android.text.SpannableStringBuilder ev = new android.text.SpannableStringBuilder();
         int shown = 0;
         for (Events.Event e : list) {
-            if (shown == 2 && list.size() > 3) {
-                ev.append("\n").append(getString(R.string.events_more, list.size() - 2));
+            if (shown == 1 && list.size() > 2) {
+                ev.append("\n").append(getString(R.string.events_more, list.size() - 1));
                 break;
             }
             if (ev.length() > 0) ev.append("\n");
             int d0 = ev.length();
             ev.append("●  ");
-            ev.setSpan(new android.text.style.ForegroundColorSpan(EVENT_DOT), d0, d0 + 1, 0);
+            ev.setSpan(new android.text.style.ForegroundColorSpan(Ui.onContainer(Ui.ORANGE)), d0, d0 + 1, 0);
             if (!e.allDay()) {
                 int t0 = ev.length();
                 ev.append(Events.time(e.minute)).append("  ");
@@ -449,7 +453,7 @@ public class HebrewCalendarActivity extends KeyActivity {
         }
     }
 
-    private TextView text(int sp, int color) {
+    private TextView text(float sp, int color) {
         TextView t = new TextView(this);
         t.setTextSize(sp);
         t.setTextColor(color);

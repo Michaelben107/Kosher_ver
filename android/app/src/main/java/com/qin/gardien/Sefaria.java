@@ -172,5 +172,20 @@ final class Sefaria {
         return sb.append(tens[rest / 10]).append(units[rest % 10]).toString();
     }
 
+    /** Dans une phrase : א׳, י״ד (pur, testable). */
+    static String punctuated(String letters) {
+        int n = letters.length();
+        return n < 2 ? letters + "׳" : letters.substring(0, n - 1) + "״" + letters.substring(n - 1);
+    }
+
+    /**
+     * Chapitre visé quand on tape des chiffres : « 1 » puis « 1 » puis « 9 » → 119 ; si le nombre dépasse
+     * 150, le chiffre commence un nouveau nombre ; 0 = rien (pur, testable).
+     */
+    static int typedPsalm(String before, int digit) {
+        int n = before.isEmpty() ? digit : Integer.parseInt(before) * 10 + digit;
+        return n > 150 ? digit : n;
+    }
+
     private Sefaria() {}
 }

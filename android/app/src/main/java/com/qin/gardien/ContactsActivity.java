@@ -2,7 +2,6 @@ package com.qin.gardien;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -71,22 +70,20 @@ public class ContactsActivity extends KeyActivity {
             }
             LinearLayout row = convert instanceof LinearLayout ? (LinearLayout) convert : rowView();
             TextView avatar = (TextView) row.getChildAt(0);
-            LinearLayout texts = (LinearLayout) row.getChildAt(1);
-            TextView t = (TextView) texts.getChildAt(0);
-            TextView sub = (TextView) texts.getChildAt(1);
+            TextView t = Ui.rowTitle(row);
+            TextView sub = Ui.rowUnder(row);
+            row.setMinimumHeight(dp(it.type == NEW ? 40 : 48));
             String title, number;
             if (it.type == NEW) {
                 avatar.setText("");
                 avatar.setBackground(Ui.roundIcon(ContactsActivity.this, R.drawable.ic_add, Ui.ACCENT));
                 title = getString(R.string.contact_new);
                 number = looksLikeNumber() ? query() : null;
-                t.setTextColor(Ui.ACCENT);
             } else {
                 ContactsStore.Contact ct = it.contact;
                 Ui.setAvatar(avatar, ct.name);
-                title = ct.name.isEmpty() ? ct.firstNumber() : ct.name;
-                number = ct.numbers.size() > 1 ? ct.firstNumber() + "  +" + (ct.numbers.size() - 1) : ct.firstNumber();
-                t.setTextColor(Ui.TEXT);
+                title = ct.name.isEmpty() ? Ui.phone(ct.firstNumber()) : ct.name;
+                number = Ui.phone(ct.firstNumber()) + (ct.numbers.size() > 1 ? "  +" + (ct.numbers.size() - 1) : "");
             }
             t.setText(title);
             sub.setText(number);
@@ -96,42 +93,15 @@ public class ContactsActivity extends KeyActivity {
     };
 
     private TextView letterView() {
-        TextView h = new TextView(this);
-        h.setTextColor(Ui.ACCENT);
-        h.setTextSize(14);
-        h.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        h.setPadding(dp(16), dp(10), dp(16), dp(2));
+        TextView h = Ui.sectionText(this, "");
         h.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         return h;
     }
 
     /** Rond d'initiale, nom, numéro (au doigt : toute la ligne). */
     private LinearLayout rowView() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(dp(60));
-        row.setPadding(dp(12), dp(7), dp(12), dp(7));
-        TextView avatar = new TextView(this);
-        avatar.setTextSize(17);
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(dp(42), dp(42));
-        ap.setMarginEnd(dp(14));
-        row.addView(avatar, ap);
-        LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        TextView t = new TextView(this);
-        t.setTextSize(17);
-        t.setSingleLine(true);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        texts.addView(t);
-        TextView s = new TextView(this);
-        s.setTextColor(Ui.SUB);
-        s.setTextSize(13.5f);
-        s.setSingleLine(true);
-        s.setTextDirection(View.TEXT_DIRECTION_LTR);
-        s.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        texts.addView(s);
-        row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout row = Ui.personRow(this, 30);
+        Ui.rowUnder(row).setTextDirection(View.TEXT_DIRECTION_LTR);
         return row;
     }
 
@@ -140,25 +110,16 @@ public class ContactsActivity extends KeyActivity {
         super.onCreate(b);
         String key = getIntent().getStringExtra(EXTRA_SPEED_KEY);
         speedKey = SpeedDial.isKey(key) ? key : null;
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(Ui.pageBg());
-        root.setPadding(dp(10), dp(22), dp(10), dp(4));
-
-        // « אנשי קשר »  (nombre dans une pastille)
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(Ui.title(this, speedKey == null ? getString(R.string.soft_contacts)
-                        : getString(R.string.speed_key, speedKey)),
-                new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-        count = Ui.pill(this, "", Ui.SURFACE, Ui.SUB);
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        cl.setMarginStart(dp(10));
-        head.addView(count, cl);
-        head.setPadding(dp(6), 0, dp(6), dp(12));
-        root.addView(head);
+        LinearLayout root = Ui.column(this);
+        if (speedKey == null) {
+            LinearLayout head = Ui.header(this, getString(R.string.soft_contacts), "");
+            head.removeViewAt(1);
+            count = Ui.pill(this, "", Ui.SURFACE, Ui.SUB);
+            head.addView(count);
+            root.addView(head);
+        } else {
+            root.addView(speedHeader());
+        }
 
         // Recherche : lettres avec les touches (# = אבג / abc / 123), ou clavier tactile (bouton ou *)
         searchIn = Ui.textInput(this, getString(R.string.contact_search_hint),
@@ -173,13 +134,11 @@ public class ContactsActivity extends KeyActivity {
         });
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
-        sp.bottomMargin = dp(8);
+        sp.setMargins(dp(8), dp(speedKey == null ? 0 : 4), dp(8), dp(4));
         root.addView(searchIn.view, sp);
 
         list = new ListView(this);
-        list.setDivider(null);
-        list.setSelector(Ui.listSelector(this));
-        list.setDrawSelectorOnTop(false);
+        Ui.styleList(list);
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, pos, id) -> open(pos));
         list.setOnItemLongClickListener((p, v, pos, id) -> {
@@ -189,6 +148,29 @@ public class ContactsActivity extends KeyActivity {
         });
         root.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         setContentView(root);
+        search.requestFocus();
+    }
+
+    /** Choix d'un contact pour une touche : la touche en doré, et ce qu'on attend. */
+    private LinearLayout speedHeader() {
+        LinearLayout head = new LinearLayout(this);
+        head.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(11), dp(5), dp(11), dp(4));
+        TextView tile = Ui.text(this, speedKey, 18, Ui.ON_ACCENT);
+        tile.setTypeface(Ui.medium());
+        tile.setGravity(android.view.Gravity.CENTER);
+        tile.setBackground(Ui.shape(this, Ui.ACCENT, 8));
+        head.addView(tile, new LinearLayout.LayoutParams(dp(31), dp(31)));
+        LinearLayout texts = new LinearLayout(this);
+        texts.setOrientation(LinearLayout.VERTICAL);
+        TextView t = Ui.title(this, getString(R.string.speed_dial));
+        t.setTextSize(16);
+        texts.addView(t);
+        texts.addView(Ui.text(this, getString(R.string.speed_pick, speedKey), 12, Ui.SUB));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        lp.setMarginStart(dp(8));
+        head.addView(texts, lp);
+        return head;
     }
 
     @Override
@@ -215,6 +197,18 @@ public class ContactsActivity extends KeyActivity {
 
     private String query() {
         return search == null ? "" : search.getText().toString().trim();
+    }
+
+    /** Hauteur des lignes placées avant celle-ci. */
+    private int heightBefore(int row) {
+        int h = 0;
+        for (int i = 0; i < row; i++) {
+            View v = adapter.getView(i, null, list);
+            v.measure(View.MeasureSpec.makeMeasureSpec(getResources().getDisplayMetrics().widthPixels - dp(16),
+                    View.MeasureSpec.EXACTLY), View.MeasureSpec.UNSPECIFIED);
+            h += v.getMeasuredHeight() + list.getDividerHeight();
+        }
+        return h;
     }
 
     private boolean looksLikeNumber() {
@@ -270,9 +264,9 @@ public class ContactsActivity extends KeyActivity {
             scored.sort((a, b) -> Integer.compare((Integer) b[0], (Integer) a[0]));
             for (Object[] o : scored) shown.add((ContactsStore.Contact) o[1]);
         }
-        count.setText(String.valueOf(all.size()));
+        if (count != null) count.setText(String.valueOf(all.size()));
         items.clear();
-        items.add(new Item(NEW, null, null));
+        if (speedKey == null) items.add(new Item(NEW, null, null));
         int first = -1;
         String letter = null;
         for (ContactsStore.Contact c : shown) {
@@ -290,7 +284,7 @@ public class ContactsActivity extends KeyActivity {
         if (!search.hasFocus()) list.requestFocus();
         // Le premier contact est choisi, mais « איש קשר חדש » et la lettre restent visibles au-dessus.
         if (first < 0) list.setSelection(0);
-        else list.setSelectionFromTop(first, first == 1 ? dp(62) : dp(62) + dp(34) * (first - 1));
+        else list.setSelectionFromTop(first, heightBefore(first));
     }
 
     private ContactsStore.Contact selectedContact() {

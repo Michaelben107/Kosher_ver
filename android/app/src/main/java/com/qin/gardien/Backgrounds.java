@@ -34,6 +34,9 @@ final class Backgrounds {
             {0xFF2B2D33, 0xFF0B0B0E},
     };
 
+    /** Accueil : le dessin de Jérusalem du thème choisi (nuit ou jour). */
+    static final String THEME_ART = "theme";
+
     static int[] gradient(String key) {
         for (int i = 0; i < COLORS.length; i++) if (COLORS[i].equals(key)) return GRADIENTS[i];
         return GRADIENTS[0];
@@ -112,9 +115,11 @@ final class Backgrounds {
 
     /** Petite image pour la grille des fonds (couleurs comprises). */
     static Bitmap thumbnail(Context c, String key, int w, int h) {
+        if (THEME_ART.equals(key)) return WallpaperArt.theme(w, h, Ui.isDay(c));
         if (isColor(key)) {
             Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, gradient(key));
+            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                    DEFAULT.equals(key) ? new int[]{Ui.BG_TOP, Ui.BG} : gradient(key));
             g.setBounds(0, 0, w, h);
             g.draw(new Canvas(b));
             return b;
@@ -163,11 +168,21 @@ final class Backgrounds {
             case "black": return c.getString(R.string.bg_black);
             case WALLPAPER: return c.getString(R.string.bg_wallpaper);
             case PHOTO: return c.getString(R.string.bg_photo);
+            case THEME_ART: return c.getString(R.string.bg_theme_art);
             default: return c.getString(R.string.bg_blue);
         }
     }
 
-    static GradientDrawable drawable(String key) {
+    /** Fond du menu tant qu'on n'a rien choisi d'autre : celui du thème. */
+    static final String DEFAULT = "blue";
+
+    /** Couleurs des cases posées sur le fond du menu : celles du thème, ou de la nuit sur un autre fond. */
+    static Ui.Palette menuPalette(Context c) {
+        return DEFAULT.equals(menuKey(c)) ? Ui.palette() : Ui.NIGHT;
+    }
+
+    static Drawable drawable(String key) {
+        if (DEFAULT.equals(key)) return Ui.pageBg();
         return new GradientDrawable(GradientDrawable.Orientation.TL_BR, gradient(key));
     }
 
@@ -233,9 +248,16 @@ final class Backgrounds {
         return new int[]{Math.min(w, h), Math.max(w, h)};
     }
 
+    /** Le fond de l'accueil est-il le dessin du thème ? (oui tant qu'on n'a rien choisi) */
+    static boolean homeIsThemeArt(Context c) {
+        String k = Policy.prefs(c).getString("home_bg", "");
+        return k == null || k.isEmpty() || THEME_ART.equals(k);
+    }
+
     static boolean setHomeColor(Context c, String key) {
         int[] s = screen(c);
         int w = s[0], h = s[1];
+        if (THEME_ART.equals(key)) return setWallpaper(c, WallpaperArt.theme(w, h, Ui.isDay(c)));
         if (isPicture(key)) {
             Bitmap pic = render(c, key, w, h);
             return pic != null && setWallpaper(c, pic);

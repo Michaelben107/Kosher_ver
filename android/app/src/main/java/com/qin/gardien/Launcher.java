@@ -2,9 +2,6 @@ package com.qin.gardien;
 
 import android.Manifest;
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothManager;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -71,7 +68,7 @@ public class Launcher extends KeyActivity {
     private TextView clock;
     private TextView date;
     private TextView badge;
-    private LinearLayout softKeys;
+    private FrameLayout softKeys;
     private GridView grid;
     private final AppGrid.Adapter adapter = new AppGrid.Adapter(this);
     private LinearLayout homeView;
@@ -79,7 +76,14 @@ public class Launcher extends KeyActivity {
     private ImageView menuPhoto;
     private View menuScrim;
     private LinearLayout menuView;
-    private TextView missedView;
+    private MissedBanner missedView;
+    private ImageView homeArt;
+    private View panelScrim;
+    private TextView hebrewDate;
+    private TextView touchLock;
+    private TextView menuTitle;
+    private TextView menuCount;
+    private FrameLayout menuFoot;
     private CallBanner callBanner;
     private TextView agendaView;
     private android.database.ContentObserver callLogWatcher;
@@ -87,9 +91,8 @@ public class Launcher extends KeyActivity {
     private boolean arrangeOnce;
     private TextView arrangeBar;
     private LinearLayout panel;
-    private TextView btButton;
-    private TextView torchButton;
-    private TextView silentButton;
+    private LinearLayout torchButton;
+    private LinearLayout silentButton;
     private GestureDetector gestures;
     private boolean arrange;
     private boolean torchOn;
@@ -99,8 +102,9 @@ public class Launcher extends KeyActivity {
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             clock.setText(new SimpleDateFormat("HH:mm", Locale.getDefault()).format(new Date()));
-            date.setText(new SimpleDateFormat("EEEE d MMMM", Locale.getDefault()).format(new Date())
-                    + "\n" + hebrewDateToday());
+            date.setText(new SimpleDateFormat(android.text.format.DateFormat.getBestDateTimePattern(
+                    Locale.getDefault(), "EEEEdMMMM"), Locale.getDefault()).format(new Date()));
+            hebrewDate.setText(hebrewDateToday());
             handler.postDelayed(this, 10_000);
         }
     };
@@ -153,108 +157,162 @@ public class Launcher extends KeyActivity {
 
     // ------------------------------------------------------------ accueil
 
+    @Override
+    protected boolean showsWallpaper() {
+        return true;
+    }
+
     private void buildHome(FrameLayout parent) {
+        // Le dessin de Jérusalem du thème, tant qu'aucun autre fond n'a été choisi.
+        homeArt = new ImageView(this);
+        homeArt.setScaleType(ImageView.ScaleType.FIT_XY);
+        parent.addView(homeArt, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         homeView = new LinearLayout(this);
         homeView.setOrientation(LinearLayout.VERTICAL);
         homeView.setGravity(Gravity.CENTER_HORIZONTAL);
-        homeView.setPadding(dp(24), dp(64), dp(24), dp(16));
+        homeView.setPadding(dp(8), dp(30), dp(8), dp(8));
         parent.addView(homeView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        clock = new TextView(this);
-        clock.setTextColor(Color.WHITE);
-        clock.setTextSize(62);
-        clock.setGravity(Gravity.CENTER);
-        clock.setShadowLayer(8, 0, 2, 0x99000000);
+        clock = Ui.text(this, "", 60, Ui.TEXT);
+        clock.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
+        clock.setIncludeFontPadding(false);
+        clock.setTextDirection(View.TEXT_DIRECTION_LTR);
         homeView.addView(clock);
-
-        date = new TextView(this);
-        date.setTextColor(Color.WHITE);
-        date.setTextSize(16);
-        date.setGravity(Gravity.CENTER);
-        date.setShadowLayer(6, 0, 1, 0x99000000);
+        date = Ui.text(this, "", 15, Ui.TEXT);
+        date.setTypeface(Ui.medium());
+        date.setPadding(0, dp(8), 0, 0);
         homeView.addView(date);
+        hebrewDate = Ui.text(this, "", 15, Ui.ACCENT);
+        hebrewDate.setTypeface(Ui.medium());
+        homeView.addView(hebrewDate);
+        for (TextView t : new TextView[]{clock, date, hebrewDate}) t.setGravity(Gravity.CENTER);
 
-        badge = new TextView(this);
-        badge.setTextColor(Color.WHITE);
-        badge.setTextSize(15);
-        badge.setGravity(Gravity.CENTER);
-        badge.setBackground(pill());
-        badge.setPadding(dp(20), dp(7), dp(20), dp(7));
-        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bl.topMargin = dp(18);
-        homeView.addView(badge, bl);
+        // Tactile bloqué : on le voit tout de suite (rien d'autre ne s'affiche alors).
+        touchLock = homePill(12.5f);
+        touchLock.setText(R.string.home_touch_locked);
+        homeView.addView(touchLock, pillParams(9));
+        badge = homePill(13);
+        homeView.addView(badge, pillParams(9));
+        // Prochain rendez-vous d'aujourd'hui (לוח עברי)
+        agendaView = homePill(13);
+        agendaView.setVisibility(View.GONE);
+        agendaView.setOnClickListener(v -> startSafely(new Intent(this, LuachActivity.class)));
+        agendaView.setFocusable(false);   // la touche OK reste au menu
+        homeView.addView(agendaView, pillParams(7));
+
+        homeView.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1f));
 
         // Appel en cours : bandeau vert pour revenir à l'appel (toucher ou touche verte)
         callBanner = new CallBanner(this);
         callBanner.setFocusable(false);
-        LinearLayout.LayoutParams cbl = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        cbl.topMargin = dp(18);
-        homeView.addView(callBanner, cbl);
-
+        homeView.addView(callBanner, bannerParams());
         // Appel manqué : bien visible sur l'accueil (touche verte ou toucher = journal d'appels)
-        missedView = new TextView(this);
-        missedView.setTextColor(Color.WHITE);
-        missedView.setTextSize(17);
-        missedView.setGravity(Gravity.CENTER);
-        missedView.setCompoundDrawablePadding(dp(10));
-        GradientDrawable red = new GradientDrawable();
-        red.setColor(Color.parseColor("#E6D64545"));
-        red.setCornerRadius(dp(999));
-        missedView.setBackground(red);
-        missedView.setPadding(dp(18), dp(10), dp(18), dp(10));
-        missedView.setVisibility(View.GONE);
-        missedView.setOnClickListener(v -> startSafely(new Intent(this, CallLogActivity.class)));
-        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        ml.topMargin = dp(18);
-        homeView.addView(missedView, ml);
+        missedView = new MissedBanner(this);
+        missedView.setFocusable(false);
+        homeView.addView(missedView, bannerParams());
 
-        // Prochain rendez-vous d'aujourd'hui (לוח עברי)
-        agendaView = new TextView(this);
-        agendaView.setTextColor(Color.WHITE);
-        agendaView.setTextSize(16);
-        agendaView.setGravity(Gravity.CENTER);
-        agendaView.setShadowLayer(6, 0, 1, 0x99000000);
-        agendaView.setBackground(pill());
-        agendaView.setPadding(dp(18), dp(8), dp(18), dp(8));
-        agendaView.setVisibility(View.GONE);
-        agendaView.setOnClickListener(v -> startSafely(new Intent(this, LuachActivity.class)));
-        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        al.topMargin = dp(12);
-        homeView.addView(agendaView, al);
-
-        // Étiquettes en bas, au-dessus des touches (comme un Nokia) : gauche = contacts, centre = menu.
-        View spacer = new View(this);
-        homeView.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
-        softKeys = new LinearLayout(this);
-        softKeys.setOrientation(LinearLayout.HORIZONTAL);
-        softKeys.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);   // suit la position physique des touches
-        TextView left = softLabel(getString(R.string.soft_contacts), Gravity.START);
-        left.setOnClickListener(v -> onKeyDown(KeyEvent.KEYCODE_MENU,
-                new KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_MENU)));
-        TextView center = softLabel(getString(R.string.menu_open), Gravity.CENTER);
-        center.setOnClickListener(v -> showMenu(true));
-        TextView right = softLabel("", Gravity.END);
-        softKeys.addView(left, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        softKeys.addView(center, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        softKeys.addView(right, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        // Rappel des touches, tout en bas (comme un Nokia).
+        softKeys = new FrameLayout(this);
         homeView.addView(softKeys, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
-    private TextView softLabel(String text, int gravity) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextColor(Color.WHITE);
-        t.setTextSize(16);
-        t.setGravity(gravity);
-        t.setShadowLayer(6, 0, 1, 0x99000000);
-        t.setPadding(dp(4), dp(10), dp(4), dp(4));
+    private LinearLayout.LayoutParams bannerParams() {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(40 + 2 * Ui.RING));
+        lp.bottomMargin = dp(3);
+        return lp;
+    }
+
+    private LinearLayout.LayoutParams pillParams(int top) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, dp(26));
+        lp.topMargin = dp(top);
+        return lp;
+    }
+
+    private TextView homePill(float sp) {
+        TextView t = Ui.text(this, "", sp, Ui.TEXT);
+        t.setTypeface(Ui.medium());
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setPadding(dp(10), 0, dp(10), 0);
         return t;
+    }
+
+    /** Couleurs de l'accueil : celles du thème sur son dessin, ou du blanc ombré sur un autre fond. */
+    private void paintHome() {
+        boolean art = Backgrounds.homeIsThemeArt(this);
+        Ui.Palette p = art ? Ui.palette() : Ui.NIGHT;
+        if (art && homeArt.getDrawable() == null) {
+            android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+            homeArt.setImageBitmap(WallpaperArt.theme(m.widthPixels, m.widthPixels * 604 / 480, Ui.day));
+        }
+        homeArt.setVisibility(art ? View.VISIBLE : View.GONE);
+        int glass = Ui.alpha(p == Ui.DAY ? Ui.WHITE : Ui.NIGHT.bar, 0xC7);
+        clock.setTextColor(p.text);
+        date.setTextColor(p.text);
+        hebrewDate.setTextColor(p.gold);
+        for (TextView t : new TextView[]{clock, date, hebrewDate}) {
+            t.setShadowLayer(art ? 0 : 6, 0, art ? 0 : 1, 0x99000000);
+        }
+        for (TextView t : new TextView[]{touchLock, badge, agendaView}) {
+            GradientDrawable g = Ui.shape(this, glass, 999);
+            g.setStroke(dp(1), t == touchLock ? p.gold : Ui.alpha(p.sub, 0x66));
+            t.setBackground(g);
+            t.setTextColor(t == touchLock ? p.gold : p.text);
+        }
+        touchLock.setText(R.string.home_touch_locked);
+        Ui.iconText(touchLock, R.drawable.ic_lock, p.gold, 13);
+        softKeys.removeAllViews();
+        LinearLayout help = new LinearLayout(this);
+        help.setOrientation(LinearLayout.VERTICAL);
+        help.setBackground(Ui.shape(this, glass, 12));
+        help.setPadding(dp(9), dp(7), dp(9), dp(7));
+        help.addView(helpRow(p, helpItem(p, 0, R.string.menu_open, v -> showMenu(true)),
+                helpItem(p, R.drawable.ic_down, R.string.soft_contacts,
+                        v -> startSafely(new Intent(this, ContactsActivity.class)))));
+        LinearLayout second = helpRow(p, helpItem(p, R.drawable.ic_up, R.string.soft_quick, v -> showPanel(true)),
+                helpItem(p, R.drawable.ic_call, R.string.call_log,
+                        v -> startSafely(new Intent(this, CallLogActivity.class))));
+        second.setPadding(0, dp(6), 0, 0);
+        help.addView(second);
+        softKeys.addView(help);
+    }
+
+    private LinearLayout helpRow(Ui.Palette p, View a, View b) {
+        LinearLayout r = new LinearLayout(this);
+        r.addView(a, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        r.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        return r;
+    }
+
+    /** [touche] ce qu'elle fait (icon 0 = la touche OK). */
+    private View helpItem(Ui.Palette p, int icon, int label, View.OnClickListener click) {
+        LinearLayout item = new LinearLayout(this);
+        item.setGravity(Gravity.CENTER_VERTICAL);
+        item.setOnClickListener(click);
+        item.setFocusable(false);
+        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(dp(27), dp(20));
+        kl.setMarginEnd(dp(6));
+        if (icon == 0) {
+            item.addView(Ui.keyCap(this, "OK", p), kl);
+        } else {
+            ImageView iv = new ImageView(this);
+            iv.setImageResource(icon);
+            iv.setColorFilter(icon == R.drawable.ic_call ? p.greenText : p.text);
+            iv.setPadding(0, dp(4), 0, dp(4));
+            iv.setBackground(Ui.keyCap(this, "", p).getBackground());
+            item.addView(iv, kl);
+        }
+        TextView t = Ui.text(this, getString(label), 12, p.text);
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        item.addView(t);
+        return item;
     }
 
     // ------------------------------------------------------------ menu plein écran (sans titre)
@@ -275,19 +333,24 @@ public class Launcher extends KeyActivity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         menuView = new LinearLayout(this);
         menuView.setOrientation(LinearLayout.VERTICAL);
-        menuView.setPadding(dp(12), dp(30), dp(12), dp(10));
+
         menuFrame.addView(menuView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        // Bandeau visible seulement en mode « bouger ».
-        arrangeBar = new TextView(this);
-        arrangeBar.setText(R.string.arrange_hint);
-        arrangeBar.setTextColor(Color.parseColor("#FFD54F"));
-        arrangeBar.setTextSize(15);
+        // En haut : le titre et le nombre d'applis ; en mode « bouger », l'explication en doré.
+        FrameLayout top = new FrameLayout(this);
+        menuHead = Ui.header(this, getString(R.string.menu_open), "");
+        menuTitle = (TextView) menuHead.getChildAt(0);
+        menuCount = (TextView) menuHead.getChildAt(1);
+        top.addView(menuHead, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        arrangeBar = Ui.text(this, "", 13, Ui.ACCENT);
+        arrangeBar.setTypeface(Ui.medium());
         arrangeBar.setGravity(Gravity.CENTER);
-        arrangeBar.setPadding(0, 0, 0, dp(10));
         arrangeBar.setVisibility(View.GONE);
-        menuView.addView(arrangeBar);
+        top.addView(arrangeBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        menuView.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
 
         grid = AppGrid.make(this);
         grid.setOnItemClickListener((p, v, pos, id) -> {
@@ -301,8 +364,7 @@ public class Launcher extends KeyActivity {
                 arrangeOnce = true;
             }
             adapter.picked = pos;
-            arrangeBar.setText(R.string.arrange_move_hint);
-            arrangeBar.setVisibility(View.VISIBLE);
+            showArrangeBar(true);
             adapter.notifyDataSetChanged();
             return true;
         });
@@ -318,8 +380,29 @@ public class Launcher extends KeyActivity {
             grid.setSelection(to);
             return true;
         });
-        menuView.addView(grid, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        menuView.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        menuFoot = new FrameLayout(this);
+        menuView.addView(menuFoot);
+    }
+
+    private LinearLayout menuHead;
+
+    /** Haut et bas du menu : le titre et l'aide, ou l'explication du déplacement. */
+    private void showArrangeBar(boolean on) {
+        Ui.Palette p = adapter.colors;
+        menuTitle.setTextColor(p.text);
+        menuCount.setTextColor(p.sub);
+        menuHead.setVisibility(on ? View.INVISIBLE : View.VISIBLE);
+        arrangeBar.setVisibility(on ? View.VISIBLE : View.GONE);
+        arrangeBar.setTextColor(p.gold);
+        boolean moving = on && adapter.picked >= 0;
+        if (on) {
+            arrangeBar.setText(moving ? R.string.arrange_move_hint : R.string.arrange_hint);
+            Ui.iconText(arrangeBar, R.drawable.ic_move, p.gold, 14);
+        }
+        menuFoot.removeAllViews();
+        if (moving) menuFoot.addView(AppGrid.hint(this, null, getString(R.string.arrange_cancel_hint), p));
+        else if (!on) menuFoot.addView(AppGrid.hint(this, "OK", getString(R.string.menu_hold_hint), p));
     }
 
     private boolean menuOpen() {
@@ -332,6 +415,7 @@ public class Launcher extends KeyActivity {
     /** Applique le fond choisi pour le menu (couleur, fond d'écran du téléphone, photo). */
     private void applyMenuBackground() {
         String key = Backgrounds.menuKey(this);
+        adapter.colors = Backgrounds.menuPalette(this);
         android.graphics.Bitmap photo = Backgrounds.PHOTO.equals(key) ? Backgrounds.loadMenuPhoto(this) : null;
         if (Backgrounds.isPicture(key)) {            // photo intégrée ou fond dessiné (Jérusalem…)
             if (!key.equals(menuBgKey) || menuBgBitmap == null) {
@@ -380,8 +464,8 @@ public class Launcher extends KeyActivity {
         if (open) showPanel(false);
         menuFrame.setVisibility(open ? View.VISIBLE : View.GONE);
         homeView.setVisibility(open ? View.GONE : View.VISIBLE);
-        if (open && arrange) arrangeBar.setText(adapter.picked >= 0 ? R.string.arrange_move_hint : R.string.arrange_hint);
-        arrangeBar.setVisibility(open && arrange ? View.VISIBLE : View.GONE);
+        homeArt.setVisibility(!open && Backgrounds.homeIsThemeArt(this) ? View.VISIBLE : View.GONE);
+        showArrangeBar(open && arrange);
         if (open) {
             grid.setSelection(0);
             grid.requestFocus();
@@ -394,7 +478,7 @@ public class Launcher extends KeyActivity {
     private void arrangeTap(int pos) {
         if (adapter.picked < 0) {
             adapter.picked = pos;
-            arrangeBar.setText(R.string.arrange_move_hint);
+            showArrangeBar(true);
             adapter.notifyDataSetChanged();
             return;
         }
@@ -404,7 +488,7 @@ public class Launcher extends KeyActivity {
         MenuOrder.save(this, order);
         adapter.picked = -1;
         if (arrangeOnce) endArrange();
-        else arrangeBar.setText(R.string.arrange_hint);
+        else showArrangeBar(true);
         loadApps();
         grid.setSelection(pos);
         Toast.makeText(this, R.string.adv_saved, Toast.LENGTH_SHORT).show();
@@ -417,78 +501,93 @@ public class Launcher extends KeyActivity {
         Intent cleared = new Intent(getIntent());
         cleared.removeExtra(EXTRA_ARRANGE);
         setIntent(cleared);
-        arrangeBar.setVisibility(View.GONE);
+        showArrangeBar(false);
         adapter.notifyDataSetChanged();
     }
 
     // ------------------------------------------------------------ volet du haut : Bluetooth + lampe
 
     private void buildPanel(FrameLayout parent) {
+        panelScrim = new View(this);
+        panelScrim.setBackgroundColor(0x8C0A0E1C);
+        panelScrim.setVisibility(View.GONE);
+        parent.addView(panelScrim, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         panel = new LinearLayout(this);
-        panel.setOrientation(LinearLayout.HORIZONTAL);
-        panel.setGravity(Gravity.CENTER);
-        panel.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        panel.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable card = new GradientDrawable();
-        card.setColor(Color.parseColor("#E616233F"));
-        card.setCornerRadii(new float[]{0, 0, 0, 0, dp(24), dp(24), dp(24), dp(24)});
+        card.setColor(Ui.BG_TOP);
+        float r = dp(15);
+        card.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
         panel.setBackground(card);
-        panel.setPadding(dp(8), dp(36), dp(8), dp(22));
+        panel.setPadding(dp(8), dp(9), dp(8), dp(8));
         panel.setVisibility(View.GONE);
 
         // רטט · שקט · פנס (le Bluetooth n'y est plus : on ne pouvait rien y faire)
-        btButton = panelButton(R.drawable.ic_bluetooth, getString(R.string.panel_bluetooth));
-        btButton.setOnClickListener(v -> toggleBluetooth());
-        torchButton = panelButton(R.drawable.ic_torch, getString(R.string.panel_torch));
-        torchButton.setOnClickListener(v -> toggleTorch());
-        silentButton = panelButton(R.drawable.ic_silent, getString(R.string.panel_silent));
-        silentButton.setOnClickListener(v -> toggleSilent());
+        LinearLayout row = new LinearLayout(this);
         vibrateButton = panelButton(R.drawable.ic_vibrate, getString(R.string.panel_vibrate));
         vibrateButton.setOnClickListener(v -> toggleVibrate());
-        panel.addView(vibrateButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        panel.addView(silentButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        panel.addView(torchButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        silentButton = panelButton(R.drawable.ic_silent, getString(R.string.panel_silent));
+        silentButton.setOnClickListener(v -> toggleSilent());
+        torchButton = panelButton(R.drawable.ic_torch, getString(R.string.panel_torch));
+        torchButton.setOnClickListener(v -> toggleTorch());
         // Les notifications (le volet d'Android est fermé : on les lit ici)
         notifButton = panelButton(R.drawable.ic_bell, getString(R.string.notifications));
         notifButton.setOnClickListener(v -> {
             showPanel(false);
             startSafely(new Intent(this, NotificationsActivity.class));
         });
-        panel.addView(notifButton, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
+        for (LinearLayout b : new LinearLayout[]{vibrateButton, silentButton, torchButton, notifButton}) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(91), 1f);
+            if (row.getChildCount() > 0) lp.setMarginStart(dp(6));
+            row.addView(b, lp);
+        }
+        panel.addView(row);
+        View handle = new View(this);
+        handle.setBackground(Ui.shape(this, Ui.FAINT, 2));
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(dp(36), dp(3));
+        hl.gravity = Gravity.CENTER_HORIZONTAL;
+        hl.topMargin = dp(7);
+        panel.addView(handle, hl);
         parent.addView(panel, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
     }
 
-    private TextView notifButton;
-    private TextView vibrateButton;
+    private LinearLayout notifButton;
+    private LinearLayout vibrateButton;
 
-    private TextView panelButton(int icon, String label) {
-        TextView t = new TextView(this);
-        t.setText(label);
-        t.setTextColor(Color.WHITE);
-        t.setTextSize(14);
+    /** Carte du volet : icône ronde, nom, et « פעיל » ou « כבוי » dessous. */
+    private LinearLayout panelButton(int icon, String label) {
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setGravity(Gravity.CENTER);
+        v.setFocusable(true);
+        v.setClickable(true);
+        v.setBackground(Ui.rowBg(this));
+        ImageView iv = new ImageView(this);
+        v.addView(iv, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        TextView t = Ui.text(this, label, 13, Ui.TEXT);
+        t.setTextColor(Ui.onSelect(Ui.TEXT));
+        t.setDuplicateParentStateEnabled(true);
+        t.setTypeface(Ui.medium());
+        t.setSingleLine(true);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setGravity(Gravity.CENTER);
-        t.setFocusable(true);
-        t.setCompoundDrawablePadding(dp(8));
-        t.setPadding(dp(6), dp(8), dp(6), dp(8));
-        t.setBackground(AppGrid.selector(this));
-        t.setTag(icon);
-        return t;
+        t.setPadding(0, dp(5), 0, 0);
+        v.addView(t);
+        TextView state = Ui.text(this, "", 11, Ui.SUB);
+        state.setGravity(Gravity.CENTER);
+        v.addView(state);
+        v.setTag(icon);
+        return v;
     }
 
-    /** Icône ronde : allumée = claire, éteinte = sombre. */
-    private void paintPanelButton(TextView t, boolean on) {
-        android.graphics.drawable.Drawable ic = getDrawable((Integer) t.getTag()).mutate();
-        ic.setTint(on ? Color.parseColor("#16233F") : Color.WHITE);
-        GradientDrawable round = new GradientDrawable();
-        round.setShape(GradientDrawable.OVAL);
-        round.setColor(on ? Color.parseColor("#E8EEFF") : Color.parseColor("#33FFFFFF"));
-        int size = dp(56), pad = dp(14);
-        android.graphics.drawable.LayerDrawable d =
-                new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{round, ic});
-        d.setLayerInset(1, pad, pad, pad, pad);
-        d.setBounds(0, 0, size, size);
-        t.setCompoundDrawables(null, d, null, null);
+    /** Icône ronde : allumée = dorée, éteinte = discrète. */
+    private void paintPanelButton(LinearLayout v, boolean on) {
+        ImageView iv = (ImageView) v.getChildAt(0);
+        iv.setImageDrawable(on ? Ui.solidIcon(this, (Integer) v.getTag(), Ui.ACCENT)
+                : Ui.roundIcon(this, (Integer) v.getTag(), Ui.GREY));
+        ((TextView) v.getChildAt(2)).setText(on ? R.string.state_on : R.string.state_off);
     }
 
     private boolean panelOpen() {
@@ -515,51 +614,20 @@ public class Launcher extends KeyActivity {
             // Tactile bloqué : pas de bouton « התראות » (les notifications sont cachées)
             notifButton.setVisibility(Policy.touchLocked(this) ? View.GONE : View.VISIBLE);
             panel.setVisibility(View.VISIBLE);
+            panelScrim.setVisibility(View.VISIBLE);
             vibrateButton.requestFocus();
         } else {
             panel.setVisibility(View.GONE);
+            panelScrim.setVisibility(View.GONE);
         }
     }
 
     private void refreshPanel() {
-        paintPanelButton(btButton, bluetoothOn());
         paintPanelButton(torchButton, torchOn);
         paintPanelButton(silentButton, ringer() == android.media.AudioManager.RINGER_MODE_SILENT);
         paintPanelButton(vibrateButton, ringer() == android.media.AudioManager.RINGER_MODE_VIBRATE);
         paintPanelButton(notifButton, false);
-    }
-
-    private BluetoothAdapter bluetooth() {
-        BluetoothManager m = getSystemService(BluetoothManager.class);
-        return m == null ? null : m.getAdapter();
-    }
-
-    private boolean bluetoothOn() {
-        BluetoothAdapter a = bluetooth();
-        try {
-            return a != null && a.isEnabled();
-        } catch (SecurityException e) {
-            return false;
-        }
-    }
-
-    @SuppressWarnings("deprecation")
-    private void toggleBluetooth() {
-        BluetoothAdapter a = bluetooth();
-        if (a == null) return;
-        boolean on = bluetoothOn();
-        boolean ok;
-        try {
-            ok = on ? a.disable() : a.enable();
-        } catch (SecurityException e) {
-            ok = false;
-        }
-        if (!ok && !on) {
-            // Pas le droit d'allumer directement : la petite fenêtre Android « Activer le Bluetooth ? »
-            startSafely(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE));
-        }
-        handler.postDelayed(this::refreshPanel, 800);
-        handler.postDelayed(this::refreshPanel, 2500);
+        ((TextView) notifButton.getChildAt(2)).setText("");
     }
 
     /** Le propriétaire de l'appareil s'accorde lui-même le droit d'allumer le Bluetooth. */
@@ -838,7 +906,7 @@ public class Launcher extends KeyActivity {
             if (adapter.picked >= 0) {           // annuler : l'appli revient à sa place
                 adapter.picked = -1;
                 if (arrangeOnce) endArrange();
-                else arrangeBar.setText(R.string.arrange_hint);
+                else showArrangeBar(true);
                 loadApps();
             } else {
                 endArrange();                    // fin du rangement
@@ -864,6 +932,8 @@ public class Launcher extends KeyActivity {
         boolean showBadge = Policy.badgeOn(this) && !kosherText.isEmpty();
         badge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
         if (showBadge) badge.setText(kosherText);
+        touchLock.setVisibility(Policy.touchLocked(this) ? View.VISIBLE : View.GONE);
+        paintHome();
         softKeys.setVisibility(Policy.softLabels(this) ? View.VISIBLE : View.GONE);
         if (arrangeOnce) endArrange();          // rangement par appui long laissé en cours
         adapter.picked = -1;
@@ -916,17 +986,8 @@ public class Launcher extends KeyActivity {
             String agenda = nextEventToday(app);
             handler.post(() -> {
                 boolean hide = Policy.touchLocked(Launcher.this);   // tactile bloqué : rien ne se voit
-                if (m.count > 0 && !hide) {
-                    android.graphics.drawable.Drawable ic = getDrawable(R.drawable.ic_missed).mutate();
-                    ic.setTint(Color.WHITE);
-                    ic.setBounds(0, 0, dp(22), dp(22));
-                    missedView.setCompoundDrawablesRelative(ic, null, null, null);
-                    missedView.setText(m.count == 1 ? getString(R.string.missed_one, m.who)
-                            : getString(R.string.missed_many, m.count));
-                    missedView.setVisibility(View.VISIBLE);
-                } else {
-                    missedView.setVisibility(View.GONE);
-                }
+                missedView.show(hide ? null : m);
+                touchLock.setVisibility(hide ? View.VISIBLE : View.GONE);
                 agendaView.setText(agenda);
                 agendaView.setVisibility(agenda == null || hide ? View.GONE : View.VISIBLE);
                 int badge = hide ? 0 : m.count;
@@ -969,14 +1030,6 @@ public class Launcher extends KeyActivity {
         releaseHeld();
     }
 
-    private GradientDrawable pill() {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(Color.parseColor("#33FFFFFF"));
-        g.setCornerRadius(dp(999));
-        g.setStroke(dp(1), Color.parseColor("#66FFFFFF"));
-        return g;
-    }
-
     // ------------------------------------------------------------ applis
 
     private void loadApps() {
@@ -1012,28 +1065,28 @@ public class Launcher extends KeyActivity {
         Collections.sort(list, Comparator.comparing(a -> a.label.toString().toLowerCase(Locale.ROOT)));
 
         // Entrées spéciales, comme des applis : טלפון en premier par défaut, puis לוח עברי.
-        AppGrid.Item phoneItem = new AppGrid.Item(ITEM_PHONE, getString(R.string.phone_app), getDrawable(R.drawable.ic_phone));
+        AppGrid.Item phoneItem = new AppGrid.Item(ITEM_PHONE, getString(R.string.phone_app), getDrawable(R.drawable.ic_phone), Ui.GREEN);
         phoneItem.badge = missedCount;
         list.add(0, phoneItem);
-        list.add(1, new AppGrid.Item(ITEM_CONTACTS, getString(R.string.soft_contacts), getDrawable(R.drawable.ic_contacts)));
+        list.add(1, new AppGrid.Item(ITEM_CONTACTS, getString(R.string.soft_contacts), getDrawable(R.drawable.ic_contacts), Ui.BLUE));
         if (Policy.luachInMenu(this)) {
-            list.add(new AppGrid.Item(ITEM_CALENDAR, getString(R.string.luach_app), getDrawable(R.drawable.ic_calendar)));
+            list.add(new AppGrid.Item(ITEM_CALENDAR, getString(R.string.luach_app), getDrawable(R.drawable.ic_calendar), Ui.ORANGE));
             // « זמנים » est dans le לוח עברי (OK sur un jour) : pas de deuxième icône.
         }
         if (Policy.seferInMenu(this)) {
-            list.add(new AppGrid.Item(ITEM_SIDDUR, getString(R.string.siddur_app), getDrawable(R.drawable.ic_book)));
-            list.add(new AppGrid.Item(ITEM_TEHILLIM, getString(R.string.tehillim_app), getDrawable(R.drawable.ic_tehillim)));
+            list.add(new AppGrid.Item(ITEM_SIDDUR, getString(R.string.siddur_app), getDrawable(R.drawable.ic_book), Ui.PURPLE));
+            list.add(new AppGrid.Item(ITEM_TEHILLIM, getString(R.string.tehillim_app), getDrawable(R.drawable.ic_tehillim), Ui.TEAL));
         }
         // Caméra et galerie simples (celles d'origine sont cachées : elles permettaient de partager)
-        list.add(new AppGrid.Item(ITEM_CAMERA, getString(R.string.camera_app), getDrawable(R.drawable.ic_camera_app)));
-        list.add(new AppGrid.Item(ITEM_GALLERY, getString(R.string.gallery_app), getDrawable(R.drawable.ic_gallery_app)));
+        list.add(new AppGrid.Item(ITEM_CAMERA, getString(R.string.camera_app), getDrawable(R.drawable.ic_camera_app), Ui.PINK));
+        list.add(new AppGrid.Item(ITEM_GALLERY, getString(R.string.gallery_app), getDrawable(R.drawable.ic_gallery_app), Ui.SKY));
         if (Policy.notifInMenu(this)) {
             list.add(new AppGrid.Item(ITEM_NOTIFS, getString(R.string.notifications),
-                    getDrawable(android.R.drawable.ic_popup_reminder)));
+                    getDrawable(R.drawable.ic_bell), Ui.RED));
         }
         // Mode caché : pas d'icône מתקדם (on l'ouvre avec *#code# dans le téléphone).
         if (!Policy.advancedHidden(this)) {
-            list.add(new AppGrid.Item(ITEM_MANAGER, getString(R.string.manager), getDrawable(R.drawable.ic_lock)));
+            list.add(new AppGrid.Item(ITEM_MANAGER, getString(R.string.manager), getDrawable(R.drawable.ic_lock), Ui.GREY));
         }
 
         // Ordre choisi par l'utilisateur (mode « bouger »).
@@ -1046,6 +1099,7 @@ public class Launcher extends KeyActivity {
         List<AppGrid.Item> sorted = new ArrayList<>();
         for (String k : MenuOrder.ordered(keys, MenuOrder.load(this))) sorted.add(byKey.get(k));
         adapter.items = sorted;
+        menuCount.setText(getString(R.string.menu_count, sorted.size()));
         AppGrid.apply(grid, adapter, Policy.iconSize(this));
     }
 
@@ -1091,8 +1145,8 @@ public class Launcher extends KeyActivity {
         if (i != null) startSafely(i);
     }
 
-    // ---- taille d'icônes : fonctions pures, testables (petit = plus de colonnes) ----
-    static int columnsFor(int size) { return size <= 0 ? 5 : size >= 2 ? 3 : 4; }
+    // ---- taille d'icônes : fonctions pures, testables (trois par ligne ; deux quand elles sont très grandes) ----
+    static int columnsFor(int size) { return size >= 2 ? 2 : 3; }
     static int iconDpFor(int size) { return size <= 0 ? 40 : size >= 2 ? 64 : 52; }
 
     // ------------------------------------------------------------ מתקדם (code PIN)

@@ -13,8 +13,6 @@
     <string name="wrong_pin">Wrong PIN</string>
     <string name="not_installed">Not set up yet.\nUse the PC app “Install the Guardian”.</string>
     <string name="setup_mode">Setup mode: the phone isn\'t locked yet.\nFinish the setup with the PC app.</string>
-    <string name="maintenance_left">Unlocked for %1$d:%2$02d more\n\n1. Turn on USB debugging\n2. Connect the phone to the PC</string>
-    <string name="protected_">Phone protected ✓</string>
     <string name="call_keys_label">Keys during calls</string>
     <string name="call_keys_description">Keypad during calls: keys 0 to 9, * and # work on the call screen (voice menus, codes).</string>
     <string name="discreet_channel">Discreet messages</string>
@@ -24,10 +22,10 @@
     <string name="private_apps">Private apps</string>
     <string name="setup_title">Set up your phone</string>
     <string name="setup_subtitle">Choose what you want. You can change it later with the code.</string>
-    <string name="setup_network">NETWORK</string>
+    <string name="setup_network">Network</string>
     <string name="setup_wifi">Wi-Fi</string>
     <string name="setup_data">Mobile data (4G)</string>
-    <string name="setup_source_todo">source to set up</string>
+    <string name="setup_source_todo">Needs an install source</string>
     <string name="setup_already_installed">already on the phone</string>
     <string name="setup_finish">Install and finish</string>
     <string name="setup_installing">Installing %1$s (%2$d/%3$d)…</string>
@@ -66,7 +64,6 @@
     <string name="adv_badge">Kosher badge on the home screen</string>
     <string name="adv_kosher_text">Text shown</string>
     <string name="adv_save">Save</string>
-    <string name="adv_filter_locked">Ads, bad sites and closed internet: always on</string>
     <string name="adv_phone_settings">Phone settings (Android)</string>
     <string name="adv_internet_closed">Internet closed (only what allowed apps need)</string>
     <string name="adv_close_apps">Close apps when returning to the home screen</string>
@@ -81,7 +78,6 @@
     <string name="vault_arrange">Arrange menu</string>
     <string name="vault_settings">Kosher settings</string>
     <string name="arrange_hint">Pick an app, then its new place</string>
-    <string name="panel_bluetooth">Bluetooth</string>
     <string name="panel_torch">Torch</string>
     <string name="adv_place_menu">Menu</string>
     <string name="adv_place_vault">Advanced</string>
@@ -160,7 +156,6 @@
     <string name="event_repeat_month">Every month</string>
     <string name="event_repeat_year">Every year (civil date)</string>
     <string name="event_repeat_hebrew">Every year (Hebrew date)</string>
-    <string name="events_header">Events and reminders</string>
     <string name="day_open">Open day</string>
     <string name="contact_new">New contact</string>
     <string name="contact_search_hint">Type to search</string>
@@ -174,7 +169,7 @@
     <string name="contact_save_failed">Could not save</string>
     <string name="contact_add">Add to contacts</string>
     <string name="call_edit_number">Edit the number before calling</string>
-    <string name="bg_blue">Blue</string>
+    <string name="bg_blue">Follows the theme</string>
     <string name="bg_green">Green</string>
     <string name="bg_purple">Purple</string>
     <string name="bg_wine">Burgundy</string>
@@ -211,12 +206,12 @@
     <string name="set_wifi_networks">Wi-Fi networks</string>
     <string name="set_tap_allow">Tap to allow</string>
     <string name="set_allow_q">Allow %1$s?</string>
-    <string name="set_dialer_ok">The device phone app ✓</string>
+    <string name="set_dialer_ok">The device phone app</string>
     <string name="set_dialer_no">Not set — run provision.bat</string>
     <string name="set_sim">SIM card and 4G (VoLTE)</string>
     <string name="set_sim_sub">If keys do not work during calls</string>
     <string name="arrange_move_hint">Move with the arrows · OK to drop</string>
-    <string name="missed_one">Missed call: %1$s</string>
+    <string name="missed_one">Missed call · %1$s</string>
     <string name="missed_many">%1$d missed calls</string>
     <string name="call_channel_quiet">Ongoing call</string>
     <string name="set_uninstall">Remove from the phone</string>
@@ -246,11 +241,11 @@
     <string name="secret_touch_on">Touch screen blocked — keys only</string>
     <string name="secret_touch_off">Touch screen unblocked</string>
     <string name="secret_locked_title">Locked mode</string>
-    <string name="secret_locked_sub">Touch screen and top shade blocked. To switch: long press on the side key, or dial *#%1$s#</string>
+    <string name="secret_locked_sub">Touch screen and top shade are blocked. To switch: hold the side key, or dial the code</string>
     <string name="secret_locked_on">Touch blocked 🔒</string>
     <string name="secret_locked_off">Touch is back</string>
     <string name="secret_adv_menu_title">Show מתקדם in the menu</string>
-    <string name="secret_adv_menu_sub">Off: מתקדם is hidden. To open it: dial *#code# (your code)</string>
+    <string name="secret_adv_menu_sub">Off: מתקדם is hidden. To open it: dial your code between *# and #</string>
     <string name="secret_touch_code">Touch screen code</string>
     <string name="secret_touch_code_bad">4 to 12 digits, different from the מתקדם code</string>
     <string name="call_return">Back to the call · %1$s</string>
@@ -262,8 +257,6 @@
     <string name="call_last_never">First call with this number</string>
     <string name="calls_today">%1$d calls today</string>
     <string name="calls_count">%1$d calls</string>
-    <string name="call_duration">Duration %1$s</string>
-    <string name="call_not_answered">Not answered</string>
     <string name="call_history">All calls</string>
     <string name="contact_open">Contact card</string>
     <string name="call_record">Record</string>
@@ -271,8 +264,6 @@
     <string name="rec_saved">Recording saved</string>
     <string name="rec_failed">This phone refused the recording</string>
     <string name="rec_channel">Call recording</string>
-    <string name="rec_row">Recording %1$s</string>
-    <string name="rec_play">OK = listen · long press = delete</string>
     <string name="rec_playing">Playing… OK = stop</string>
     <string name="rec_delete_q">Delete this recording?</string>
     <string name="rec_delete">Delete</string>
@@ -286,19 +277,54 @@
     <string name="vibrate_on">Vibrate only</string>
     <string name="camera_app">Camera</string>
     <string name="gallery_app">Gallery</string>
-    <string name="camera_hint">OK = photo   ·   * = front camera   ·   # = gallery</string>
-    <string name="camera_hint_result">OK = take the photo</string>
     <string name="camera_unavailable">The camera is not available</string>
     <string name="photo_saved">Photo saved</string>
     <string name="gallery_empty">No photos yet</string>
     <string name="photo_delete">Delete</string>
     <string name="photo_delete_q">Delete this photo?</string>
     <string name="speed_dial">Speed dial</string>
-    <string name="speed_key">Speed dial: key %1$s</string>
     <string name="speed_empty">Key %1$s is empty. Choose a contact</string>
     <string name="speed_calling">Calling %1$s</string>
     <string name="speed_saved">Key %1$s: %2$s</string>
     <string name="speed_none">None</string>
     <string name="speed_hint">Call with one key</string>
     <string name="speed_hold">Hold key %1$s</string>
+    <string name="home_touch_locked">Touch screen locked</string>
+    <string name="soft_quick">Quick settings</string>
+    <string name="menu_count">%1$d apps</string>
+    <string name="menu_hold_hint">Hold: move an app</string>
+    <string name="arrange_cancel_hint">Back: cancel the move</string>
+    <string name="state_on">On</string>
+    <string name="state_off">Off</string>
+    <string name="bg_theme_art">Jerusalem (follows the theme)</string>
+    <string name="vault_title">Advanced area</string>
+    <string name="vault_exit_hint">Back: leave and lock</string>
+    <string name="notif_count_one">1 new</string>
+    <string name="notif_count">%1$d new</string>
+    <string name="notif_no_more">No more notifications</string>
+    <string name="dial_hint">Type a number</string>
+    <string name="dial_result_one">1 result</string>
+    <string name="dial_results">%1$d results</string>
+    <string name="pin_type">Type the code</string>
+    <string name="key_green">Green key</string>
+    <string name="key_red">Red key</string>
+    <string name="set_theme">Theme</string>
+    <string name="theme_night">Night</string>
+    <string name="theme_day">Day</string>
+    <string name="adv_filter_sub">Blocks ads, forbidden sites and dangerous Internet</string>
+    <string name="always_on">Always on</string>
+    <string name="maint_title">Maintenance with the PC</string>
+    <string name="maint_clock">%1$d:%2$02d</string>
+    <string name="maint_left_note">Time left · connect from the PC</string>
+    <string name="maint_locked_note">Opens the phone for %1$d minutes to update it from the PC.</string>
+    <string name="camera_front">Front</string>
+    <string name="camera_take">Photo</string>
+    <string name="photo_word">Photo</string>
+    <string name="photo_delete_detail">It cannot be brought back afterwards.</string>
+    <string name="contact_name_hint">Full name</string>
+    <string name="contact_phone_more">Another phone</string>
+    <string name="contact_optional">Optional</string>
+    <string name="speed_pick">Choose a contact for key %1$s</string>
+    <string name="recordings">Recordings</string>
+    <string name="events_none">No events</string>
 </resources>

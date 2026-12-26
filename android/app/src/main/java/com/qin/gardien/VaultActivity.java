@@ -5,8 +5,9 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.view.ViewGroup;
-import android.widget.FrameLayout;
 import android.widget.GridView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,13 +31,20 @@ public class VaultActivity extends KeyActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        FrameLayout root = new FrameLayout(this);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(Backgrounds.menuDrawable(this));
-        root.setPadding(dp(12), dp(30), dp(12), dp(10));
+        Ui.Palette p = Backgrounds.menuPalette(this);
+        adapter.colors = p;
+        LinearLayout head = Ui.header(this, getString(R.string.vault_title), "");
+        TextView title = (TextView) head.getChildAt(0);
+        title.setTextColor(p.text);
+        Ui.iconText(title, R.drawable.ic_lock, p.gold, 16);
+        root.addView(head);
         grid = AppGrid.make(this);
-        grid.setOnItemClickListener((p, v, pos, id) -> open(adapter.items.get(pos)));
-        root.addView(grid, new FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        grid.setOnItemClickListener((l, v, pos, id) -> open(adapter.items.get(pos)));
+        root.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        root.addView(AppGrid.hint(this, null, getString(R.string.vault_exit_hint), p));
         setContentView(root);
     }
 
@@ -64,7 +72,7 @@ public class VaultActivity extends KeyActivity {
         if (phoneSettings != null) list.add(phoneSettings);
         // Pas d'icône Wi-Fi ici : il est dans les Paramètres du téléphone.
         // « סידור התפריט » est dans הגדרות כשר → מראה ותפריט (pas besoin d une icône ici).
-        list.add(new AppGrid.Item(ITEM_SETTINGS, getString(R.string.vault_settings), getDrawable(R.drawable.ic_settings)));
+        list.add(new AppGrid.Item(ITEM_SETTINGS, getString(R.string.vault_settings), getDrawable(R.drawable.ic_shield), Ui.ACCENT));
         adapter.items = list;
         AppGrid.apply(grid, adapter, Policy.iconSize(this));
     }
@@ -74,7 +82,7 @@ public class VaultActivity extends KeyActivity {
                 new Intent(android.provider.Settings.ACTION_SETTINGS), 0);
         if (r == null || r.activityInfo == null) return null;
         return new AppGrid.Item(r.activityInfo.packageName, getString(R.string.vault_phone_settings),
-                r.loadIcon(pm));
+                getDrawable(R.drawable.ic_settings), Ui.GREY);
     }
 
     private void open(AppGrid.Item it) {
@@ -108,9 +116,5 @@ public class VaultActivity extends KeyActivity {
             startActivity(i);
         } catch (RuntimeException ignored) {
         }
-    }
-
-    private int dp(int v) {
-        return AppGrid.dp(this, v);
     }
 }

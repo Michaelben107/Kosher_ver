@@ -43,7 +43,7 @@ import java.util.concurrent.Executors;
  * « גלריה » : les photos de l'appareil photo (DCIM) et les GIF du téléphone, qui bougent en grand.
  * On les regarde, et on peut les effacer.
  * Rien d'autre : pas d'envoi, pas de partage, pas de réglages.
- * Grille : flèches + OK pour ouvrir. Photo : ◀ ▶ = suivante, touche menu ou bouton = effacer.
+ * Grille : flèches + OK pour ouvrir. Photo : ◀ ▶ = suivante, OK ou touche menu = effacer (on redemande avant).
  */
 public class GalleryActivity extends KeyActivity {
 
@@ -56,6 +56,7 @@ public class GalleryActivity extends KeyActivity {
 
     private final List<Long> ids = new ArrayList<>();
     private final List<Long> dates = new ArrayList<>();
+    private final List<Boolean> gifs = new ArrayList<>();
     private final LruCache<Long, Bitmap> thumbs = new LruCache<>(80);
     private final ExecutorService loader = Executors.newFixedThreadPool(2);
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -63,9 +64,14 @@ public class GalleryActivity extends KeyActivity {
     private GridView grid;
     private TextView count;
     private TextView empty;
-    private FrameLayout viewer;
+    private LinearLayout info;
+    private TextView infoDate;
+    private TextView infoPlace;
+    private LinearLayout viewer;
     private ImageView photo;
     private TextView photoDate;
+    private TextView photoPlace;
+    private Button delete;
     private int current = -1;
 
     private final BaseAdapter adapter = new BaseAdapter() {
@@ -75,22 +81,23 @@ public class GalleryActivity extends KeyActivity {
 
         @Override
         public View getView(int pos, View convert, ViewGroup parent) {
-            ImageView v = convert instanceof ImageView ? (ImageView) convert : new ImageView(GalleryActivity.this);
-            int size = (grid.getWidth() - dp(4) * 4) / 3;
-            v.setLayoutParams(new GridView.LayoutParams(Math.max(size, dp(60)), Math.max(size, dp(60))));
-            v.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            v.setBackgroundColor(Ui.SURFACE);
+            FrameLayout v = convert instanceof FrameLayout ? (FrameLayout) convert : cell();
+            int width = grid.getWidth() > 0 ? grid.getWidth() : getResources().getDisplayMetrics().widthPixels;
+            int size = (width - dp(16)) / 3;
+            v.setLayoutParams(new GridView.LayoutParams(size, size));
+            ImageView iv = (ImageView) v.getChildAt(0);
+            v.getChildAt(1).setVisibility(gifs.get(pos) ? View.VISIBLE : View.GONE);
             long id = ids.get(pos);
-            v.setTag(id);
+            iv.setTag(id);
             Bitmap b = thumbs.get(id);
-            v.setImageBitmap(b);
+            iv.setImageBitmap(b);
             if (b == null) {
                 loader.execute(() -> {
                     Bitmap t = thumbnail(id);
                     if (t == null) return;
                     main.post(() -> {
                         thumbs.put(id, t);
-                        if (Long.valueOf(id).equals(v.getTag())) v.setImageBitmap(t);
+                        if (Long.valueOf(id).equals(iv.getTag())) iv.setImageBitmap(t);
                     });
                 });
             }
@@ -102,27 +109,15 @@ public class GalleryActivity extends KeyActivity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         FrameLayout frame = new FrameLayout(this);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(Ui.pageBg());
-        root.setPadding(dp(8), dp(22), dp(8), dp(4));
+        LinearLayout root = Ui.column(this);
 
-        LinearLayout head = new LinearLayout(this);
-        head.setOrientation(LinearLayout.HORIZONTAL);
-        head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(Ui.title(this, getString(R.string.gallery_app)));
+        LinearLayout head = Ui.header(this, getString(R.string.gallery_app), "");
+        head.removeViewAt(1);
         count = Ui.pill(this, "", Ui.SURFACE, Ui.SUB);
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        cl.setMarginStart(dp(10));
-        head.addView(count, cl);
-        head.setPadding(dp(6), 0, dp(6), dp(10));
+        head.addView(count);
         root.addView(head);
 
-        empty = new TextView(this);
-        empty.setText(R.string.gallery_empty);
-        empty.setTextColor(Ui.SUB);
-        empty.setTextSize(17);
+        empty = Ui.text(this, getString(R.string.gallery_empty), 14.5f, Ui.SUB);
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(0, dp(40), 0, 0);
         empty.setVisibility(View.GONE);
@@ -130,46 +125,111 @@ public class GalleryActivity extends KeyActivity {
 
         grid = new GridView(this);
         grid.setNumColumns(3);
-        grid.setHorizontalSpacing(dp(4));
-        grid.setVerticalSpacing(dp(4));
+        grid.setHorizontalSpacing(dp(2));
+        grid.setVerticalSpacing(dp(2));
+        grid.setPadding(dp(6), 0, dp(6), 0);
         grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
         grid.setSelector(Ui.photoSelector(this));
         grid.setDrawSelectorOnTop(true);
+        Ui.scrollBar(grid);
         grid.setAdapter(adapter);
         grid.setOnItemClickListener((p, v, pos, id) -> show(pos));
+        grid.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> p, View v, int pos, long id) { describe(pos); }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> p) { }
+        });
         root.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // Date et numéro de la photo choisie
+        info = new LinearLayout(this);
+        info.setGravity(Gravity.CENTER_VERTICAL);
+        info.setBackground(Ui.shape(this, Ui.SURFACE, 11));
+        info.setPadding(dp(11), 0, dp(11), 0);
+        infoDate = Ui.text(this, "", 12.5f, Ui.TEXT);
+        info.addView(infoDate, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        infoPlace = Ui.text(this, "", 12.5f, Ui.SUB);
+        info.addView(infoPlace);
+        info.setVisibility(View.GONE);
+        LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(37));
+        fl.setMargins(dp(8), dp(4), dp(8), dp(8));
+        root.addView(info, fl);
         frame.addView(root);
 
-        // Une photo en grand, avec seulement « מחיקה »
-        viewer = new FrameLayout(this);
-        viewer.setBackgroundColor(Color.BLACK);
-        viewer.setVisibility(View.GONE);
-        viewer.setClickable(true);
-        photo = new ImageView(this);
-        photo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        viewer.addView(photo, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT));
-        photoDate = new TextView(this);
-        photoDate.setTextColor(0xDDFFFFFF);
-        photoDate.setTextSize(14);
-        photoDate.setGravity(Gravity.CENTER);
-        photoDate.setShadowLayer(4, 0, 1, Color.BLACK);
-        photoDate.setPadding(0, dp(10), 0, 0);
-        viewer.addView(photoDate, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP));
-        Button del = Ui.button(this, getString(R.string.photo_delete), Ui.container(Ui.RED));
-        del.setTextSize(15);
-        del.setMinHeight(0);
-        del.setMinimumHeight(0);
-        del.setPadding(dp(22), 0, dp(22), 0);
-        del.setFocusable(false);
-        del.setOnClickListener(v -> askDelete());
-        FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(42),
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        dl.bottomMargin = dp(16);
-        viewer.addView(del, dl);
+        viewer = photoPage();
         frame.addView(viewer);
         setContentView(frame);
+    }
+
+    /** Une case : la photo, un petit vide autour pour le cadre doré, « GIF » en bas. */
+    private FrameLayout cell() {
+        FrameLayout v = new FrameLayout(this);
+        v.setPadding(dp(4), dp(4), dp(4), dp(4));
+        ImageView iv = new ImageView(this);
+        iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        iv.setBackground(Ui.shape(this, Ui.SURFACE, 6));
+        iv.setClipToOutline(true);
+        v.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        TextView gif = Ui.text(this, "GIF", 10, Ui.NIGHT.text);
+        gif.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        gif.setGravity(Gravity.CENTER);
+        gif.setBackground(Ui.shape(this, Ui.alpha(Ui.NIGHT.bar, 0xD9), 4));
+        gif.setPadding(dp(5), 0, dp(5), 0);
+        FrameLayout.LayoutParams gl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(17),
+                Gravity.BOTTOM | Gravity.START);
+        gl.setMargins(dp(4), 0, dp(4), dp(4));
+        v.addView(gif, gl);
+        return v;
+    }
+
+    /** Une photo en grand, sur fond noir : la date en haut, « מחיקה » en bas, rien sur la photo. */
+    private LinearLayout photoPage() {
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setBackgroundColor(Color.BLACK);
+        v.setVisibility(View.GONE);
+        v.setClickable(true);
+        LinearLayout top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setBackgroundColor(Ui.NIGHT.bar);
+        top.setPadding(dp(11), 0, dp(11), 0);
+        photoDate = Ui.text(this, "", 12.5f, Ui.NIGHT.text);
+        top.addView(photoDate, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        photoPlace = Ui.text(this, "", 12, Ui.NIGHT.sub);
+        top.addView(photoPlace);
+        v.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(31)));
+        photo = new ImageView(this);
+        photo.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        v.addView(photo, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout bottom = new LinearLayout(this);
+        bottom.setGravity(Gravity.CENTER_VERTICAL);
+        bottom.setBackgroundColor(Ui.NIGHT.bar);
+        bottom.setPadding(dp(11), 0, dp(6), 0);
+        TextView hint = Ui.text(this, "◀ ▶ " + getString(R.string.photo_word), 12, Ui.NIGHT.sub);
+        bottom.addView(hint, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        delete = Ui.button(this, getString(R.string.photo_delete), Ui.RED);
+        delete.setBackground(Ui.dangerBg(this, 999));
+        delete.setTextColor(Ui.NIGHT.redText);
+        Ui.iconText(delete, R.drawable.ic_delete, Ui.NIGHT.redText, 14);
+        delete.setPadding(dp(18), 0, dp(18), 0);
+        delete.setOnClickListener(x -> askDelete());
+        bottom.addView(delete, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44)));
+        v.addView(bottom, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(56)));
+        return v;
+    }
+
+    private void describe(int pos) {
+        if (pos < 0 || pos >= ids.size()) return;
+        infoDate.setText(dateText(pos));
+        infoPlace.setText(placeText(pos));
+    }
+
+    private String dateText(int pos) {
+        return new SimpleDateFormat("d MMMM yyyy · H:mm", Locale.getDefault()).format(new Date(dates.get(pos)));
+    }
+
+    private String placeText(int pos) {
+        return "\u200E" + (pos + 1) + " / " + ids.size();
     }
 
     @Override
@@ -207,15 +267,17 @@ public class GalleryActivity extends KeyActivity {
         loader.execute(() -> {
             List<Long> got = new ArrayList<>();
             List<Long> when = new ArrayList<>();
+            List<Boolean> moving = new ArrayList<>();
             try (Cursor c = getContentResolver().query(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                     new String[]{MediaStore.Images.Media._ID, MediaStore.Images.Media.DATE_TAKEN,
-                            MediaStore.Images.Media.DATE_ADDED},
+                            MediaStore.Images.Media.DATE_ADDED, MediaStore.Images.Media.MIME_TYPE},
                     WHERE, WHERE_ARGS,
                     MediaStore.Images.Media.DATE_ADDED + " DESC")) {
                 while (c != null && c.moveToNext()) {
                     got.add(c.getLong(0));
                     long t = c.getLong(1);
                     when.add(t > 0 ? t : c.getLong(2) * 1000L);
+                    moving.add("image/gif".equals(c.getString(3)));
                 }
             } catch (RuntimeException ignored) {
             }
@@ -224,9 +286,13 @@ public class GalleryActivity extends KeyActivity {
                 ids.addAll(got);
                 dates.clear();
                 dates.addAll(when);
+                gifs.clear();
+                gifs.addAll(moving);
                 adapter.notifyDataSetChanged();
                 count.setText(String.valueOf(ids.size()));
                 empty.setVisibility(ids.isEmpty() ? View.VISIBLE : View.GONE);
+                info.setVisibility(ids.isEmpty() ? View.GONE : View.VISIBLE);
+                describe(Math.max(0, grid.getSelectedItemPosition()));
                 if (viewer.getVisibility() == View.VISIBLE) {
                     if (ids.isEmpty()) hideViewer();
                     else show(Math.min(current, ids.size() - 1));
@@ -256,9 +322,10 @@ public class GalleryActivity extends KeyActivity {
         current = pos;
         long id = ids.get(pos);
         photo.setImageBitmap(thumbs.get(id));
-        photoDate.setText(new SimpleDateFormat("d MMMM yyyy, H:mm", Locale.getDefault()).format(new Date(dates.get(pos)))
-                + "   ·   " + (pos + 1) + "/" + ids.size());
+        photoDate.setText(dateText(pos));
+        photoPlace.setText(placeText(pos));
         viewer.setVisibility(View.VISIBLE);
+        delete.requestFocus();
         int w = getResources().getDisplayMetrics().widthPixels;
         int h = getResources().getDisplayMetrics().heightPixels;
         loader.execute(() -> {
@@ -294,7 +361,8 @@ public class GalleryActivity extends KeyActivity {
     private void askDelete() {
         if (current < 0 || current >= ids.size()) return;
         long id = ids.get(current);
-        Ui.confirm(this, getString(R.string.photo_delete_q), getString(R.string.photo_delete), Ui.RED, () -> delete(id));
+        Ui.confirm(this, getString(R.string.photo_delete_q), getString(R.string.photo_delete_detail),
+                getString(R.string.photo_delete), Ui.RED, () -> delete(id));
     }
 
     private void delete(long id) {

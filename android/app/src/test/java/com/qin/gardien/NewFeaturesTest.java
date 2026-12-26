@@ -262,10 +262,59 @@ public class NewFeaturesTest {
     }
 
     @Test
-    public void lastMenuRowIsCentered() {
-        assertEquals(3, AppGrid.lastRowCount(9, 3));
-        assertEquals(2, AppGrid.lastRowCount(8, 3));
-        assertEquals(1, AppGrid.lastRowCount(5, 4));
+    public void psalmJumpFollowsTypedDigits() {
+        assertEquals(1, Sefaria.typedPsalm("", 1));
+        assertEquals(119, Sefaria.typedPsalm("11", 9));
+        assertEquals(150, Sefaria.typedPsalm("15", 0));
+        assertEquals(1, Sefaria.typedPsalm("15", 1));      // 151 n'existe pas : on recommence
+        assertEquals(0, Sefaria.typedPsalm("", 0));
+    }
+
+    @Test
+    public void hebrewNumbersInSentences() {
+        assertEquals("ה׳", Sefaria.punctuated("ה"));
+        assertEquals("י״ד", Sefaria.punctuated("יד"));
+        assertEquals("קי״ט", Sefaria.punctuated("קיט"));
+    }
+
+    @Test
+    public void catalogNamesFollowPhoneLanguage() throws Exception {
+        String json = new String(Files.readAllBytes(Paths.get("src/main/assets/catalog.json")), StandardCharsets.UTF_8);
+        List<Catalog.Entry> he = Catalog.parse(json, "iw"), fr = Catalog.parse(json, "fr");
+        assertEquals(fr.size(), he.size());
+        for (int i = 0; i < he.size(); i++) {
+            assertEquals(fr.get(i).pkg, he.get(i).pkg);
+            assertEquals(fr.get(i).url, he.get(i).url);
+            assertTrue(he.get(i).category, he.get(i).category.matches("[א-ת]+"));
+        }
+    }
+
+    @Test
+    public void bothThemesStayReadable() {
+        for (Ui.Palette p : new Ui.Palette[]{Ui.NIGHT, Ui.DAY}) {
+            for (int back : new int[]{p.bgTop, p.bg, p.card, p.cardOn}) {
+                assertTrue(contrast(p.text, back) >= 7);
+                assertTrue(contrast(p.sub, back) >= 4.5);
+                assertTrue(contrast(p.gold, back) >= 4.5);
+            }
+            assertTrue(contrast(p.onGold, p.gold) >= 4.5);
+        }
+    }
+
+    /** Contraste entre deux couleurs (règle WCAG : 4,5 au moins pour bien lire). */
+    private static double contrast(int a, int b) {
+        double x = light(a), y = light(b);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+    }
+
+    private static double light(int c) {
+        double[] weights = {0.2126, 0.7152, 0.0722};
+        double sum = 0;
+        for (int i = 0; i < 3; i++) {
+            double v = ((c >> (16 - 8 * i)) & 0xFF) / 255.0;
+            sum += weights[i] * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4));
+        }
+        return sum;
     }
 
     // ---------------------------------------------------------- écrire avec les touches

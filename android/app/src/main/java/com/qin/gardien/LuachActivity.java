@@ -1,16 +1,13 @@
 package com.qin.gardien;
 
 import android.app.Activity;
-import android.app.AlertDialog;
-import android.graphics.Color;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -64,44 +61,38 @@ public class LuachActivity extends KeyActivity {
     private static final TimeZone TZ = TimeZone.getTimeZone("Asia/Jerusalem");
     private final Calendar day = Calendar.getInstance(TZ);
     private LinearLayout content;
-    private Button cityButton;
+    private Ui.Row cityRow;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout root = Ui.column(this);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
-        root.setBackground(Ui.pageBg());
-        root.setPadding(dp(12), dp(22), dp(12), dp(10));
 
-        // Navigation : יום קודם / היום / יום הבא
-        LinearLayout nav = new LinearLayout(this);
-        nav.setOrientation(LinearLayout.HORIZONTAL);
-        Button prev = pill("▶  אתמול", Ui.SURFACE);
-        prev.setOnClickListener(v -> move(-1));
-        Button today = pill("היום", Ui.ACCENT);
-        today.setOnClickListener(v -> goToday());
-        Button next = pill("מחר  ◀", Ui.SURFACE);
-        next.setOnClickListener(v -> move(1));
-        nav.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);   // placé à la main : אתמול à droite, מחר à gauche
-        nav.addView(next, Keypad.cell(this));
-        nav.addView(today, Keypad.cell(this));
-        nav.addView(prev, Keypad.cell(this));
-        root.addView(nav, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48)));
+        // Onglets : אתמול / היום / מחר (◀ ▶ changent de jour)
+        tabs = new LinearLayout(this);
+        tabs.setPadding(dp(8), dp(3), dp(8), 0);
+        tab("אתמול", v -> move(-1), 1);
+        tab("היום", v -> goToday(), 0);
+        tab("מחר", v -> move(1), -1);
+        root.addView(tabs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)));
 
         ScrollView scroll = new ScrollView(this);
+        Ui.scrollBar(scroll);
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(0, dp(8), 0, dp(8));
+        content.setPadding(dp(8), dp(5), dp(8), dp(6));
         scroll.addView(content);
         root.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        cityButton = pill("", Ui.SURFACE);
-        cityButton.setOnClickListener(v -> chooseCity());
-        LinearLayout.LayoutParams cbl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
-        cbl.topMargin = dp(6);
-        root.addView(cityButton, cbl);
+        // La ville, en bas de « כל הזמנים »
+        LinearLayout foot = new LinearLayout(this);
+        foot.setPadding(dp(8), 0, dp(8), dp(4));
+        cityRow = Ui.row(foot, R.drawable.ic_place, Ui.TEAL, "", null).chevron();
+        cityRow.view.setMinimumHeight(dp(37));
+        cityRow.view.setPadding(dp(8), dp(3), dp(8), dp(3));
+        cityRow.onClick(v -> chooseCity());
+        root.addView(foot);
 
         setContentView(root);
         long when = getIntent().getLongExtra(EXTRA_DATE, 0);
@@ -113,6 +104,7 @@ public class LuachActivity extends KeyActivity {
         super.onNewIntent(intent);
         long when = intent.getLongExtra(EXTRA_DATE, 0);
         if (when > 0) day.setTimeInMillis(when);
+        allZmanim = false;
     }
 
     @Override
@@ -129,13 +121,11 @@ public class LuachActivity extends KeyActivity {
     private void chooseCity() {
         String[] names = new String[CITIES.length];
         for (int i = 0; i < CITIES.length; i++) names[i] = (String) CITIES[i][0];
-        new AlertDialog.Builder(this)
-                .setTitle("עיר")
-                .setItems(names, (d, which) -> {
-                    Policy.prefs(this).edit().putInt("luach_city", which).apply();
-                    render();
-                })
-                .show();
+        Ui.choose(this, "עיר", names, cityIndex(), which -> {
+            Policy.prefs(this).edit().putInt("luach_city", which).apply();
+            render();
+            cityRow.view.requestFocus();
+        });
     }
 
     private void move(int days) {
@@ -151,74 +141,128 @@ public class LuachActivity extends KeyActivity {
     private void render() {
         content.removeAllViews();
         Object[] city = CITIES[cityIndex()];
-        cityButton.setText("עיר: " + city[0]);
+        cityRow.title.setText("עיר: " + city[0]);
+        cityRow.view.setVisibility(allZmanim ? View.VISIBLE : View.GONE);
+        tabs.setVisibility(allZmanim ? View.GONE : View.VISIBLE);
 
         JewishCalendar jc = new JewishCalendar(day);
         jc.setInIsrael(true);
         HebrewDateFormatter hdf = new HebrewDateFormatter();
         hdf.setHebrewFormat(true);
-
-        String[] weekdays = {"", "ראשון", "שני", "שלישי", "רביעי", "חמישי", "שישי", "שבת"};
-        int dow = day.get(Calendar.DAY_OF_WEEK);
-        TextView big = big(hdf.format(jc), 26);
-        big.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        big.setPadding(0, dp(8), 0, 0);
-        add(big);
         SimpleDateFormat greg = new SimpleDateFormat("d.M.yyyy", Locale.ROOT);
         greg.setTimeZone(TZ);
-        add(line("יום " + weekdays[dow] + "  ·  " + greg.format(day.getTime()), 15, "#A6B0CB"));
 
-        // Fêtes, Roch Hodech, paracha, omer, daf yomi
-        String yomTov = safe(() -> hdf.formatYomTov(jc));
-        if (yomTov.isEmpty() && jc.isRoshChodesh()) yomTov = safe(() -> hdf.formatRoshChodesh(jc));
-        if (!yomTov.isEmpty()) {
-            TextView chip = Ui.pill(this, yomTov, Ui.container(Ui.ACCENT), Ui.ACCENT);
-            chip.setTextSize(15);
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-            cl.gravity = Gravity.CENTER_HORIZONTAL;
-            cl.topMargin = dp(6);
-            content.addView(chip, cl);
-        }
-        String parsha = upcomingParsha(hdf);
-        if (!parsha.isEmpty()) add(line("פרשת השבוע: " + parsha, 16, "#FFFFFF"));
-        int omer = jc.getDayOfOmer();
-        if (omer > 0) add(line("ספירת העומר: היום " + omer + " יום לעומר", 16, "#FFFFFF"));
-        String daf = safe(() -> hdf.formatDafYomiBavli(jc.getDafYomiBavli()));
-        if (!daf.isEmpty()) add(line("דף יומי: " + daf, 15, "#B9C4E0"));
-
-        // Rendez-vous et rappels de ce jour (le même calendrier pour tout)
-        header(getString(R.string.events_header));
-        java.util.List<Events.Event> events = Events.on(Events.load(this),
-                day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH));
-        for (Events.Event e : events) {
-            String when = e.allDay() ? getString(R.string.event_all_day) : Events.time(e.minute);
-            if (e.repeat != Events.REPEAT_NONE) when += "  ·  " + EventEditActivity.repeatTexts(this)[e.repeat];
-            Ui.row(content, e.remind >= 0 ? R.drawable.ic_bell : R.drawable.ic_event, Ui.ORANGE, e.title, when)
-                    .onClick(v -> startActivity(new android.content.Intent(this, EventEditActivity.class)
-                            .putExtra(EventEditActivity.EXTRA_ID, e.id)));
-        }
-        Ui.Row add = Ui.row(content, R.drawable.ic_add, Ui.BLUE, getString(R.string.event_new), null)
-                .onClick(v -> startActivity(new android.content.Intent(this, EventEditActivity.class)
-                        .putExtra(EventEditActivity.EXTRA_DATE, day.getTimeInMillis())));
-        add.view.setFocusedByDefault(true);
-        add.view.requestFocus();
-
-        // Zmanim
         GeoLocation geo = new GeoLocation((String) city[0], (Double) city[1], (Double) city[2], (Double) city[3], TZ);
         ComplexZmanimCalendar z = new ComplexZmanimCalendar(geo);
         z.setCalendar((Calendar) day.clone());
         z.setCandleLightingOffset((Integer) city[4]);
+        if (allZmanim) {
+            renderZmanim(z, jc, hdf.format(jc) + " · " + greg.format(day.getTime()));
+            return;
+        }
+        paintTabs();
 
-        header("זמני היום");
-        zmanCard = Ui.card(content);
+        // Date hébraïque, date civile, puis fête, paracha, omer et daf yomi en pastilles
+        LinearLayout head = Ui.header(this, hdf.format(jc), greg.format(day.getTime()));
+        head.setPadding(dp(3), 0, dp(3), 0);
+        head.setMinimumHeight(dp(28));
+        content.addView(head);
+        java.util.List<TextView> chips = new java.util.ArrayList<>();
+        String yomTov = safe(() -> hdf.formatYomTov(jc));
+        if (yomTov.isEmpty() && jc.isRoshChodesh()) yomTov = safe(() -> hdf.formatRoshChodesh(jc));
+        if (!yomTov.isEmpty()) chips.add(Ui.pill(this, yomTov, Ui.container(Ui.ACCENT), Ui.ACCENT));
+        String parsha = upcomingParsha(hdf);
+        if (!parsha.isEmpty()) chips.add(Ui.pill(this, "פרשת " + parsha, Ui.container(Ui.ACCENT), Ui.ACCENT));
+        int omer = jc.getDayOfOmer();
+        if (omer > 0) chips.add(Ui.pill(this, omer + " לעומר", Ui.container(Ui.ACCENT), Ui.ACCENT));
+        String daf = safe(() -> hdf.formatDafYomiBavli(jc.getDafYomiBavli()));
+        if (!daf.isEmpty()) chips.add(Ui.pill(this, "דף יומי: " + daf, Ui.SURFACE, Ui.TEXT));
+        LinearLayout line = null;
+        for (int i = 0; i < chips.size(); i++) {
+            if (i % 2 == 0) {
+                line = new LinearLayout(this);
+                line.setPadding(0, 0, 0, dp(5));
+                content.addView(line);
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(23));
+            if (i % 2 == 1) lp.setMarginStart(dp(5));
+            line.addView(chips.get(i), lp);
+        }
+
+        // Rendez-vous et rappels de ce jour (le même calendrier pour tout)
+        java.util.List<Events.Event> events = Events.on(Events.load(this),
+                day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH));
+        for (Events.Event e : events) {
+            String when = e.allDay() ? getString(R.string.event_all_day) : Events.time(e.minute);
+            if (e.repeat != Events.REPEAT_NONE) when += " · " + EventEditActivity.repeatTexts(this)[e.repeat];
+            Ui.row(content, e.remind >= 0 ? R.drawable.ic_bell : R.drawable.ic_event, Ui.ORANGE, e.title, when)
+                    .onClick(v -> startActivity(new android.content.Intent(this, EventEditActivity.class)
+                            .putExtra(EventEditActivity.EXTRA_ID, e.id)));
+        }
+        Ui.Row add = Ui.row(content, Ui.solidIcon(this, R.drawable.ic_add, Ui.BLUE), getString(R.string.event_new), null)
+                .onClick(v -> startActivity(new android.content.Intent(this, EventEditActivity.class)
+                        .putExtra(EventEditActivity.EXTRA_DATE, day.getTimeInMillis())));
+        add.view.setMinimumHeight(dp(41));
+        if (events.isEmpty()) add.value(getString(R.string.events_none));
+
+        // Les six heures principales ; OK sur « כל הזמנים » = la liste complète et la ville
+        LinearLayout all = new LinearLayout(this);
+        all.setGravity(Gravity.CENTER_VERTICAL);
+        all.setPadding(dp(4), dp(3), dp(4), dp(3));
+        all.setBackground(Ui.flatBg(this, 8));
+        all.setFocusable(true);
+        all.setClickable(true);
+        all.setOnClickListener(v -> showAll(true));
+        TextView t = Ui.text(this, "זמני היום · " + city[0], 12, Ui.ACCENT);
+        t.setTypeface(Ui.medium());
+        all.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView more = Ui.text(this, "כל הזמנים", 12, Ui.SUB);
+        more.setDuplicateParentStateEnabled(true);
+        more.setTextColor(Ui.onSelect(Ui.SUB));
+        all.addView(more);
+        ImageView go = new ImageView(this);
+        go.setImageResource(R.drawable.ic_chevron);
+        go.setColorFilter(Ui.SUB);
+        all.addView(go, new LinearLayout.LayoutParams(dp(13), dp(13)));
+        LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        al.bottomMargin = dp(4);
+        content.addView(all, al);
+
+        int dow = day.get(Calendar.DAY_OF_WEEK);
+        boolean candles = dow == Calendar.FRIDAY || jc.hasCandleLighting();
+        boolean out = dow == Calendar.SATURDAY || jc.isAssurBemelacha();
+        Date tzeit = tzeit(z.getSunset());
+        pair(tile("הנץ החמה", z.getSunrise()), tile("סוף ק״ש (גר״א)", z.getSofZmanShmaGRA()));
+        pair(tile("חצות היום", z.getChatzos()), candles ? tile("הדלקת נרות", z.getCandleLighting())
+                : tile("מנחה גדולה", z.getMinchaGedola()));
+        pair(tile("שקיעה", z.getSunset()), out ? tile("מוצאי שבת / חג", later(tzeit, z.getTzaisGeonim8Point5Degrees()))
+                : tile("צאת הכוכבים", tzeit));
+        View first = backToAll ? all : add.view;
+        backToAll = false;
+        first.setFocusedByDefault(true);
+        first.requestFocus();
+    }
+
+    /** « כל הזמנים » : toutes les heures du jour dans une seule carte, et la ville en bas. */
+    private void renderZmanim(ComplexZmanimCalendar z, JewishCalendar jc, String date) {
+        LinearLayout head = Ui.header(this, "זמני היום", date);
+        head.setPadding(dp(3), 0, dp(3), 0);
+        head.setMinimumHeight(dp(24));
+        ((TextView) head.getChildAt(0)).setTextSize(15);
+        content.addView(head);
+        zmanCard = new LinearLayout(this);
+        zmanCard.setOrientation(LinearLayout.VERTICAL);
+        zmanCard.setBackground(Ui.shape(this, Ui.SURFACE, 11));
+        content.addView(zmanCard);
+        int dow = day.get(Calendar.DAY_OF_WEEK);
         zman("עלות השחר", z.getAlos72());
-        zman("זמן טלית ותפילין", z.getMisheyakir10Point2Degrees());
+        zman("משיכיר (טלית ותפילין)", z.getMisheyakir10Point2Degrees());
         zman("הנץ החמה", z.getSunrise());
-        zman("סוף זמן ק\"ש מג\"א", z.getSofZmanShmaMGA());
-        zman("סוף זמן ק\"ש גר\"א", z.getSofZmanShmaGRA());
-        zman("סוף זמן תפילה מג\"א", z.getSofZmanTfilaMGA());
-        zman("סוף זמן תפילה גר\"א", z.getSofZmanTfilaGRA());
+        zman("סוף ק״ש (מג״א)", z.getSofZmanShmaMGA());
+        zman("סוף ק״ש (גר״א)", z.getSofZmanShmaGRA());
+        zman("סוף תפילה (מג״א)", z.getSofZmanTfilaMGA());
+        zman("סוף תפילה (גר״א)", z.getSofZmanTfilaGRA());
         zman("חצות היום", z.getChatzos());
         zman("מנחה גדולה", z.getMinchaGedola());
         zman("מנחה קטנה", z.getMinchaKetana());
@@ -232,6 +276,82 @@ public class LuachActivity extends KeyActivity {
             zman("מוצאי שבת / חג", later(tzeit, z.getTzaisGeonim8Point5Degrees()));
             zman("רבנו תם", z.getTzais72());
         }
+        cityRow.view.requestFocus();
+    }
+
+    private boolean allZmanim;
+    private boolean backToAll;
+
+    private void showAll(boolean all) {
+        allZmanim = all;
+        backToAll = !all;
+        render();
+    }
+
+    private LinearLayout tabs;
+
+    /** Onglet : le jour affiché est doré et souligné. arrow : 1 = flèche avant, -1 = flèche après. */
+    private void tab(String text, View.OnClickListener click, int arrow) {
+        TextView t = Ui.text(this, text, 13, Ui.TEXT);
+        t.setTypeface(Ui.medium());
+        t.setGravity(Gravity.CENTER);
+        t.setText(arrow > 0 ? "›  " + text : arrow < 0 ? text + "  ‹" : text);
+        t.setFocusable(true);
+        t.setOnClickListener(click);
+        tabs.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+    }
+
+    private void paintTabs() {
+        Calendar now = Calendar.getInstance(TZ);
+        boolean today = now.get(Calendar.YEAR) == day.get(Calendar.YEAR)
+                && now.get(Calendar.DAY_OF_YEAR) == day.get(Calendar.DAY_OF_YEAR);
+        TextView t = (TextView) tabs.getChildAt(1);
+        t.setTextColor(today ? Ui.ACCENT : Ui.TEXT);
+        for (int i = 0; i < 3; i++) {
+            android.graphics.drawable.Drawable line = Ui.shape(this, i == 1 && today ? Ui.ACCENT : Ui.LINE, 0);
+            android.graphics.drawable.LayerDrawable off = new android.graphics.drawable.LayerDrawable(
+                    new android.graphics.drawable.Drawable[]{line});
+            off.setLayerGravity(0, Gravity.BOTTOM);
+            off.setLayerHeight(0, dp(i == 1 && today ? 2 : 1));
+            android.graphics.drawable.StateListDrawable s = new android.graphics.drawable.StateListDrawable();
+            s.addState(new int[]{android.R.attr.state_focused}, Ui.focusRing(this, 8));
+            s.addState(new int[]{}, off);
+            tabs.getChildAt(i).setBackground(s);
+        }
+    }
+
+    /** Petite carte d'une heure : le nom, et l'heure en doré. */
+    private View tile(String label, Date time) {
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setPadding(dp(8), dp(2), dp(8), dp(2));
+        v.setBackground(Ui.shape(this, Ui.SURFACE, 10));
+        TextView l = Ui.text(this, label, 11.5f, Ui.SUB);
+        l.setSingleLine(true);
+        v.addView(l);
+        TextView t = Ui.text(this, time == null ? "–" : clock(time), 15, Ui.ACCENT);
+        t.setTypeface(Ui.medium());
+        t.setIncludeFontPadding(false);
+        v.addView(t);
+        return v;
+    }
+
+    private void pair(View a, View b) {
+        LinearLayout row = new LinearLayout(this);
+        row.addView(a, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
+        bl.setMarginStart(dp(4));
+        row.addView(b, bl);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40));
+        lp.bottomMargin = dp(4);
+        content.addView(row, lp);
+    }
+
+    private static String clock(Date time) {
+        SimpleDateFormat f = new SimpleDateFormat("H:mm", Locale.ROOT);
+        f.setTimeZone(TZ);
+        return f.format(time);
     }
 
     /** צאת הכוכבים : 40 minutes après la chkia. */
@@ -268,50 +388,22 @@ public class LuachActivity extends KeyActivity {
         }
     }
 
-    private void header(String text) {
-        Ui.section(content, text);
-    }
-
     private LinearLayout zmanCard;
 
     /** Une ligne de זמנים dans la carte : le nom, et l'heure en or au bout. */
     private void zman(String label, Date time) {
         if (time == null) return;
-        SimpleDateFormat f = new SimpleDateFormat("HH:mm", Locale.ROOT);
-        f.setTimeZone(TZ);
-        Ui.Row r = Ui.cardRow(zmanCard, null, label, null, f.format(time));
-        TextView t = (TextView) r.end.getChildAt(0);
-        t.setTextColor(Ui.ACCENT);
-        t.setTextSize(17);
-        t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        r.view.setMinimumHeight(dp(44));
-    }
-
-    private Button pill(String text, int color) {
-        Button b = Ui.button(this, text, color);
-        b.setTextSize(15);
-        b.setMinHeight(0);
-        b.setMinimumHeight(0);
-        b.setPadding(dp(8), 0, dp(8), 0);
-        return b;
-    }
-
-    private TextView big(String text, int sp) {
-        return line(text, sp, "#FFFFFF");
-    }
-
-    private TextView line(String text, int sp, String color) {
-        TextView t = new TextView(this);
-        t.setText(text);
-        t.setTextSize(sp);
-        t.setTextColor(Color.parseColor(color));
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(0, dp(2), 0, dp(2));
-        return t;
-    }
-
-    private void add(View v) {
-        content.addView(v);
+        LinearLayout v = new LinearLayout(this);
+        v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setPadding(dp(9), 0, dp(9), 0);
+        TextView l = Ui.text(this, label, 12.5f, Ui.TEXT);
+        l.setIncludeFontPadding(false);
+        v.addView(l, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView t = Ui.text(this, clock(time), 13.5f, Ui.ACCENT);
+        t.setTypeface(Ui.medium());
+        t.setIncludeFontPadding(false);
+        v.addView(t);
+        zmanCard.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(23)));
     }
 
     @Override
@@ -322,6 +414,10 @@ public class LuachActivity extends KeyActivity {
                 return true;
             case KeyEvent.KEYCODE_DPAD_RIGHT:
                 move(-1);
+                return true;
+            case KeyEvent.KEYCODE_BACK:
+                if (!allZmanim) return super.onKeyDown(keyCode, event);
+                showAll(false);
                 return true;
             case KeyEvent.KEYCODE_DPAD_CENTER:
             case KeyEvent.KEYCODE_ENTER:

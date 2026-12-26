@@ -5,15 +5,10 @@ import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
-import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.service.notification.StatusBarNotification;
 import android.view.Gravity;
-import android.view.ViewGroup;
-import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ScrollView;
 import android.widget.TextView;
 
 /**
@@ -30,33 +25,7 @@ public class NotificationsActivity extends KeyActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackground(new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{Color.parseColor("#23408E"), Color.parseColor("#16233F")}));
-        scroll.setFillViewport(true);
-
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(40), dp(16), dp(16));
-        scroll.addView(root);
-
-        LinearLayout header = new LinearLayout(this);
-        header.setOrientation(LinearLayout.HORIZONTAL);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(0, 0, 0, dp(14));
-        // Pas de bouton ✕ : on sort avec la touche Retour, comme un téléphone à touches.
-        TextView title = new TextView(this);
-        title.setText(R.string.notifications);
-        title.setTextColor(Color.WHITE);
-        title.setTextSize(22);
-        header.addView(title);
-        root.addView(header);
-
-        list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        root.addView(list);
-
-        setContentView(scroll);
+        list = Ui.page(this, getString(R.string.notifications), " ", null);
     }
 
     @Override
@@ -73,7 +42,7 @@ public class NotificationsActivity extends KeyActivity {
     }
 
     private void refresh() {
-        list.removeAllViews();
+        list.removeViews(1, list.getChildCount() - 1);        // le titre reste
         PackageManager pm = getPackageManager();
         int shown = 0;
         for (StatusBarNotification sbn : NotifHider.current()) {
@@ -81,62 +50,37 @@ public class NotificationsActivity extends KeyActivity {
             if (n == null || !listable(n.flags, sbn.getPackageName())) continue;
             CharSequence t = n.extras == null ? null : n.extras.getCharSequence(Notification.EXTRA_TITLE);
             CharSequence x = n.extras == null ? null : n.extras.getCharSequence(Notification.EXTRA_TEXT);
-            list.addView(row(pm, sbn.getPackageName(), t, x, n.contentIntent));
-            shown++;
+            Ui.Row row = row(pm, sbn.getPackageName(), Notification.CATEGORY_MISSED_CALL.equals(n.category), t, x,
+                    n.contentIntent);
+            if (shown++ == 0) row.view.requestFocus();
         }
-        if (shown == 0) {
-            TextView empty = new TextView(this);
-            empty.setText(R.string.notif_empty);
-            empty.setTextColor(Color.parseColor("#B9C4E0"));
-            empty.setTextSize(16);
-            empty.setGravity(Gravity.CENTER);
-            empty.setPadding(0, dp(60), 0, 0);
-            list.addView(empty);
-        }
+        TextView count = (TextView) ((LinearLayout) list.getChildAt(0)).getChildAt(1);
+        count.setText(shown == 0 ? "" : shown == 1 ? getString(R.string.notif_count_one)
+                : getString(R.string.notif_count, shown));
+        TextView end = Ui.text(this, getString(shown == 0 ? R.string.notif_empty : R.string.notif_no_more), 12, Ui.FAINT);
+        end.setGravity(Gravity.CENTER);
+        end.setPadding(0, Ui.dp(this, shown == 0 ? 60 : 12), 0, 0);
+        list.addView(end);
     }
 
-    private LinearLayout row(PackageManager pm, String pkg, CharSequence title, CharSequence text,
-                             PendingIntent open) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(14), dp(12), dp(14), dp(12));
-        GradientDrawable card = new GradientDrawable();
-        card.setColor(Color.parseColor("#26FFFFFF"));
-        card.setCornerRadius(dp(14));
-        row.setBackground(card);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = dp(10);
-        row.setLayoutParams(lp);
-
-        ImageView icon = new ImageView(this);
-        try {
-            icon.setImageDrawable(pm.getApplicationIcon(pkg));
-        } catch (PackageManager.NameNotFoundException ignored) {
+    private Ui.Row row(PackageManager pm, String pkg, boolean missed, CharSequence title, CharSequence text,
+                       PendingIntent open) {
+        android.graphics.drawable.Drawable icon = null;
+        if (missed) {
+            icon = Ui.solidIcon(this, R.drawable.ic_missed, Ui.RED);
+        } else {
+            try {
+                icon = pm.getApplicationIcon(pkg);
+            } catch (PackageManager.NameNotFoundException ignored) {
+            }
         }
-        row.addView(icon, new LinearLayout.LayoutParams(dp(36), dp(36)));
-
-        LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(12), 0, 0, 0);
-        TextView t = new TextView(this);
-        t.setText(title != null ? title : label(pm, pkg));
-        t.setTextColor(Color.WHITE);
-        t.setTextSize(16);
-        t.setMaxLines(1);
-        texts.addView(t);
-        if (text != null) {
-            TextView x = new TextView(this);
-            x.setText(text);
-            x.setTextColor(Color.parseColor("#C8D2EA"));
-            x.setTextSize(14);
-            x.setMaxLines(2);
-            texts.addView(x);
-        }
-        row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
-        row.setOnClickListener(v -> {
+        Ui.Row row = Ui.row(list, icon, String.valueOf(title != null ? title : label(pm, pkg)), text).chevron();
+        row.view.setMinimumHeight(Ui.dp(this, 56));
+        row.title.setMaxLines(1);
+        row.title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        row.summary.setMaxLines(2);
+        row.summary.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        row.onClick(v -> {
             try {
                 if (open != null) {
                     open.send();
@@ -157,9 +101,5 @@ public class NotificationsActivity extends KeyActivity {
         } catch (PackageManager.NameNotFoundException e) {
             return pkg;
         }
-    }
-
-    private int dp(int v) {
-        return Math.round(v * getResources().getDisplayMetrics().density);
     }
 }

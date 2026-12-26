@@ -58,7 +58,7 @@ public class AdvancedSettingsActivity extends KeyActivity {
 
     private void main() {
         LinearLayout col = Ui.page(this, getString(R.string.vault_settings),
-                getString(R.string.set_version, BuildConfig.VERSION_CODE));
+                getString(R.string.set_version, BuildConfig.VERSION_CODE), null);
         Ui.Row first = Ui.row(col, R.drawable.ic_palette, Ui.PURPLE, getString(R.string.set_look),
                 getString(R.string.set_look_sub)).chevron().onClick(v -> open(PAGE_LOOK));
         Ui.row(col, R.drawable.ic_apps, Ui.BLUE, getString(R.string.set_apps),
@@ -96,15 +96,19 @@ public class AdvancedSettingsActivity extends KeyActivity {
 
     private void look() {
         LinearLayout col = Ui.page(this, getString(R.string.set_look), null);
+        Ui.section(col, getString(R.string.set_theme));
+        Ui.Row first = Ui.row(col, R.drawable.ic_palette, Ui.ACCENT, getString(R.string.set_theme),
+                getString(Ui.day ? R.string.theme_day : R.string.theme_night)).chevron().onClick(v -> chooseTheme());
+
         Ui.section(col, getString(R.string.set_backgrounds));
-        Ui.Row first = Ui.row(col, R.drawable.ic_image, Ui.PURPLE, getString(R.string.set_menu_bg),
-                Backgrounds.colorName(this, Backgrounds.menuKey(this))).onClick(v -> chooseMenuBg());
+        Ui.row(col, R.drawable.ic_image, Ui.PURPLE, getString(R.string.set_menu_bg),
+                Backgrounds.colorName(this, Backgrounds.menuKey(this))).chevron().onClick(v -> chooseMenuBg());
         Ui.row(col, R.drawable.ic_wallpaper, Ui.BLUE, getString(R.string.set_home_bg),
-                getString(R.string.set_home_bg_sub)).onClick(v -> chooseHomeBg());
+                getString(R.string.set_home_bg_sub)).chevron().onClick(v -> chooseHomeBg());
 
         Ui.section(col, getString(R.string.set_menu));
         String[] sizes = {getString(R.string.adv_small), getString(R.string.adv_medium), getString(R.string.adv_large)};
-        Ui.row(col, R.drawable.ic_apps, Ui.TEAL, getString(R.string.adv_icon_size), sizes[Policy.iconSize(this)])
+        Ui.row(col, R.drawable.ic_apps, Ui.TEAL, getString(R.string.adv_icon_size), sizes[Policy.iconSize(this)]).chevron()
                 .onClick(v -> Ui.choose(this, getString(R.string.adv_icon_size), sizes, Policy.iconSize(this), w -> {
                     Policy.setIconSize(this, w);
                     build();
@@ -136,6 +140,23 @@ public class AdvancedSettingsActivity extends KeyActivity {
         first.view.requestFocus();
     }
 
+    /** Nuit ou jour, pour tous les écrans. */
+    private void chooseTheme() {
+        String[] names = {getString(R.string.theme_night), getString(R.string.theme_day)};
+        Ui.choose(this, getString(R.string.set_theme), names, Ui.day ? 1 : 0, w -> {
+            boolean day = w == 1;
+            if (day == Ui.day) return;
+            Ui.setTheme(this, day);
+            if (!Backgrounds.homeIsThemeArt(this)) {
+                recreate();
+                return;
+            }
+            // Le dessin de l'accueil suit le thème.
+            new Thread(() -> Backgrounds.setHomeColor(getApplicationContext(), Backgrounds.THEME_ART), "wallpaper").start();
+            recreate();
+        });
+    }
+
     /** Fond du menu : la grille de fonds en images (couleurs, photos, dessinés, ajoutés). */
     private void chooseMenuBg() {
         startActivityForResult(new Intent(this, PhotoPickerActivity.class)
@@ -145,7 +166,8 @@ public class AdvancedSettingsActivity extends KeyActivity {
 
     private void chooseHomeBg() {
         startActivityForResult(new Intent(this, PhotoPickerActivity.class)
-                .putExtra(PhotoPickerActivity.EXTRA_CURRENT, Policy.prefs(this).getString("home_bg", "")),
+                .putExtra(PhotoPickerActivity.EXTRA_CURRENT, Backgrounds.homeIsThemeArt(this) ? Backgrounds.THEME_ART
+                        : Policy.prefs(this).getString("home_bg", "")),
                 REQ_HOME_PHOTO);
     }
 
@@ -214,7 +236,9 @@ public class AdvancedSettingsActivity extends KeyActivity {
                 icon = null;
             }
             boolean protectedApp = keep.contains(pkg);
-            Ui.Row r = Ui.row(col, icon, label, placeText(pkg));
+            Ui.Row r = Ui.row(col, icon, label,
+                    Policy.notificationsMuted(this, pkg) ? getString(R.string.set_notifs_off) : null);
+            placePill(r, pkg);
             final String name = label;
             r.onClick(v -> choosePlace(pkg, name, protectedApp));
             if (first == null) first = r;
@@ -225,12 +249,15 @@ public class AdvancedSettingsActivity extends KeyActivity {
         if (first != null) first.view.requestFocus();
     }
 
-    private String placeText(String pkg) {
-        String place;
-        if (Policy.appDiscreet(this, pkg)) place = getString(R.string.adv_place_vault);
-        else if (Policy.appVisible(this, pkg)) place = getString(R.string.adv_place_menu);
-        else place = getString(R.string.adv_place_off);
-        return Policy.notificationsMuted(this, pkg) ? place + "  ·  " + getString(R.string.set_notifs_off) : place;
+    /** Où est l'appli : בתפריט (vert), במתקדם (violet) ou כבוי (gris). */
+    private void placePill(Ui.Row r, String pkg) {
+        if (Policy.appDiscreet(this, pkg)) {
+            r.pill(getString(R.string.adv_place_vault), Ui.container(Ui.PURPLE), Ui.onContainer(Ui.PURPLE));
+        } else if (Policy.appVisible(this, pkg)) {
+            r.pill(getString(R.string.adv_place_menu), Ui.container(Ui.GREEN), Ui.onContainer(Ui.GREEN));
+        } else {
+            r.pill(getString(R.string.adv_place_off), Ui.container(Ui.GREY), Ui.SUB);
+        }
     }
 
     private void choosePlace(String pkg, String label, boolean protectedApp) {
@@ -245,7 +272,9 @@ public class AdvancedSettingsActivity extends KeyActivity {
         int checked = Policy.appDiscreet(this, pkg) ? 1 : Policy.appVisible(this, pkg) ? 0 : 2;
         boolean[] disabled = removable ? new boolean[]{false, false, false, false, false}
                 : new boolean[]{false, false, protectedApp, false};
-        Ui.choose(this, label, names, checked, disabled, w -> {
+        int bell = R.drawable.ic_bell;
+        int[] icons = removable ? new int[]{0, 0, 0, bell, R.drawable.ic_delete} : new int[]{0, 0, 0, bell};
+        Ui.choose(this, label, names, checked, disabled, icons, w -> {
             if (w == 3) {                      // notifications : couper / remettre
                 Policy.setNotificationsMuted(this, pkg, !muted);
                 saved();
@@ -291,7 +320,8 @@ public class AdvancedSettingsActivity extends KeyActivity {
                 continue;                               // déjà installée
             } catch (PackageManager.NameNotFoundException ignored) {
             }
-            Ui.Row r = Ui.row(parent, R.drawable.ic_download, Ui.GREEN, e.label, getString(R.string.set_tap_install));
+            Ui.Row r = Ui.row(parent, Catalog.icon(e), Catalog.color(e), e.label, getString(R.string.set_tap_install))
+                    .endIcon(R.drawable.ic_download, Ui.GREEN);
             r.onClick(v -> {
                 r.view.setEnabled(false);
                 r.summary(getString(R.string.adv_installing, e.label));
@@ -314,8 +344,14 @@ public class AdvancedSettingsActivity extends KeyActivity {
 
     private void net() {
         LinearLayout col = Ui.page(this, getString(R.string.set_net), null);
-        Ui.row(col, R.drawable.ic_shield, Ui.GREEN, getString(R.string.adv_filter),
-                getString(R.string.adv_filter_locked)).value("✓");
+        // Le filtre ne se coupe pas : une carte pour information, les flèches ne s'y arrêtent pas.
+        Ui.Row filter = Ui.row(col, Ui.solidIcon(this, R.drawable.ic_shield, Ui.GREEN), getString(R.string.adv_filter),
+                getString(R.string.adv_filter_sub)).pill(getString(R.string.always_on), Ui.GREEN, Ui.WHITE);
+        android.graphics.drawable.GradientDrawable card = Ui.shape(this, Ui.alpha(Ui.GREEN, 0x29), 12);
+        card.setStroke(Ui.dp(this, 1), Ui.alpha(Ui.GREEN_TEXT, 0x59));
+        filter.view.setBackground(card);
+        filter.view.setFocusable(false);
+        filter.view.setClickable(false);
         Ui.section(col, getString(R.string.adv_network));
         final boolean[] wifi = {Policy.wifiAllowed(this)};
         final boolean[] data = {Policy.dataAllowed(this)};
@@ -362,6 +398,11 @@ public class AdvancedSettingsActivity extends KeyActivity {
         boolean dialer = Calls.isDefaultDialer(this);
         Ui.Row first = Ui.row(col, R.drawable.ic_call, dialer ? Ui.GREEN : Ui.RED, getString(R.string.phone_app),
                 getString(dialer ? R.string.set_dialer_ok : R.string.set_dialer_no));
+        if (dialer) {
+            android.widget.ImageView ok = new android.widget.ImageView(this);
+            ok.setImageDrawable(Ui.solidIcon(this, R.drawable.ic_check, Ui.GREEN));
+            first.end.addView(ok, new LinearLayout.LayoutParams(Ui.dp(this, 16), Ui.dp(this, 16)));
+        }
         Ui.row(col, R.drawable.ic_sim, Ui.TEAL, getString(R.string.set_sim), getString(R.string.set_sim_sub))
                 .chevron().onClick(v -> androidSettings(android.provider.Settings.ACTION_NETWORK_OPERATOR_SETTINGS));
         prefSwitch(col, R.drawable.ic_record, Ui.RED, R.string.set_auto_record, "auto_record",
@@ -370,7 +411,7 @@ public class AdvancedSettingsActivity extends KeyActivity {
         Ui.section(col, getString(R.string.adv_call_diag));
         List<String> diag = Calls.diagnostics();
         TextView t = Ui.note(col, diag.isEmpty() ? "—" : android.text.TextUtils.join("\n", diag));
-        t.setTextSize(13);
+        t.setTextSize(12);
         t.setTextDirection(android.view.View.TEXT_DIRECTION_LTR);
         first.view.requestFocus();
     }
@@ -394,12 +435,13 @@ public class AdvancedSettingsActivity extends KeyActivity {
                     saved();
                 });
         Ui.switchRow(col, R.drawable.ic_keyboard, Ui.RED, getString(R.string.secret_locked_title),
-                getString(R.string.secret_locked_sub, Policy.touchCode(this)), Policy.lockedMode(this), on -> {
+                getString(R.string.secret_locked_sub), Policy.lockedMode(this), on -> {
                     Policy.setPref(this, "locked_mode", on);
                     saved();
                 });
+        // Le code reste caché dans la liste ; OK l'ouvre pour le lire ou le changer.
         Ui.row(col, R.drawable.ic_dialpad, Ui.GREY, getString(R.string.secret_touch_code),
-                "*#" + Policy.touchCode(this) + "#").onClick(v ->
+                "\u200E*#••••#\u200E").chevron().onClick(v ->
                 Ui.prompt(this, getString(R.string.secret_touch_code), Policy.touchCode(this), t -> {
                     String code = t.replaceAll("[^0-9]", "");
                     if (code.length() < 4 || code.length() > 12 || Policy.checkPin(this, code)) {

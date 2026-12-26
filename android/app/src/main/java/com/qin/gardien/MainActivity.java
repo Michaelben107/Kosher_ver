@@ -1,8 +1,9 @@
 package com.qin.gardien;
 
-import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -10,18 +11,22 @@ import android.provider.Settings;
 import android.text.InputType;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-/** Seul écran visible : statut + code PIN pour ouvrir 10 minutes de maintenance. */
+/** « תחזוקה במחשב » : l'état du téléphone, et le code PIN pour ouvrir 10 minutes de maintenance. */
 public class MainActivity extends KeyActivity {
 
-    private TextView status;
+    private TextView note, timer, warning, pinLabel;
     private EditText pin;
     private Button unlock, devOptions, lockNow;
+    /** Le bouton ou le champ à choisir d'avance ; il ne change qu'avec l'état. */
+    private View start;
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override
@@ -34,37 +39,57 @@ public class MainActivity extends KeyActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        int pad = dp(24);
-        LinearLayout v = new LinearLayout(this);
-        v.setOrientation(LinearLayout.VERTICAL);
-        v.setGravity(Gravity.CENTER_HORIZONTAL);
-        v.setPadding(pad, pad * 2, pad, pad);
+        LinearLayout col = Ui.page(this, "", null);
 
-        TextView title = new TextView(this);
-        title.setText(R.string.app_name);
-        title.setTextSize(28);
-        title.setGravity(Gravity.CENTER);
-        v.addView(title);
+        ImageView icon = new ImageView(this);
+        icon.setImageDrawable(Ui.roundIcon(this, R.drawable.ic_build, Ui.RED));
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(dp(48), dp(48));
+        il.gravity = Gravity.CENTER_HORIZONTAL;
+        il.topMargin = dp(13);
+        col.addView(icon, il);
+        TextView title = Ui.title(this, getString(R.string.maint_title));
+        title.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        title.setPadding(0, dp(5), 0, dp(5));
+        col.addView(title);
 
-        status = new TextView(this);
-        status.setTextSize(16);
-        status.setGravity(Gravity.CENTER);
-        status.setPadding(0, dp(16), 0, dp(16));
-        v.addView(status);
+        // Temps restant, en grand
+        timer = Ui.text(this, "", 42, Ui.ACCENT);
+        timer.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
+        timer.setGravity(Gravity.CENTER);
+        timer.setIncludeFontPadding(false);
+        timer.setTextDirection(View.TEXT_DIRECTION_LTR);
+        col.addView(timer);
+        note = Ui.text(this, "", 13, Ui.SUB);
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(dp(6), dp(3), dp(6), dp(6));
+        col.addView(note);
 
-        pin = new EditText(this);
-        pin.setHint(R.string.pin_hint);
+        // Téléphone pas encore verrouillé : carte orange
+        warning = Ui.text(this, "", 13, Ui.TEXT);
+        GradientDrawable card = Ui.shape(this, Ui.alpha(Ui.ORANGE, 0x29), 12);
+        card.setStroke(dp(1), Ui.alpha(Ui.onContainer(Ui.ORANGE), 0x66));
+        warning.setBackground(card);
+        warning.setPadding(dp(10), dp(8), dp(10), dp(8));
+        col.addView(warning);
+
+        pinLabel = Ui.label(col, getString(R.string.pin_title));
+        pin = Ui.field(this, getString(R.string.pin_hint),
+                InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
         pin.setId(R.id.pin);
-        pin.setGravity(Gravity.CENTER);
-        pin.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
-        v.addView(pin, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
+        pin.setOnEditorActionListener((v, action, e) -> {
+            tryUnlock();
+            return true;
+        });
+        Ui.linkLabel(pinLabel, pin);
+        col.addView(pin, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
 
-        unlock = button(v, getString(R.string.unlock_minutes, (int) (Policy.maintenanceMillis(this) / 60_000L)));
+        Ui.push(col);
+        unlock = Ui.addButton(col, getString(R.string.unlock_minutes, (int) (Policy.maintenanceMillis(this) / 60_000L)),
+                Ui.GREEN);
         unlock.setId(R.id.unlock);
         unlock.setOnClickListener(x -> tryUnlock());
 
-        devOptions = button(v, getString(R.string.enable_usb_debugging));
+        devOptions = Ui.addButton(col, getString(R.string.enable_usb_debugging), Ui.SURFACE);
         devOptions.setId(R.id.usb_debugging);
         devOptions.setOnClickListener(x -> {
             try {
@@ -74,15 +99,13 @@ public class MainActivity extends KeyActivity {
             }
         });
 
-        lockNow = button(v, getString(R.string.lock_now));
+        lockNow = Ui.addButton(col, getString(R.string.lock_now), Ui.SURFACE);
         lockNow.setId(R.id.lock_now);
         lockNow.setOnClickListener(x -> {
             Policy.lock(this);
             toast(getString(R.string.phone_locked));
             refresh();
         });
-
-        setContentView(v);
     }
 
     @Override
@@ -123,35 +146,32 @@ public class MainActivity extends KeyActivity {
         boolean owner = Policy.isOwner(this);
         boolean locked = Policy.isLocked(this);
         boolean maint = Policy.inMaintenance(this);
+        boolean closed = owner && locked && !maint;
+        boolean open = owner && locked && maint;
 
-        String text;
-        if (!owner) {
-            text = getString(R.string.not_installed);
-        } else if (!locked) {
-            text = getString(R.string.setup_mode);
-        } else if (maint) {
+        if (open) {
             long left = Policy.maintenanceLeft(this) / 1000;
-            text = getString(R.string.maintenance_left, (int) (left / 60), (int) (left % 60));
+            timer.setText(getString(R.string.maint_clock, (int) (left / 60), (int) (left % 60)));
+            note.setText(R.string.maint_left_note);
+        } else if (closed) {
+            note.setText(getString(R.string.maint_locked_note, (int) (Policy.maintenanceMillis(this) / 60_000L)));
         } else {
-            text = getString(R.string.protected_);
+            warning.setText(owner ? R.string.setup_mode : R.string.not_installed);
         }
-        status.setText(text);
-
-        show(pin, owner && locked && !maint);
-        show(unlock, owner && locked && !maint);
+        show(timer, open);
+        show(note, open || closed);
+        show(warning, !open && !closed);
+        show(pinLabel, closed);
+        show(pin, closed);
+        show(unlock, closed);
         show(devOptions, owner && (maint || !locked));
         show(lockNow, owner && Policy.hasPin(this) && (maint || !locked));
-    }
 
-    private Button button(LinearLayout parent, String text) {
-        Button b = new Button(this);
-        b.setText(text);
-        b.setAllCaps(false);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = dp(12);
-        parent.addView(b, lp);
-        return b;
+        View first = closed ? pin : devOptions;
+        if (first != start && first.getVisibility() == View.VISIBLE) {
+            start = first;
+            first.requestFocus();
+        }
     }
 
     private static void show(View v, boolean visible) {
@@ -159,7 +179,7 @@ public class MainActivity extends KeyActivity {
     }
 
     private int dp(int v) {
-        return Math.round(v * getResources().getDisplayMetrics().density);
+        return AppGrid.dp(this, v);
     }
 
     private void toast(String s) {

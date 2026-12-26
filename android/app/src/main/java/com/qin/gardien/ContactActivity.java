@@ -2,7 +2,6 @@ package com.qin.gardien;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.graphics.Typeface;
 import android.os.Bundle;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -40,29 +39,22 @@ public class ContactActivity extends KeyActivity {
     }
 
     private void build() {
-        LinearLayout col = Ui.page(this, "", null);
-        col.removeViewAt(0);                       // pas de titre : le grand rond + le nom
+        LinearLayout col = Ui.page(this, "", null);      // pas de titre : le grand rond et le nom
 
         // En-tête : grand rond, nom, premier numéro
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.VERTICAL);
         head.setGravity(Gravity.CENTER_HORIZONTAL);
-        head.setPadding(0, dp(10), 0, dp(16));
-        head.addView(Ui.avatar(this, contact.name, 88));
-        TextView name = new TextView(this);
-        name.setText(contact.name.isEmpty() ? contact.firstNumber() : contact.name);
-        name.setTextColor(Ui.TEXT);
-        name.setTextSize(26);
-        name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        head.setPadding(0, dp(10), 0, dp(8));
+        head.addView(Ui.avatar(this, contact.name, 58));
+        TextView name = Ui.text(this, contact.name.isEmpty() ? Ui.phone(contact.firstNumber()) : contact.name, 22, Ui.TEXT);
+        name.setTypeface(Ui.medium());
         name.setGravity(Gravity.CENTER);
-        name.setPadding(0, dp(12), 0, 0);
+        name.setPadding(0, dp(4), 0, 0);
         head.addView(name);
         if (!contact.name.isEmpty() && !contact.numbers.isEmpty()) {
-            TextView num = new TextView(this);
-            num.setText(contact.firstNumber());
+            TextView num = Ui.text(this, Ui.phone(contact.firstNumber()), 14, Ui.SUB);
             num.setTextDirection(View.TEXT_DIRECTION_LTR);
-            num.setTextColor(Ui.SUB);
-            num.setTextSize(15);
             num.setGravity(Gravity.CENTER);
             head.addView(num);
         }
@@ -84,29 +76,21 @@ public class ContactActivity extends KeyActivity {
         else Ui.actions(col, call, edit, delete);
 
         // Les numéros (OK = appeler)
-        View first = null;
-        if (!contact.numbers.isEmpty()) {
-            Ui.section(col, getString(R.string.contact_phone));
-            LinearLayout card = Ui.card(col);
-            for (String n : contact.numbers) {
-                Ui.Row r = Ui.cardRow(card, Ui.roundIcon(this, R.drawable.ic_call, Ui.GREEN), n,
-                        getString(R.string.contact_call), null);
-                r.title.setTextDirection(View.TEXT_DIRECTION_LTR);
-                r.title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-                r.title.setTextSize(18);
-                r.onClick(v -> Calls.placeCall(this, n));
-                if (first == null) first = r.view;
-            }
+        for (String n : contact.numbers) {
+            Ui.Row r = Ui.row(col, R.drawable.ic_call, Ui.GREEN, Ui.phone(n), getString(R.string.contact_call));
+            r.title.setTextDirection(View.TEXT_DIRECTION_LTR);
+            r.title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
+            r.view.setMinimumHeight(dp(52));
+            r.onClick(v -> Calls.placeCall(this, n));
         }
         // חיוג מהיר : la touche 1 à 9 de ce contact
         if (!contact.numbers.isEmpty()) {
             String key = SpeedDial.keyOf(this, contact.id);
-            LinearLayout card = Ui.card(col);
-            Ui.cardRow(card, Ui.roundIcon(this, R.drawable.ic_dialpad, Ui.BLUE), getString(R.string.speed_dial),
-                    key == null ? getString(R.string.speed_hint) : getString(R.string.speed_hold, key), null)
-                    .onClick(v -> SpeedDial.chooseKey(this, contact, this::build));
+            Ui.row(col, R.drawable.ic_dialpad, Ui.BLUE, getString(R.string.speed_dial),
+                    key == null ? getString(R.string.speed_hint) : getString(R.string.speed_hold, key)).chevron()
+                    .onClick(v -> SpeedDial.chooseKey(this, contact, this::build)).view.setMinimumHeight(dp(52));
         }
-        View start = first != null ? first : edit;
+        View start = contact.numbers.isEmpty() ? edit : call;     // OK = appeler
         start.setFocusedByDefault(true);           // même après un toucher, la 1re flèche va là
         start.requestFocus();
     }

@@ -57,16 +57,17 @@ public class EventEditActivity extends KeyActivity {
 
         LinearLayout col = Ui.page(this, getString(isNew ? R.string.event_new : R.string.event_edit), null);
 
-        Ui.label(col, getString(R.string.event_what));
+        android.widget.TextView what = Ui.label(col, getString(R.string.event_what));
         Ui.TextInput titleIn = Ui.textInput(this, getString(R.string.event_what_hint),
                 InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, MultiTap.HEBREW);
         title = titleIn.edit;
         title.setText(event.title);
         col.addView(titleIn.view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        Ui.label(col, "");
+        ((LinearLayout.LayoutParams) titleIn.view.getLayoutParams()).bottomMargin = AppGrid.dp(this, 5);
+        Ui.linkLabel(what, title);
 
-        dateRow = Ui.row(col, R.drawable.ic_event, Ui.BLUE, "", null);
+        dateRow = Ui.row(col, R.drawable.ic_event, Ui.BLUE, "", null).chevron();
         dateRow.onClick(v -> pickDate());
         dateRow.view.setOnKeyListener((v, code, ev) -> {
             if (ev.getAction() != KeyEvent.ACTION_DOWN) return false;
@@ -77,7 +78,7 @@ public class EventEditActivity extends KeyActivity {
             return true;
         });
 
-        timeRow = Ui.row(col, R.drawable.ic_clock, Ui.TEAL, "", getString(R.string.event_time_hint));
+        timeRow = Ui.row(col, R.drawable.ic_clock, Ui.TEAL, "", getString(R.string.event_time_hint)).chevron();
         timeRow.onClick(v -> pickTime());
         timeRow.view.setOnKeyListener((v, code, ev) -> {
             if (ev.getAction() != KeyEvent.ACTION_DOWN) return false;
@@ -95,15 +96,17 @@ public class EventEditActivity extends KeyActivity {
             return false;
         });
 
-        remindRow = Ui.row(col, R.drawable.ic_bell, Ui.ORANGE, getString(R.string.event_remind), "");
+        remindRow = Ui.row(col, R.drawable.ic_bell, Ui.ORANGE, getString(R.string.event_remind), "").chevron();
         remindRow.onClick(v -> pickRemind());
-        repeatRow = Ui.row(col, R.drawable.ic_repeat, Ui.PURPLE, getString(R.string.event_repeat), "");
+        repeatRow = Ui.row(col, R.drawable.ic_repeat, Ui.PURPLE, getString(R.string.event_repeat), "").chevron();
         repeatRow.onClick(v -> pickRepeat());
 
-        Button save = Ui.addButton(col, getString(R.string.adv_save), Ui.BLUE);
+        Ui.push(col);
+        Button save = Ui.addButton(col, getString(R.string.adv_save), Ui.GREEN);
         save.setOnClickListener(v -> save());
         if (!isNew) {
-            Button del = Ui.addButton(col, getString(R.string.event_delete), Ui.RED);
+            Button del = Ui.addButton(col, getString(R.string.event_delete), Ui.SURFACE);
+            del.setTextColor(Ui.RED_TEXT);
             del.setOnClickListener(v -> Ui.confirm(this, getString(R.string.event_delete_q),
                     getString(R.string.event_delete), Ui.RED, () -> {
                         Events.delete(this, event.id);
@@ -153,8 +156,12 @@ public class EventEditActivity extends KeyActivity {
         render();
     }
 
+    private static int pickerTheme() {
+        return Ui.day ? android.R.style.Theme_Holo_Light_Dialog_NoActionBar : android.R.style.Theme_Holo_Dialog_NoActionBar;
+    }
+
     private void pickDate() {
-        DatePickerDialog d = new DatePickerDialog(this, android.R.style.Theme_Holo_Dialog_NoActionBar,
+        DatePickerDialog d = new DatePickerDialog(this, pickerTheme(),
                 (v, y, m, day) -> {
                     event.year = y;
                     event.month = m;
@@ -166,7 +173,7 @@ public class EventEditActivity extends KeyActivity {
 
     private void pickTime() {
         int m = event.allDay() ? 9 * 60 : event.minute;
-        new TimePickerDialog(this, android.R.style.Theme_Holo_Dialog_NoActionBar,
+        new TimePickerDialog(this, pickerTheme(),
                 (v, h, min) -> {
                     event.minute = h * 60 + min;
                     render();

@@ -7,8 +7,6 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -34,7 +32,7 @@ import java.util.concurrent.Executors;
 
 /**
  * « רקעים » : la collection de fonds d'écran, en images (pas les photos de la galerie).
- * D'abord « + הוספת תמונה » (ajouter une photo à la collection), puis les fonds ajoutés,
+ * D'abord le fond du thème et « + הוספת תמונה » (ajouter une photo à la collection), puis les fonds ajoutés,
  * les 14 photos de fond livrées, les fonds dessinés et les couleurs.
  * Toucher ou flèches + OK = choisir. Appui long sur un fond ajouté = le retirer.
  * Avec EXTRA_GALLERY : simple choix d'une photo de la galerie (pour l'ajouter à la collection).
@@ -66,30 +64,24 @@ public class PhotoPickerActivity extends KeyActivity {
         public View getView(int pos, View convert, ViewGroup parent) {
             FrameLayout cell = new FrameLayout(PhotoPickerActivity.this);
             int w = (grid.getWidth() > 0 ? grid.getWidth() : getResources().getDisplayMetrics().widthPixels) / 3 - dp(6);
-            cell.setLayoutParams(new AbsListView.LayoutParams(w, gallery ? w : Math.round(w * 1.6f)));
-            cell.setPadding(dp(3), dp(3), dp(3), dp(3));
+            cell.setLayoutParams(new AbsListView.LayoutParams(w, gallery ? w : dp(100)));
+            cell.setPadding(dp(4), dp(4), dp(4), dp(4));
             Object id = ids.get(pos);
-            if (id.equals(current)) {                         // le fond actuel : cadre jaune
-                GradientDrawable frame = new GradientDrawable();
-                frame.setCornerRadius(dp(14));
-                frame.setStroke(dp(4), Ui.ACCENT);
-                cell.setForeground(frame);
-            }
+            FrameLayout card = new FrameLayout(PhotoPickerActivity.this);
+            card.setBackground(Ui.shape(PhotoPickerActivity.this, Ui.SURFACE, 6));
+            card.setClipToOutline(true);
+            cell.addView(card);
             ImageView iv = new ImageView(PhotoPickerActivity.this);
             iv.setScaleType(ImageView.ScaleType.CENTER_CROP);
-            iv.setClipToOutline(true);
-            GradientDrawable clip = new GradientDrawable();
-            clip.setCornerRadius(dp(12));
-            clip.setColor(0x33FFFFFF);
-            iv.setBackground(clip);
-            cell.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+            card.addView(iv, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT));
 
             boolean special = ADD.equals(id) || Backgrounds.WALLPAPER.equals(id);
             if (special) {
                 iv.setImageResource(ADD.equals(id) ? R.drawable.ic_add : R.drawable.ic_wallpaper);
                 iv.setScaleType(ImageView.ScaleType.CENTER);
-                iv.setColorFilter(Color.WHITE);
+                iv.setColorFilter(Ui.TEXT);
+                iv.setPadding(0, 0, 0, dp(18));
             } else {
                 iv.setTag(id);
                 Bitmap b = cache.get(id);
@@ -107,16 +99,21 @@ public class PhotoPickerActivity extends KeyActivity {
             }
             String label = labelFor(id);
             if (label != null) {
-                TextView t = new TextView(PhotoPickerActivity.this);
-                t.setText(label);
-                t.setTextColor(Color.WHITE);
-                t.setTextSize(13);
-                t.setTypeface(Typeface.DEFAULT_BOLD);
+                TextView t = Ui.text(PhotoPickerActivity.this, label, 11.5f, special ? Ui.TEXT : Color.WHITE);
+                t.setTypeface(Ui.medium());
                 t.setGravity(Gravity.CENTER);
-                t.setShadowLayer(6, 0, 1, 0xCC000000);
-                t.setPadding(dp(4), dp(4), dp(4), dp(10));
-                cell.addView(t, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                t.setMaxLines(2);
+                t.setPadding(dp(3), dp(3), dp(3), dp(4));
+                if (!special) t.setBackgroundColor(0x99000000);      // bande : le nom se lit sur toute image
+                card.addView(t, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM));
+            }
+            if (id.equals(current)) {                         // le fond actuel : ✓ vert
+                ImageView on = new ImageView(PhotoPickerActivity.this);
+                on.setImageDrawable(Ui.solidIcon(PhotoPickerActivity.this, R.drawable.ic_check, Ui.GREEN));
+                FrameLayout.LayoutParams ol = new FrameLayout.LayoutParams(dp(21), dp(21), Gravity.TOP | Gravity.START);
+                ol.setMargins(dp(4), dp(4), dp(4), 0);
+                card.addView(on, ol);
             }
             return cell;
         }
@@ -127,7 +124,7 @@ public class PhotoPickerActivity extends KeyActivity {
         String k = (String) id;
         if (ADD.equals(k)) return getString(R.string.bg_add);
         if (Backgrounds.WALLPAPER.equals(k)) return getString(R.string.bg_wallpaper);
-        if (Backgrounds.isColor(k)) return Backgrounds.colorName(this, k);
+        if (Backgrounds.THEME_ART.equals(k) || Backgrounds.isColor(k) || WallpaperArt.isArt(k)) return Backgrounds.colorName(this, k);
         return null;
     }
 
@@ -136,29 +133,24 @@ public class PhotoPickerActivity extends KeyActivity {
         super.onCreate(b);
         gallery = getIntent().getBooleanExtra(EXTRA_GALLERY, false);
         current = getIntent().getStringExtra(EXTRA_CURRENT);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(AppGrid.bg());
-        root.setPadding(dp(8), dp(26), dp(8), dp(8));
-        TextView title = new TextView(this);
-        title.setText(gallery ? R.string.bg_photo : R.string.bg_pictures);
-        title.setTextColor(Ui.WHITE);
-        title.setTextSize(24);
-        title.setPadding(dp(6), 0, dp(6), dp(10));
-        root.addView(title);
-        empty = new TextView(this);
-        empty.setText(R.string.photo_none);
-        empty.setTextColor(Ui.SUB);
-        empty.setTextSize(17);
+        boolean menu = getIntent().getBooleanExtra(EXTRA_FOR_MENU, false);
+        LinearLayout root = Ui.column(this);
+        root.addView(Ui.header(this, getString(gallery ? R.string.bg_photo : R.string.bg_pictures),
+                gallery ? null : getString(menu ? R.string.set_menu : R.string.set_home)));
+        empty = Ui.text(this, getString(R.string.photo_none), 14.5f, Ui.SUB);
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(0, dp(40), 0, 0);
         empty.setVisibility(View.GONE);
         root.addView(empty);
         grid = new GridView(this);
         grid.setNumColumns(3);
-        grid.setVerticalSpacing(dp(6));
-        grid.setSelector(AppGrid.selector(this));
+        grid.setHorizontalSpacing(dp(2));
+        grid.setVerticalSpacing(dp(2));
+        grid.setPadding(dp(8), 0, dp(8), dp(8));
+        grid.setClipToPadding(false);
+        grid.setSelector(Ui.photoSelector(this));
         grid.setDrawSelectorOnTop(true);
+        Ui.scrollBar(grid);
         grid.setAdapter(adapter);
         grid.setOnItemClickListener((p, v, pos, id) -> pick(ids.get(pos)));
         grid.setOnItemLongClickListener((p, v, pos, id) -> {
@@ -234,12 +226,14 @@ public class PhotoPickerActivity extends KeyActivity {
             } catch (RuntimeException ignored) {
             }
         } else {
+            boolean menu = getIntent().getBooleanExtra(EXTRA_FOR_MENU, false);
+            ids.add(menu ? Backgrounds.DEFAULT : Backgrounds.THEME_ART);      // le fond du thème
             ids.add(ADD);
-            ids.addAll(Backgrounds.userWallpapers(this));                     // ajoutés par toi
-            for (String k : Backgrounds.builtInPhotos(this)) ids.add(k);      // les 14 photos de fond
+            ids.addAll(Backgrounds.userWallpapers(this));                     // ajoutés par la personne
+            for (String k : Backgrounds.builtInPhotos(this)) ids.add(k);      // les photos de fond livrées
             for (String k : WallpaperArt.KEYS) ids.add(k);                    // fonds dessinés
-            for (String k : Backgrounds.COLORS) ids.add(k);                   // couleurs
-            if (getIntent().getBooleanExtra(EXTRA_FOR_MENU, false)) ids.add(Backgrounds.WALLPAPER);
+            for (String k : Backgrounds.COLORS) if (!ids.contains(k)) ids.add(k);
+            if (menu) ids.add(Backgrounds.WALLPAPER);
         }
         empty.setVisibility(ids.isEmpty() ? View.VISIBLE : View.GONE);
         adapter.notifyDataSetChanged();

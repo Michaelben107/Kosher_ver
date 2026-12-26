@@ -3,9 +3,6 @@ package com.qin.gardien;
 import android.app.Activity;
 import android.content.ContentValues;
 import android.content.Intent;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -73,42 +70,24 @@ public class CallLogActivity extends KeyActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackground(Ui.pageBg());
-        root.setPadding(dp(10), dp(22), dp(10), dp(8));
-
-        TextView title = Ui.title(this, getString(R.string.call_log));
-        title.setPadding(dp(6), 0, dp(6), 0);
-        root.addView(title);
-        subtitle = new TextView(this);
-        subtitle.setTextColor(Ui.SUB);
-        subtitle.setTextSize(14);
-        subtitle.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        subtitle.setPadding(dp(6), dp(2), dp(6), 0);
-        root.addView(subtitle);
-        View space = new View(this);
-        root.addView(space, new LinearLayout.LayoutParams(1, dp(10)));
+        LinearLayout root = Ui.column(this);
+        LinearLayout head = Ui.header(this, getString(R.string.call_log), "");
+        subtitle = (TextView) head.getChildAt(1);
+        root.addView(head);
 
         CallBanner back = new CallBanner(this);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        bl.bottomMargin = dp(8);
+                dp(38 + 2 * Ui.RING));
+        bl.setMargins(dp(4), 0, dp(4), 0);
         root.addView(back, bl);
 
-        empty = new TextView(this);
-        empty.setText(R.string.call_log_empty);
-        empty.setTextColor(Ui.SUB);
-        empty.setTextSize(17);
+        empty = Ui.text(this, getString(R.string.call_log_empty), 14, Ui.FAINT);
         empty.setGravity(Gravity.CENTER);
         empty.setPadding(0, dp(40), 0, 0);
         root.addView(empty);
 
         list = new ListView(this);
-        list.setDivider(new ColorDrawable(Color.TRANSPARENT));
-        list.setDividerHeight(dp(2));
-        list.setSelector(Ui.listSelector(this));
-        list.setDrawSelectorOnTop(false);
+        Ui.styleList(list);
         list.setItemsCanFocus(false);
         list.setAdapter(adapter);
         list.setOnItemClickListener((p, v, pos, id) -> open(lines.get(pos).group));
@@ -120,20 +99,12 @@ public class CallLogActivity extends KeyActivity {
 
         // En bas, discret : le clavier (au doigt). Avec les touches, taper un chiffre suffit.
         Button dial = Ui.button(this, getString(R.string.call_dial_pad), Ui.SURFACE);
-        dial.setTextSize(15);
-        dial.setMinHeight(0);
-        dial.setMinimumHeight(0);
-        Drawable pad = getDrawable(R.drawable.ic_dialpad).mutate();
-        pad.setTint(Ui.ACCENT);
-        pad.setBounds(0, 0, dp(20), dp(20));
-        dial.setCompoundDrawablesRelative(pad, null, null, null);
-        dial.setCompoundDrawablePadding(dp(8));
-        dial.setPadding(dp(18), 0, dp(18), 0);
+        dial.setTextSize(13);
+        Ui.iconText(dial, R.drawable.ic_dialpad, Ui.ACCENT, 15);
         dial.setFocusable(false);
         dial.setOnClickListener(v -> startActivity(new Intent(this, DialerActivity.class)));
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(44));
-        dl.topMargin = dp(6);
-        dl.gravity = Gravity.CENTER_HORIZONTAL;
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36));
+        dl.setMargins(dp(8), dp(5), dp(8), dp(8));
         root.addView(dial, dl);
         setContentView(root);
     }
@@ -169,7 +140,7 @@ public class CallLogActivity extends KeyActivity {
         list.requestFocus();
         int first = firstGroup();
         if (backPos >= 0 && backPos < lines.size() && lines.get(backPos).group != null) list.setSelection(backPos);
-        else if (first >= 0) list.setSelectionFromTop(first, dp(36));   // le titre « היום » reste visible
+        else if (first >= 0) list.setSelectionFromTop(first, dp(24));   // le titre « היום » reste visible
         backPos = -1;
     }
 
@@ -181,80 +152,54 @@ public class CallLogActivity extends KeyActivity {
     // ------------------------------------------------------------------ lignes
 
     private TextView header() {
-        TextView h = new TextView(this);
-        h.setTextColor(Ui.ACCENT);
-        h.setTextSize(14);
-        h.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        TextView h = Ui.sectionText(this, "");
         h.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
-        h.setPadding(dp(14), dp(12), dp(14), dp(4));
         return h;
     }
 
-    /** Carte : rond (initiale ou silhouette), nom (nombre d'appels), dernier appel ; bouton vert à la fin. */
+    /** Carte : rond (initiale ou silhouette), nom et nombre d'appels, dernier appel ; bouton vert à la fin. */
     private LinearLayout newRow() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(12), dp(8), dp(10), dp(8));
-        row.setMinimumHeight(dp(62));
-
-        TextView avatar = new TextView(this);
-        avatar.setTextSize(17);
-        row.addView(avatar, new LinearLayout.LayoutParams(dp(42), dp(42)));
-
-        LinearLayout texts = new LinearLayout(this);
-        texts.setOrientation(LinearLayout.VERTICAL);
-        texts.setPadding(dp(14), 0, dp(6), 0);
-        TextView who = new TextView(this);
-        who.setTextSize(17);
-        who.setSingleLine(true);
-        who.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        texts.addView(who);
-        TextView when = new TextView(this);
-        when.setTextSize(13.5f);
-        when.setSingleLine(true);
-        when.setCompoundDrawablePadding(dp(5));
-        texts.addView(when);
-        row.addView(texts, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-
+        LinearLayout row = Ui.personRow(this, 32);
+        row.setMinimumHeight(dp(56));
+        Ui.rowUnder(row).setCompoundDrawablePadding(dp(4));
         ImageView call = new ImageView(this);
         call.setImageDrawable(Ui.roundIcon(this, R.drawable.ic_call, Ui.GREEN));
         call.setFocusable(false);           // au doigt seulement ; avec les touches : la touche verte
-        row.addView(call, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        row.addView(call, new LinearLayout.LayoutParams(dp(32), dp(32)));
         return row;
     }
 
     private void bind(LinearLayout row, CallHistory.Group g) {
         TextView avatar = (TextView) row.getChildAt(0);
-        LinearLayout texts = (LinearLayout) row.getChildAt(1);
-        TextView who = (TextView) texts.getChildAt(0);
-        TextView when = (TextView) texts.getChildAt(1);
+        TextView who = Ui.rowTitle(row);
+        TextView when = Ui.rowUnder(row);
         View call = row.getChildAt(2);
 
         CallHistory.Item last = g.last();
         String name = g.name();
         if (name != null) Ui.setAvatar(avatar, name);
         else Ui.setUnknownAvatar(this, avatar);
-        String label = name != null ? name : (last.number.isEmpty() ? getString(R.string.call_unknown) : last.number);
+        String label = name != null ? name
+                : (last.number.isEmpty() ? getString(R.string.call_unknown) : "\u200E" + Ui.phone(last.number) + "\u200E");
         android.text.SpannableStringBuilder sb0 = new android.text.SpannableStringBuilder(label);
-        if (g.count() > 1) {                 // « חנה  3 » : combien de fois aujourd'hui
+        if (g.count() > 1) {                 // « חנה  3 » : combien de fois ce jour-là
             sb0.append("  ");
             int at = sb0.length();
             sb0.append(String.valueOf(g.count()));
-            sb0.setSpan(new Ui.PillSpan(this, last.missed() ? Ui.container(Ui.RED) : Ui.SURFACE_HI,
-                    last.missed() ? 0xFFFFB4B4 : Ui.TEXT), at, sb0.length(), 0);
+            sb0.setSpan(new Ui.PillSpan(this, last.missed() ? Ui.container(Ui.RED) : Ui.PRESSED,
+                    last.missed() ? Ui.RED_TEXT : Ui.TEXT), at, sb0.length(), 0);
         }
         who.setText(sb0);
-        who.setTextColor(last.missed() ? 0xFFFF9A9A : Ui.TEXT);
-        who.setTextDirection(name == null ? View.TEXT_DIRECTION_LTR : View.TEXT_DIRECTION_FIRST_STRONG);
+        who.setTextDirection(View.TEXT_DIRECTION_LOCALE);
 
-        StringBuilder sb = new StringBuilder(kind(last.type)).append("  ").append(CallHistory.time(last.date));
-        if (!last.missed() && last.duration > 0) sb.append("  ·  ").append(Calls.duration(last.duration));
+        android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(kind(last.type));
+        if (last.missed()) sb.setSpan(new android.text.style.ForegroundColorSpan(Ui.RED_TEXT), 0, sb.length(), 0);
+        sb.append(" · ").append(CallHistory.time(last.date));
+        if (!last.missed() && last.duration > 0) sb.append(" · ").append(Calls.duration(last.duration));
         when.setText(sb);
-        when.setTextColor(last.missed() ? 0xFFFFB4B4 : Ui.SUB);
         Drawable ic = getDrawable(icon(last.type)).mutate();
-        ic.setTint(Color.parseColor(color(last.type)));
-        ic.setBounds(0, 0, dp(16), dp(16));
+        ic.setTint(color(last.type));
+        ic.setBounds(0, 0, dp(12), dp(12));
         when.setCompoundDrawablesRelative(ic, null, null, null);
         call.setOnClickListener(v -> Calls.placeCall(this, last.number));
     }
@@ -336,10 +281,10 @@ public class CallLogActivity extends KeyActivity {
         return R.drawable.ic_call_in;
     }
 
-    static String color(int type) {
-        if (isMissed(type)) return "#FF6B6B";
-        if (type == CallLog.Calls.OUTGOING_TYPE) return "#7FB0FF";
-        return "#5FD18F";
+    static int color(int type) {
+        if (isMissed(type)) return Ui.RED_TEXT;
+        if (type == CallLog.Calls.OUTGOING_TYPE) return Ui.SUB;
+        return Ui.GREEN_TEXT;
     }
 
     String kind(int type) {

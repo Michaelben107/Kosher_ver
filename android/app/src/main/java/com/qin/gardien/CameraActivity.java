@@ -10,7 +10,9 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.ImageFormat;
 import android.graphics.SurfaceTexture;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.hardware.camera2.CameraAccessException;
 import android.hardware.camera2.CameraCaptureSession;
 import android.hardware.camera2.CameraCharacteristics;
@@ -33,6 +35,8 @@ import android.view.TextureView;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -74,42 +78,97 @@ public class CameraActivity extends KeyActivity implements TextureView.SurfaceTe
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.BLACK);
+        // L'aperçu tout seul : rien n'est posé dessus.
         frame = new FrameLayout(this);
-        frame.setBackgroundColor(Color.BLACK);
         view = new TextureView(this);
         frame.addView(view, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT, Gravity.CENTER));
-
         flash = new View(this);
         flash.setBackgroundColor(Color.WHITE);
         flash.setAlpha(0f);
         frame.addView(flash, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
+        root.addView(frame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
-        // Bouton rond blanc (au doigt) ; avec les touches : OK
+        // Les boutons, avec leur touche : # galerie, OK photo, * caméra de devant
+        LinearLayout bar = new LinearLayout(this);
+        bar.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(Ui.NIGHT.bar);
+        LinearLayout other = button(R.drawable.ic_camera_front, "*", R.string.camera_front, v -> switchCamera());
+        LinearLayout photos = button(R.drawable.ic_gallery_app, "#", R.string.gallery_app, v -> openGallery());
+        if (forResult()) photos.setVisibility(View.INVISIBLE);
+        bar.addView(photos, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout middle = new LinearLayout(this);
+        middle.setOrientation(LinearLayout.VERTICAL);
+        middle.setGravity(Gravity.CENTER_HORIZONTAL);
         View shutter = new View(this);
-        GradientDrawable ring = new GradientDrawable();
-        ring.setShape(GradientDrawable.OVAL);
-        ring.setColor(Color.WHITE);
-        ring.setStroke(AppGrid.dp(this, 5), 0x66000000);
-        shutter.setBackground(ring);
+        shutter.setBackground(shutterRing());
         shutter.setOnClickListener(v -> take());
-        FrameLayout.LayoutParams sl = new FrameLayout.LayoutParams(AppGrid.dp(this, 68), AppGrid.dp(this, 68),
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        sl.bottomMargin = AppGrid.dp(this, 30);
-        frame.addView(shutter, sl);
+        shutter.setFocusable(false);
+        middle.addView(shutter, new LinearLayout.LayoutParams(dp(58), dp(58)));
+        middle.addView(caption("OK", R.string.camera_take, Ui.NIGHT.gold));
+        bar.addView(middle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.addView(other, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(88)));
+        setContentView(root);
+    }
 
-        TextView hint = new TextView(this);
-        hint.setTextColor(0xDDFFFFFF);
-        hint.setTextSize(13);
-        hint.setGravity(Gravity.CENTER);
-        hint.setShadowLayer(4, 0, 1, Color.BLACK);
-        hint.setText(getString(forResult() ? R.string.camera_hint_result : R.string.camera_hint));
-        FrameLayout.LayoutParams hl = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.BOTTOM);
-        hl.bottomMargin = AppGrid.dp(this, 6);
-        frame.addView(hint, hl);
-        setContentView(frame);
+    /** Déclencheur : anneau doré, puis anneau blanc autour d'un rond gris. */
+    private Drawable shutterRing() {
+        GradientDrawable gold = Ui.circle(Color.TRANSPARENT);
+        gold.setStroke(dp(2), Ui.NIGHT.gold);
+        GradientDrawable white = Ui.circle(0x33FFFFFF);
+        white.setStroke(dp(3), Color.WHITE);
+        LayerDrawable d = new LayerDrawable(new Drawable[]{gold, white});
+        d.setLayerInset(1, dp(4), dp(4), dp(4), dp(4));
+        return d;
+    }
+
+    private LinearLayout button(int icon, String key, int label, View.OnClickListener click) {
+        LinearLayout v = new LinearLayout(this);
+        v.setOrientation(LinearLayout.VERTICAL);
+        v.setGravity(Gravity.CENTER_HORIZONTAL);
+        v.setOnClickListener(click);
+        // Bouton pour le doigt seulement : sélectionné, il prendrait la touche OK à la photo.
+        v.setFocusable(false);
+        ImageView iv = new ImageView(this);
+        iv.setImageDrawable(Ui.tintedIcon(this, icon, Ui.NIGHT.cardOn, Ui.NIGHT.text));
+        v.addView(iv, new LinearLayout.LayoutParams(dp(37), dp(37)));
+        v.addView(caption(key, label, Ui.NIGHT.text));
+        return v;
+    }
+
+    /** [touche] nom du bouton. */
+    private LinearLayout caption(String key, int label, int color) {
+        LinearLayout h = new LinearLayout(this);
+        h.setGravity(Gravity.CENTER);
+        h.setPadding(0, dp(4), 0, 0);
+        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(17));
+        kl.setMarginEnd(dp(4));
+        h.addView(Ui.keyCap(this, key, Ui.NIGHT), kl);
+        TextView t = Ui.text(this, getString(label), 12, color);
+        t.setSingleLine(true);
+        h.addView(t);
+        return h;
+    }
+
+    private void switchCamera() {
+        if (!hasFront) return;
+        front = !front;
+        close();
+        open();
+    }
+
+    private void openGallery() {
+        if (!forResult()) startActivity(new Intent(this, GalleryActivity.class));
+    }
+
+    private int dp(int v) {
+        return AppGrid.dp(this, v);
     }
 
     @Override
@@ -234,10 +293,13 @@ public class CameraActivity extends KeyActivity implements TextureView.SurfaceTe
     /** Écran en hauteur : l'aperçu (en largeur pour le capteur) est tourné, on garde ses proportions. */
     private void fitPreview() {
         runOnUiThread(() -> {
-            int w = frame.getWidth() > 0 ? frame.getWidth() : getResources().getDisplayMetrics().widthPixels;
-            int h = Math.round(w * (float) Math.max(preview.getWidth(), preview.getHeight())
-                    / Math.min(preview.getWidth(), preview.getHeight()));
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, h, Gravity.CENTER);
+            // Toute la photo est visible, au-dessus de la barre.
+            float shape = (float) Math.max(preview.getWidth(), preview.getHeight())
+                    / Math.min(preview.getWidth(), preview.getHeight());
+            int maxW = frame.getWidth() > 0 ? frame.getWidth() : getResources().getDisplayMetrics().widthPixels;
+            int maxH = frame.getHeight() > 0 ? frame.getHeight() : Math.round(maxW * shape);
+            int w = Math.min(maxW, Math.round(maxH / shape));
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(w, Math.round(w * shape), Gravity.CENTER);
             view.setLayoutParams(lp);
         });
     }
@@ -373,14 +435,10 @@ public class CameraActivity extends KeyActivity implements TextureView.SurfaceTe
                 take();
                 return true;
             case KeyEvent.KEYCODE_STAR:
-                if (hasFront) {
-                    front = !front;
-                    close();
-                    open();
-                }
+                switchCamera();
                 return true;
             case KeyEvent.KEYCODE_POUND:
-                if (!forResult()) startActivity(new Intent(this, GalleryActivity.class));
+                openGallery();
                 return true;
             default:
                 return super.onKeyDown(keyCode, event);

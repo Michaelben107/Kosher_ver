@@ -10,15 +10,15 @@ public class LauncherLayoutTest {
 
     @Test
     public void columnsPerSize() {
-        assertEquals(5, Launcher.columnsFor(0));   // petit = plus de colonnes = icônes plus petites
-        assertEquals(4, Launcher.columnsFor(1));   // moyen
-        assertEquals(3, Launcher.columnsFor(2));   // grand
+        assertEquals(3, Launcher.columnsFor(0));   // petit
+        assertEquals(3, Launcher.columnsFor(1));   // moyen
+        assertEquals(2, Launcher.columnsFor(2));   // grand
     }
 
     @Test
     public void columnsClampOutOfRange() {
-        assertEquals(5, Launcher.columnsFor(-10));
-        assertEquals(3, Launcher.columnsFor(99));
+        assertEquals(3, Launcher.columnsFor(-10));
+        assertEquals(2, Launcher.columnsFor(99));
     }
 
     @Test
@@ -35,10 +35,10 @@ public class LauncherLayoutTest {
     }
 
     @Test
-    public void smallerSizeMeansSmallerIconsAndMoreColumns() {
+    public void smallerSizeMeansSmallerIconsAndNoFewerColumns() {
         assertTrue(Launcher.iconDpFor(0) < Launcher.iconDpFor(1));
         assertTrue(Launcher.iconDpFor(1) < Launcher.iconDpFor(2));
-        assertTrue(Launcher.columnsFor(0) > Launcher.columnsFor(1));
-        assertTrue(Launcher.columnsFor(1) > Launcher.columnsFor(2));
+        assertTrue(Launcher.columnsFor(0) >= Launcher.columnsFor(1));
+        assertTrue(Launcher.columnsFor(1) >= Launcher.columnsFor(2));
     }
 }

@@ -222,5 +222,54 @@ final class WallpaperArt {
         stars(c, w, h, 300, 9);
     }
 
+    /** Accueil du thème : la tour de David et les remparts, de nuit ou de jour (dessin en 480 × 604). */
+    static synchronized Bitmap theme(int w, int h, boolean day) {
+        Bitmap b = Bitmap.createBitmap(Math.max(w, 64), Math.max(h, 64), Bitmap.Config.ARGB_8888);
+        Canvas c = new Canvas(b);
+        c.scale(b.getWidth() / 480f, b.getHeight() / 604f);
+        Paint sky = new Paint();
+        sky.setShader(new LinearGradient(0, 0, 0, 604,
+                day ? new int[]{0xFF9EC0E6, 0xFFCFE0F0, 0xFFF3E2C2, 0xFFB79D70}
+                        : new int[]{0xFF1C2A55, 0xFF2A3466, 0xFF3C3A6A, 0xFF0B1124},
+                new float[]{0, 0.62f, 0.8f, 1}, Shader.TileMode.CLAMP));
+        c.drawRect(0, 0, 480, 604, sky);
+        float[][] stars = {{40, 60, 1.6f}, {120, 30, 1.2f}, {210, 70, 1.4f}, {330, 40, 1.2f}, {430, 90, 1.8f},
+                {450, 30, 1.1f}, {90, 300, 1.2f}, {400, 330, 1.4f}, {300, 380, 1.1f}, {20, 420, 1.2f},
+                {160, 400, 1f}, {460, 250, 1.1f}};
+        if (day) {
+            disc(c, 78, 96, 24, 0xF2FFF3C4);
+        } else {
+            for (float[] s : stars) disc(c, s[0], s[1], s[2], 0x99F3F5FA);
+            disc(c, 78, 96, 15, 0xD9EDE6CC);
+            disc(c, 86, 90, 14, 0xFF1D2B57);         // croissant de lune
+        }
+        P.setColor(day ? 0xFFD8C49E : 0xFF141B38);
+        Path far = new Path();
+        far.moveTo(0, 520);
+        far.cubicTo(70, 500, 120, 508, 170, 498);
+        far.cubicTo(260, 482, 360, 492, 480, 478);
+        far.lineTo(480, 604);
+        far.lineTo(0, 604);
+        far.close();
+        c.drawPath(far, P);
+        P.setColor(day ? 0xFFB79D70 : 0xFF0B1124);
+        c.drawRect(190, 492, 422, 532, P);           // remparts et créneaux
+        for (int x = 196; x <= 412; x += 18) c.drawRect(x, 482, x + 10, 492, P);
+        c.drawRect(140, 440, 174, 532, P);           // tour de David
+        c.drawRect(136, 432, 178, 442, P);
+        c.drawRect(150, 414, 164, 434, P);
+        c.drawRect(155, 400, 159, 416, P);
+        c.drawRect(174, 470, 194, 532, P);
+        Path near = new Path();
+        near.moveTo(0, 548);
+        near.cubicTo(120, 530, 220, 540, 300, 534);
+        near.cubicTo(380, 528, 430, 532, 480, 526);
+        near.lineTo(480, 604);
+        near.lineTo(0, 604);
+        near.close();
+        c.drawPath(near, P);
+        return b;
+    }
+
     private WallpaperArt() {}
 }

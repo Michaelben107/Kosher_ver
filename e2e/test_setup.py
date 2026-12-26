@@ -132,7 +132,8 @@ def test_03_launch_setup_screen():
 def test_04_choose_and_finish_installs_app():
     # coche l'appli de test si elle ne l'est pas déjà
     nodes = ui_nodes()
-    box = next((n for n in nodes if "Appli de test" in n.get("text", "")), None)
+    box = next((n for n in nodes if "Appli de test" in n.get("content-desc", "")
+                and n.get("checkable") == "true"), None)
     assert box is not None
     if box.get("checked") == "false":
         tap_text("Appli de test")
