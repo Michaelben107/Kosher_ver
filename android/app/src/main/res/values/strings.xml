@@ -293,4 +293,12 @@
     <string name="gallery_empty">No photos yet</string>
     <string name="photo_delete">Delete</string>
     <string name="photo_delete_q">Delete this photo?</string>
+    <string name="speed_dial">Speed dial</string>
+    <string name="speed_key">Speed dial: key %1$s</string>
+    <string name="speed_empty">Key %1$s is empty. Choose a contact</string>
+    <string name="speed_calling">Calling %1$s</string>
+    <string name="speed_saved">Key %1$s: %2$s</string>
+    <string name="speed_none">None</string>
+    <string name="speed_hint">Call with one key</string>
+    <string name="speed_hold">Hold key %1$s</string>
 </resources>

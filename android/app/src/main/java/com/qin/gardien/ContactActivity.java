@@ -98,6 +98,14 @@ public class ContactActivity extends Activity {
                 if (first == null) first = r.view;
             }
         }
+        // חיוג מהיר : la touche 1 à 9 de ce contact
+        if (!contact.numbers.isEmpty()) {
+            String key = SpeedDial.keyOf(this, contact.id);
+            LinearLayout card = Ui.card(col);
+            Ui.cardRow(card, Ui.roundIcon(this, R.drawable.ic_dialpad, Ui.BLUE), getString(R.string.speed_dial),
+                    key == null ? getString(R.string.speed_hint) : getString(R.string.speed_hold, key), null)
+                    .onClick(v -> SpeedDial.chooseKey(this, contact, this::build));
+        }
         View start = first != null ? first : edit;
         start.setFocusedByDefault(true);           // même après un toucher, la 1re flèche va là
         start.requestFocus();

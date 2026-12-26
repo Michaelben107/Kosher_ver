@@ -348,6 +348,33 @@ def test_08g_contacts_and_calendar_events():
 CONTENT_SVC = f"{PKG}/{PKG}.ContentGuardService"
 
 
+def test_08h_speed_dial():
+    """Touche 2 : court = composer « 2 » ; long et vide = choisir un contact ; long ensuite = appeler."""
+    def top():
+        return sh("dumpsys", "activity", "activities")
+
+    def resumed(name):
+        return any(name in ln for ln in top().splitlines() if "ResumedActivity" in ln)
+
+    sh("input", "keyevent", "HOME")
+    wait_for(lambda: resumed("Launcher"), timeout=15, what="accueil")
+    sh("input", "keyevent", "2")
+    wait_for(lambda: resumed("DialerActivity"), timeout=15, what="appui court = composeur")
+    sh("input", "keyevent", "HOME")
+    wait_for(lambda: resumed("Launcher"), timeout=15, what="accueil")
+    sh("input", "keyevent", "--longpress", "2")
+    wait_for(lambda: resumed("ContactsActivity"), timeout=15, what="touche vide = choisir un contact")
+    wait_for(lambda: tap_text("KosherTest"), timeout=15, what="contact choisi")
+    wait_for(lambda: resumed("Launcher"), timeout=15, what="retour à l'accueil")
+    sh("input", "keyevent", "--longpress", "2")
+    wait_for(lambda: "InCallActivity" in top() or "501234567" in sh("dumpsys", "telecom"), timeout=20,
+             what="appui long = appel")
+    sh("input", "keyevent", "ENDCALL")
+    time.sleep(2)
+    sh("input", "keyevent", "224")
+    sh("input", "keyevent", "HOME")
+
+
 def enable_accessibility(service):
     cur = sh("settings", "get", "secure", "enabled_accessibility_services").strip()
     svcs = [x for x in cur.split(":") if x and x != "null"]

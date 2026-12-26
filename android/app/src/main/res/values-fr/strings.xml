@@ -293,4 +293,12 @@
     <string name="gallery_empty">Pas encore de photos</string>
     <string name="photo_delete">Effacer</string>
     <string name="photo_delete_q">Effacer cette photo ?</string>
+    <string name="speed_dial">Appel rapide</string>
+    <string name="speed_key">Appel rapide : touche %1$s</string>
+    <string name="speed_empty">La touche %1$s est vide. Choisissez un contact</string>
+    <string name="speed_calling">Appel de %1$s</string>
+    <string name="speed_saved">Touche %1$s : %2$s</string>
+    <string name="speed_none">Aucune</string>
+    <string name="speed_hint">Appeler avec une seule touche</string>
+    <string name="speed_hold">Appui long sur %1$s</string>
 </resources>

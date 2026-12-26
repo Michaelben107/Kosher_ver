@@ -144,6 +144,19 @@ public class DialerActivity extends Activity {
         new Thread(this::loadContacts, "contacts").start();
 
         pad = Keypad.build(this, this::type);
+        for (int r = 0; r < pad.getChildCount(); r++) {          // au doigt aussi : appui long = חיוג מהיר
+            LinearLayout keys = (LinearLayout) pad.getChildAt(r);
+            for (int k = 0; k < keys.getChildCount(); k++) {
+                String key = ((Button) keys.getChildAt(k)).getText().toString();
+                if (!SpeedDial.isKey(key)) continue;
+                keys.getChildAt(k).setOnLongClickListener(v -> {
+                    if (number.length() > 0 || Calls.ongoing() != null) return false;
+                    type(key.charAt(0));
+                    speedDial();
+                    return true;
+                });
+            }
+        }
         root.addView(pad, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         padSpace = new View(this);                     // tactile bloqué : pas de clavier à l'écran, juste de l'espace
         padSpace.setVisibility(View.GONE);
@@ -317,11 +330,45 @@ public class DialerActivity extends Activity {
     private View padSpace;
     private Button callButton;
 
+    private final android.os.Handler holdHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable holdTimer = this::speedDial;
+
+    private void speedDial() {
+        holdHandler.removeCallbacks(holdTimer);
+        String key = number.toString();
+        if (!SpeedDial.isKey(key)) return;
+        number.setLength(0);
+        refresh();
+        SpeedDial.run(this, key);
+        finish();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        holdHandler.removeCallbacks(holdTimer);
+    }
+
+    @Override
+    public boolean onKeyUp(int keyCode, KeyEvent event) {
+        if (CallKeysService.digitFor(keyCode) != null) holdHandler.removeCallbacks(holdTimer);
+        return super.onKeyUp(keyCode, event);
+    }
+
     @Override
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         String d = CallKeysService.digitFor(keyCode);
         if (d != null) {
-            if (event.getRepeatCount() == 0) type(d.charAt(0));
+            if (event.getRepeatCount() == 0) {
+                holdHandler.removeCallbacks(holdTimer);
+                type(d.charAt(0));
+                // Premier chiffre gardé appuyé (1 à 9) : חיוג מהיר.
+                if (SpeedDial.isKey(number.toString()) && Calls.ongoing() == null) {
+                    holdHandler.postDelayed(holdTimer, SpeedDial.HOLD_MS);
+                }
+            } else if (event.isLongPress() && holdHandler.hasCallbacks(holdTimer)) {
+                speedDial();
+            }
             View f = getCurrentFocus();
             if (f instanceof Button && f != callButton) callButton.requestFocus();   // on retape : OK = appeler
             return true;

@@ -293,4 +293,12 @@
     <string name="gallery_empty">אין עדיין תמונות</string>
     <string name="photo_delete">מחיקה</string>
     <string name="photo_delete_q">למחוק את התמונה?</string>
+    <string name="speed_dial">חיוג מהיר</string>
+    <string name="speed_key">חיוג מהיר: מקש %1$s</string>
+    <string name="speed_empty">מקש %1$s ריק. בחרו איש קשר</string>
+    <string name="speed_calling">מתקשר אל %1$s</string>
+    <string name="speed_saved">מקש %1$s: %2$s</string>
+    <string name="speed_none">ללא</string>
+    <string name="speed_hint">התקשרות במקש אחד</string>
+    <string name="speed_hold">לחיצה ארוכה על %1$s</string>
 </resources>

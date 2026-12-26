@@ -24,6 +24,10 @@ import java.util.List;
  */
 public class ContactsActivity extends Activity {
 
+    /** Ouvert pour choisir le contact d'une touche de חיוג מהיר (« 1 » à « 9 »). */
+    static final String EXTRA_SPEED_KEY = "speed_key";
+    private String speedKey;
+
     private final List<ContactsStore.Contact> all = new ArrayList<>();
     private final List<ContactsStore.Contact> shown = new ArrayList<>();
     private ListView list;
@@ -134,6 +138,8 @@ public class ContactsActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        String key = getIntent().getStringExtra(EXTRA_SPEED_KEY);
+        speedKey = SpeedDial.isKey(key) ? key : null;
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackground(Ui.pageBg());
@@ -143,7 +149,8 @@ public class ContactsActivity extends Activity {
         LinearLayout head = new LinearLayout(this);
         head.setOrientation(LinearLayout.HORIZONTAL);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(Ui.title(this, getString(R.string.soft_contacts)),
+        head.addView(Ui.title(this, speedKey == null ? getString(R.string.soft_contacts)
+                        : getString(R.string.speed_key, speedKey)),
                 new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         count = Ui.pill(this, "", Ui.SURFACE, Ui.SUB);
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
@@ -192,6 +199,7 @@ public class ContactsActivity extends Activity {
             runOnUiThread(() -> {
                 all.clear();
                 all.addAll(got);
+                if (speedKey != null) all.removeIf(c -> c.numbers.isEmpty());
                 filter();
             });
         }, "contacts").start();
@@ -297,6 +305,10 @@ public class ContactsActivity extends Activity {
             Intent i = new Intent(this, ContactEditActivity.class);
             if (looksLikeNumber()) i.putExtra(ContactEditActivity.EXTRA_NUMBER, query());
             startActivity(i);
+            return;
+        }
+        if (it.type == CONTACT && speedKey != null) {
+            SpeedDial.assign(this, speedKey, it.contact, this::finish);
             return;
         }
         if (it.type == CONTACT) {

@@ -661,7 +661,10 @@ public class Launcher extends Activity {
             }
             return true;
         }
-        if (event.getRepeatCount() > 0) return super.onKeyDown(keyCode, event);
+        if (event.getRepeatCount() > 0) {
+            if (heldDigit != null && event.isLongPress()) speedDial();
+            return super.onKeyDown(keyCode, event);
+        }
         // Appel en cours : ▲ choisit le bandeau vert « חזרה לשיחה », OK y retourne (sans toucher l'écran).
         if (callBanner != null && callBanner.getVisibility() == View.VISIBLE && Calls.ongoing() != null) {
             if (keyCode == KeyEvent.KEYCODE_DPAD_UP && !callBanner.isSelected()) {
@@ -690,8 +693,16 @@ public class Launcher extends Activity {
                 showPanel(true);
                 return true;
             case KEY_DIAL:
-                startSafely(new Intent(this, DialerActivity.class).setData(
-                        android.net.Uri.fromParts("tel", CallKeysService.digitFor(keyCode), null)));
+                String digit = CallKeysService.digitFor(keyCode);
+                if (heldDigit != null) {                // deux touches tapées très vite : on garde les deux
+                    openDialer(releaseHeld() + digit);
+                } else if (SpeedDial.isKey(digit) && Calls.ongoing() == null) {
+                    // 1 à 9 : appui long = חיוג מהיר ; appui court = composer (au relâchement).
+                    heldDigit = digit;
+                    handler.postDelayed(holdTimer, SpeedDial.HOLD_MS);
+                } else {
+                    openDialer(digit);
+                }
                 return true;
             case KEY_CALL_LOG:
                 // Touche verte : retour à l'appel en cours ; sinon le journal d'appels.
@@ -712,6 +723,27 @@ public class Launcher extends Activity {
 
     private boolean poundLong;
 
+    /** Touche 1 à 9 encore appuyée sur l'accueil (ni courte ni longue pour l'instant). */
+    private String heldDigit;
+    private final Runnable holdTimer = this::speedDial;
+
+    private String releaseHeld() {
+        handler.removeCallbacks(holdTimer);
+        String d = heldDigit;
+        heldDigit = null;
+        return d;
+    }
+
+    private void speedDial() {
+        String key = releaseHeld();
+        if (key != null) SpeedDial.run(this, key);
+    }
+
+    private void openDialer(String digits) {
+        startSafely(new Intent(this, DialerActivity.class).setData(
+                android.net.Uri.fromParts("tel", digits, null)));
+    }
+
     @Override
     public boolean onKeyLongPress(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_POUND && !menuOpen() && !panelOpen()) {
@@ -729,6 +761,11 @@ public class Launcher extends Activity {
                 startSafely(new Intent(this, DialerActivity.class).setData(android.net.Uri.fromParts("tel", "#", null)));
             }
             poundLong = false;
+            return true;
+        }
+        if (heldDigit != null && heldDigit.equals(CallKeysService.digitFor(keyCode))) {
+            String digit = releaseHeld();
+            if (!event.isCanceled()) openDialer(digit);
             return true;
         }
         return super.onKeyUp(keyCode, event);
@@ -929,6 +966,7 @@ public class Launcher extends Activity {
     protected void onPause() {
         super.onPause();
         handler.removeCallbacks(tick);
+        releaseHeld();
     }
 
     private GradientDrawable pill() {
