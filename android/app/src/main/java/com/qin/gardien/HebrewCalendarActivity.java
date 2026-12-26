@@ -182,6 +182,8 @@ public class HebrewCalendarActivity extends KeyActivity {
             rows[r] = row;
             grid.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         }
+        grid.addOnLayoutChangeListener((v, l, t, r, btm, ol, ot, or, ob) -> v.post(this::fitCells));
+        gridBox = grid;
         // La grille prend toute la place entre l'en-tête et la carte du jour.
         root.addView(grid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -271,7 +273,8 @@ public class HebrewCalendarActivity extends KeyActivity {
         int month = selected.get(Calendar.MONTH);
         int weeks = weeksShown(offset, first.getActualMaximum(Calendar.DAY_OF_MONTH));
         for (int r = 0; r < 6; r++) rows[r].setVisibility(r < weeks ? View.VISIBLE : View.GONE);
-        for (TextView t : cells) t.setTextSize(weeks > 5 ? 16.5f : 20);
+        weeksNow = weeks;
+        fitCells();
 
         monthTitle.setText(MONTHS[month] + " " + selected.get(Calendar.YEAR));
         // Mois hébreux couverts par ce mois civil : « כסלו – טבת תשפ״ז »
@@ -361,6 +364,18 @@ public class HebrewCalendarActivity extends KeyActivity {
         }
         dayEvents.setText(ev);
         dayEvents.setVisibility(ev.length() == 0 ? View.GONE : View.VISIBLE);
+    }
+
+    private LinearLayout gridBox;
+    private int weeksNow = 5;
+    private float cellPx;
+
+    /** Chiffres aussi grands que la case le permet, sans toucher le cadre doré (la hauteur change avec la carte du bas). */
+    private void fitCells() {
+        float px = Math.round(gridBox.getHeight() / (float) weeksNow * 0.41f);
+        if (px <= 0 || px == cellPx) return;
+        cellPx = px;
+        for (TextView t : cells) t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px);
     }
 
     /** Nombre de semaines à montrer pour un mois (4 à 6) (pur, testable). */
