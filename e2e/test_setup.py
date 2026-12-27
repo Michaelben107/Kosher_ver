@@ -756,7 +756,8 @@ def touch_works():
     """Un vrai doigt sur « Contacts », en bas de l'accueil : la page s'ouvre ?"""
     sh("input", "keyevent", "HOME")
     time.sleep(2)
-    assert tap_text("Contacts"), "« Contacts » introuvable sur l'accueil"
+    # en hébreu quand les captures (test_99) sont passées avant
+    assert tap_text("Contacts") or tap_text("אנשי קשר"), "« Contacts » introuvable sur l'accueil"
     time.sleep(3)
     opened = "ContactsActivity" in current_focus()
     sh("input", "keyevent", "HOME")
