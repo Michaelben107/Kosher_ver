@@ -29,10 +29,12 @@ final class MissedBanner extends LinearLayout {
         setVisibility(GONE);
     }
 
-    /** Accueil : en grand, pour le voir tout de suite ; un nom long passe à la ligne au lieu d'être coupé. */
+    private boolean big;
+
+    /** Accueil : en grand, pour le voir tout de suite, avec le nom seul sur sa ligne. */
     void big() {
         Context c = getContext();
-        who.setTextSize(19);
+        big = true;
         who.setSingleLine(false);
         who.setMaxLines(2);
         time.setTextSize(16);
@@ -51,6 +53,17 @@ final class MissedBanner extends LinearLayout {
         who.setText(m.count == 1 ? getContext().getString(R.string.missed_one, m.who)
                 : getContext().getString(R.string.missed_many, m.count));
         time.setText(m.when > 0 ? CallHistory.time(m.when) : "");
+        if (big) twoLines();
         setVisibility(VISIBLE);
+    }
+
+    /** « שיחה שלא נענתה », aussi grand que la largeur le permet, puis le nom dessous. */
+    private void twoLines() {
+        String[] lines = who.getText().toString().split(" · ", 2);
+        int room = getResources().getDisplayMetrics().widthPixels - Ui.dp(getContext(), 2 * 8 + 28 + 2 * 8)
+                - getPaddingLeft() - getPaddingRight() - (int) Math.ceil(time.getPaint().measureText(time.getText().toString()));
+        who.setText(lines[0]);
+        Ui.fit(who, 20, room);
+        who.setText(android.text.TextUtils.join("\n", lines));
     }
 }

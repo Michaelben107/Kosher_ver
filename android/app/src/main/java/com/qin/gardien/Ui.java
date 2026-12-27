@@ -338,6 +338,7 @@ final class Ui {
         t.setTypeface(medium());
         t.setGravity(Gravity.CENTER);
         t.setIncludeFontPadding(false);
+        t.setSingleLine(true);
         t.setMinWidth(dp(c, 24));
         t.setPadding(dp(c, 4), 0, dp(c, 4), 0);
         GradientDrawable g = new GradientDrawable();

@@ -291,7 +291,7 @@ public class Launcher extends KeyActivity {
         item.setGravity(Gravity.CENTER_VERTICAL);
         item.setOnClickListener(click);
         item.setFocusable(false);
-        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(dp(27), Ui.tall(this, 20));
+        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(Ui.tall(this, 27), Ui.tall(this, 20));
         kl.setMarginEnd(dp(6));
         if (icon == 0) {
             item.addView(Ui.keyCap(this, "OK", p), kl);
@@ -305,7 +305,7 @@ public class Launcher extends KeyActivity {
         }
         TextView t = Ui.text(this, getString(label), 12, p.text);
         // Deux aides par ligne : la moitié de la largeur, moins les marges et la touche dessinée.
-        Ui.fit(t, 12, getResources().getDisplayMetrics().widthPixels / 2 - dp(8 + 9 + 27 + 6 + 2));
+        Ui.fit(t, 12, getResources().getDisplayMetrics().widthPixels / 2 - Ui.tall(this, 27) - dp(8 + 9 + 6 + 2));
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         item.addView(t);
