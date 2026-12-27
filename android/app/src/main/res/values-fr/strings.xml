@@ -244,6 +244,8 @@
     <string name="secret_locked_sub">L\'écran tactile et le volet du haut sont bloqués. Pour changer : appui long sur la touche de côté, ou composer le code</string>
     <string name="secret_adv_menu_title">Montrer מתקדם dans le menu</string>
     <string name="secret_adv_menu_sub">Éteint : מתקדם est caché. Pour l\'ouvrir : composer votre code entre *# et #</string>
+    <string name="secret_locked_on">Tactile bloqué 🔒</string>
+    <string name="secret_locked_off">Tactile revenu</string>
     <string name="secret_touch_code">Code de l\'écran tactile</string>
     <string name="secret_touch_code_bad">Code de 4 à 12 chiffres, différent du code de מתקדם</string>
     <string name="call_return">Retour à l\'appel · %1$s</string>

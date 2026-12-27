@@ -64,7 +64,7 @@ public class CallKeysService extends AccessibilityService {
     private boolean sideDone;
     private final Runnable sideLong = () -> {
         sideDone = true;
-        TouchLockActivity.toggle(this);
+        TouchLockActivity.toggle(this, TouchLockActivity.FROM_KEY);
     };
 
     /**

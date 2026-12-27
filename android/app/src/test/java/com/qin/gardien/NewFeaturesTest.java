@@ -492,4 +492,12 @@ public class NewFeaturesTest {
         assertEquals(Ui.textScale(0), Ui.textScale(-1), 0f);     // réglage abîmé : pas de plantage
         assertEquals(Ui.textScale(2), Ui.textScale(9), 0f);
     }
+
+    @Test
+    public void sideKeyPressesAreNeverLost() {
+        assertTrue(TouchLockActivity.samePress(1600, false));    // raccourci du Qin puis touche tenue 2 s
+        assertFalse(TouchLockActivity.samePress(1600, true));    // deux vraies pressions
+        assertTrue(TouchLockActivity.samePress(100, true));
+        assertFalse(TouchLockActivity.samePress(3500, false));
+    }
 }

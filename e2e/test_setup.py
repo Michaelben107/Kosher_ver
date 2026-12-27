@@ -687,6 +687,54 @@ def test_99b_touch_lock_hides_notifications():
     sh("input", "keyevent", "HOME")
 
 
+def side_key():
+    """Ce que fait le Qin quand on tient la touche du côté (launchDQShortcut) : l'entrée « appli » du
+    Gardien, avec NEW_TASK | CLEAR_TASK."""
+    out = sh("cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN",
+             "-c", "android.intent.category.LAUNCHER", PKG)
+    entry = out.splitlines()[-1].strip()
+    assert "TouchLockActivity" in entry, out
+    sh("am", "start", "-f", "0x10008000", "-a", "android.intent.action.MAIN",
+       "-c", "android.intent.category.LAUNCHER", "-n", entry)
+
+
+def touch_works():
+    """Un vrai doigt sur « Contacts », en bas de l'accueil : la page s'ouvre ?"""
+    sh("input", "keyevent", "HOME")
+    time.sleep(2)
+    assert tap_text("Contacts"), "« Contacts » introuvable sur l'accueil"
+    time.sleep(3)
+    opened = "ContactsActivity" in current_focus()
+    sh("input", "keyevent", "HOME")
+    return opened
+
+
+def test_99b2_side_key_really_blocks_touch():
+    """La touche du côté bloque et rend vraiment le tactile : normalement et juste après une
+    mise à jour."""
+    assert touch_works()
+    side_key()
+    time.sleep(2)
+    assert not touch_works(), "tactile encore actif"
+    side_key()
+    time.sleep(1.5)                                  # moins de 3 s : la 2e pression compte aussi
+    side_key()
+    time.sleep(2)
+    assert not touch_works(), "deux pressions rapprochées : une s'est perdue"
+    side_key()
+    time.sleep(2)
+    assert touch_works(), "tactile pas rendu"
+
+    adb("install", "-r", "-t", APP_APK, timeout=300)  # mise à jour, comme provision.bat
+    time.sleep(10)
+    side_key()
+    time.sleep(3)
+    assert not touch_works(), "tactile actif après une mise à jour"
+    side_key()
+    time.sleep(2)
+    assert touch_works(), "tactile pas rendu après une mise à jour"
+
+
 def test_99c_simple_camera_and_gallery():
     """« מצלמה » et « גלריה » à nous ; l'appareil photo d'origine (qui permet de partager) est caché."""
     for perm in ("CAMERA", "READ_EXTERNAL_STORAGE", "READ_MEDIA_IMAGES"):   # comme provision.bat

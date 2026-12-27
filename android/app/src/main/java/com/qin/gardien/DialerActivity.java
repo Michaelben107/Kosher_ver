@@ -216,7 +216,10 @@ public class DialerActivity extends KeyActivity {
         number.setLength(0);
         refresh();
         // Code du tactile : bloque (ou rend) le tactile et le volet du haut ensemble.
-        Policy.setPref(this, "locked_mode", !Policy.lockedMode(this));
+        boolean lock = !Policy.lockedMode(this);
+        Policy.setPref(this, "locked_mode", lock);
+        android.widget.Toast.makeText(this, lock ? R.string.secret_locked_on : R.string.secret_locked_off,
+                android.widget.Toast.LENGTH_LONG).show();
         return true;
     }
 
