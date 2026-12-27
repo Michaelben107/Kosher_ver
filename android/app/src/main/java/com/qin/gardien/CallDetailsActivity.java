@@ -162,7 +162,7 @@ public class CallDetailsActivity extends KeyActivity {
         call.setTextSize(18);
         Ui.iconText(call, R.drawable.ic_call, Ui.WHITE, 24);
         call.setOnClickListener(v -> Calls.placeCall(this, number));
-        buttons.addView(call, new LinearLayout.LayoutParams(0, dp(48 + 2 * Ui.RING), 1f));
+        buttons.addView(call, new LinearLayout.LayoutParams(0, Ui.tall(this, 48 + 2 * Ui.RING), 1f));
         if (!number.isEmpty()) {
             boolean known = d.contactId > 0;
             Button second = Ui.button(this, getString(known ? R.string.contact_open : R.string.contact_add), Ui.SURFACE_HI);
@@ -172,7 +172,7 @@ public class CallDetailsActivity extends KeyActivity {
             second.setOnClickListener(v -> startActivity(known
                     ? new Intent(this, ContactActivity.class).putExtra(ContactActivity.EXTRA_ID, d.contactId)
                     : new Intent(this, ContactEditActivity.class).putExtra(ContactEditActivity.EXTRA_NUMBER, number)));
-            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, dp(48), 1.3f);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, Ui.tall(this, 48), 1.3f);
             sl.setMarginStart(dp(4));
             buttons.addView(second, sl);
         }

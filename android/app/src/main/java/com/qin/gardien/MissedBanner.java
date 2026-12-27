@@ -29,6 +29,12 @@ final class MissedBanner extends LinearLayout {
         setVisibility(GONE);
     }
 
+    /** Sur l'accueil il y a la place : le nom passe à la ligne au lieu d'être coupé. */
+    void twoLines() {
+        who.setSingleLine(false);
+        who.setMaxLines(2);
+    }
+
     void show(Calls.Missed m) {
         if (m == null || m.count <= 0) {
             setVisibility(GONE);

@@ -80,7 +80,6 @@ public class Launcher extends KeyActivity {
     private ImageView homeArt;
     private View panelScrim;
     private TextView hebrewDate;
-    private TextView touchLock;
     private TextView menuTitle;
     private TextView menuCount;
     private FrameLayout menuFoot;
@@ -171,11 +170,12 @@ public class Launcher extends KeyActivity {
         homeView = new LinearLayout(this);
         homeView.setOrientation(LinearLayout.VERTICAL);
         homeView.setGravity(Gravity.CENTER_HORIZONTAL);
-        homeView.setPadding(dp(8), dp(30), dp(8), dp(8));
+        float textScale = Ui.textScale(Policy.textSize(this));
+        homeView.setPadding(dp(8), Ui.dp(this, 30 / textScale), dp(8), dp(8));
         parent.addView(homeView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        clock = Ui.text(this, "", 60, Ui.TEXT);
+        clock = Ui.text(this, "", 60 / textScale, Ui.TEXT);       // déjà géante : elle ne grandit pas
         clock.setTypeface(android.graphics.Typeface.create("sans-serif-light", android.graphics.Typeface.NORMAL));
         clock.setIncludeFontPadding(false);
         clock.setTextDirection(View.TEXT_DIRECTION_LTR);
@@ -189,10 +189,16 @@ public class Launcher extends KeyActivity {
         homeView.addView(hebrewDate);
         for (TextView t : new TextView[]{clock, date, hebrewDate}) t.setGravity(Gravity.CENTER);
 
-        // Tactile bloqué : on le voit tout de suite (rien d'autre ne s'affiche alors).
-        touchLock = homePill(12.5f);
-        touchLock.setText(R.string.home_touch_locked);
-        homeView.addView(touchLock, pillParams(9));
+        // Appel en cours : bandeau vert pour revenir à l'appel (toucher ou touche verte)
+        callBanner = new CallBanner(this);
+        callBanner.setFocusable(false);
+        homeView.addView(callBanner, bannerParams());
+        // Appel manqué : au milieu de l'accueil, sous la date (touche verte ou toucher = journal d'appels)
+        missedView = new MissedBanner(this);
+        missedView.twoLines();
+        missedView.setFocusable(false);
+        homeView.addView(missedView, bannerParams());
+
         badge = homePill(13);
         homeView.addView(badge, pillParams(9));
         // Prochain rendez-vous d'aujourd'hui (לוח עברי)
@@ -204,15 +210,6 @@ public class Launcher extends KeyActivity {
 
         homeView.addView(new View(this), new LinearLayout.LayoutParams(0, 0, 1f));
 
-        // Appel en cours : bandeau vert pour revenir à l'appel (toucher ou touche verte)
-        callBanner = new CallBanner(this);
-        callBanner.setFocusable(false);
-        homeView.addView(callBanner, bannerParams());
-        // Appel manqué : bien visible sur l'accueil (touche verte ou toucher = journal d'appels)
-        missedView = new MissedBanner(this);
-        missedView.setFocusable(false);
-        homeView.addView(missedView, bannerParams());
-
         // Rappel des touches, tout en bas (comme un Nokia).
         softKeys = new FrameLayout(this);
         homeView.addView(softKeys, new LinearLayout.LayoutParams(
@@ -221,14 +218,14 @@ public class Launcher extends KeyActivity {
 
     private LinearLayout.LayoutParams bannerParams() {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(40 + 2 * Ui.RING));
-        lp.bottomMargin = dp(3);
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.topMargin = dp(8);
         return lp;
     }
 
     private LinearLayout.LayoutParams pillParams(int top) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, dp(26));
+                ViewGroup.LayoutParams.WRAP_CONTENT, Ui.tall(this, 26));
         lp.topMargin = dp(top);
         return lp;
     }
@@ -259,14 +256,12 @@ public class Launcher extends KeyActivity {
         for (TextView t : new TextView[]{clock, date, hebrewDate}) {
             t.setShadowLayer(art ? 0 : 6, 0, art ? 0 : 1, 0x99000000);
         }
-        for (TextView t : new TextView[]{touchLock, badge, agendaView}) {
+        for (TextView t : new TextView[]{badge, agendaView}) {
             GradientDrawable g = Ui.shape(this, glass, 999);
-            g.setStroke(dp(1), t == touchLock ? p.gold : Ui.alpha(p.sub, 0x66));
+            g.setStroke(dp(1), Ui.alpha(p.sub, 0x66));
             t.setBackground(g);
-            t.setTextColor(t == touchLock ? p.gold : p.text);
+            t.setTextColor(p.text);
         }
-        touchLock.setText(R.string.home_touch_locked);
-        Ui.iconText(touchLock, R.drawable.ic_lock, p.gold, 13);
         softKeys.removeAllViews();
         LinearLayout help = new LinearLayout(this);
         help.setOrientation(LinearLayout.VERTICAL);
@@ -296,7 +291,7 @@ public class Launcher extends KeyActivity {
         item.setGravity(Gravity.CENTER_VERTICAL);
         item.setOnClickListener(click);
         item.setFocusable(false);
-        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(dp(27), dp(20));
+        LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(dp(27), Ui.tall(this, 20));
         kl.setMarginEnd(dp(6));
         if (icon == 0) {
             item.addView(Ui.keyCap(this, "OK", p), kl);
@@ -309,6 +304,8 @@ public class Launcher extends KeyActivity {
             item.addView(iv, kl);
         }
         TextView t = Ui.text(this, getString(label), 12, p.text);
+        // Deux aides par ligne : la moitié de la largeur, moins les marges et la touche dessinée.
+        Ui.fit(t, 12, getResources().getDisplayMetrics().widthPixels / 2 - dp(8 + 9 + 27 + 6 + 2));
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         item.addView(t);
@@ -350,7 +347,7 @@ public class Launcher extends KeyActivity {
         arrangeBar.setVisibility(View.GONE);
         top.addView(arrangeBar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
-        menuView.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(36)));
+        menuView.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.tall(this, 36)));
 
         grid = AppGrid.make(this);
         grid.setOnItemClickListener((p, v, pos, id) -> {
@@ -538,7 +535,7 @@ public class Launcher extends KeyActivity {
             startSafely(new Intent(this, NotificationsActivity.class));
         });
         for (LinearLayout b : new LinearLayout[]{vibrateButton, silentButton, torchButton, notifButton}) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, dp(91), 1f);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, Ui.tall(this, 91), 1f);
             if (row.getChildCount() > 0) lp.setMarginStart(dp(6));
             row.addView(b, lp);
         }
@@ -932,7 +929,6 @@ public class Launcher extends KeyActivity {
         boolean showBadge = Policy.badgeOn(this) && !kosherText.isEmpty();
         badge.setVisibility(showBadge ? View.VISIBLE : View.GONE);
         if (showBadge) badge.setText(kosherText);
-        touchLock.setVisibility(Policy.touchLocked(this) ? View.VISIBLE : View.GONE);
         paintHome();
         softKeys.setVisibility(Policy.softLabels(this) ? View.VISIBLE : View.GONE);
         if (arrangeOnce) endArrange();          // rangement par appui long laissé en cours
@@ -987,7 +983,6 @@ public class Launcher extends KeyActivity {
             handler.post(() -> {
                 boolean hide = Policy.touchLocked(Launcher.this);   // tactile bloqué : rien ne se voit
                 missedView.show(hide ? null : m);
-                touchLock.setVisibility(hide ? View.VISIBLE : View.GONE);
                 agendaView.setText(agenda);
                 agendaView.setVisibility(agenda == null || hide ? View.GONE : View.VISIBLE);
                 int badge = hide ? 0 : m.count;

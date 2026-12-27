@@ -71,6 +71,12 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
         }
     };
 
+    /** Page pleine, déjà écrite en grand : au-delà, les boutons du bas sortiraient de l'écran. */
+    @Override
+    protected float maxTextScale() {
+        return Ui.TEXT_SCALES[1];
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -311,10 +317,12 @@ public class InCallActivity extends KeyActivity implements Calls.Listener {
         String shownName = contact != null ? contact : (number.isEmpty() ? getString(R.string.call_unknown) : number);
         name.setText(contact != null ? shownName : Ui.phone(shownName));
         // Le nom (ou le numéro inconnu) aussi grand que la largeur le permet.
-        name.setTextSize(name.length() > 16 ? 23 : name.length() > 12 ? 27 : 31);
+        int width = getResources().getDisplayMetrics().widthPixels - dp(2 * 8);
+        if (name.length() > 16) name.setTextSize(23);
+        else Ui.fit(name, name.length() > 12 ? 27 : 31, width);
         compactName.setText(name.getText());
         numberLine.setText(contact != null ? Ui.phone(number) : "");
-        numberLine.setTextSize(numberLine.length() > 14 ? 20 : 25);
+        Ui.fit(numberLine, numberLine.length() > 14 ? 20 : 25, width);
         numberLine.setVisibility(contact == null || keypad.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
         if (!number.equals(lastLineFor)) {
             lastLineFor = number;

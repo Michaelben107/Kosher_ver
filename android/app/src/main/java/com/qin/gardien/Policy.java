@@ -702,6 +702,15 @@ final class Policy {
         return Math.max(0, Math.min(2, prefs(c).getInt("icon_size", 0)));
     }
 
+    /** Taille du texte de nos écrans : 0 = petit, 1 = moyen (par défaut), 2 = grand. */
+    static int textSize(Context c) {
+        return Math.max(0, Math.min(2, prefs(c).getInt("text_size", 1)));
+    }
+
+    static void setTextSize(Context c, int size) {
+        prefs(c).edit().putInt("text_size", Math.max(0, Math.min(2, size))).commit();
+    }
+
     static void setIconSize(Context c, int size) {
         prefs(c).edit().putInt("icon_size", Math.max(0, Math.min(2, size))).commit();
     }

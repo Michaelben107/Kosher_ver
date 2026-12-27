@@ -76,7 +76,7 @@ public class ReaderActivity extends KeyActivity {
         top.addView(section, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         place = Ui.text(this, "", 11.5f, SOFT);
         top.addView(place);
-        root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(28)));
+        root.addView(top, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.tall(this, 28)));
         View line = new View(this);
         line.setBackgroundColor(LINE);
         root.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
@@ -108,7 +108,7 @@ public class ReaderActivity extends KeyActivity {
         hint(keys, "\u200E* / #\u200E גודל");
         if (psalm > 0) hint(keys, "◀ ▶ פרק");
         else if (refs != null && refs.size() > 1) hint(keys, "◀ ▶ קטע");
-        root.addView(keys, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(29)));
+        root.addView(keys, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.tall(this, 29)));
         setContentView(root);
 
         if (psalm > 0) showPsalm();

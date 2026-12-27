@@ -34,7 +34,7 @@ final class CallBanner extends LinearLayout {
         who = text(this, R.drawable.ic_call);
         time = Ui.pill(c, "", 0x38000000, Ui.WHITE);
         time.setTextDirection(View.TEXT_DIRECTION_LTR);
-        addView(time, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.dp(c, 22)));
+        addView(time, new LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.tall(c, 22)));
         setFocusable(true);
         setClickable(true);
         setOnClickListener(v -> Calls.openCallScreen(getContext()));
@@ -45,6 +45,7 @@ final class CallBanner extends LinearLayout {
     static void style(LinearLayout v, int color) {
         Context c = v.getContext();
         v.setGravity(Gravity.CENTER_VERTICAL);
+        v.setMinimumHeight(Ui.dp(c, 38 + 2 * Ui.RING));
         v.setBackground(Ui.solidBg(c, color, 11));
         v.setPadding(Ui.dp(c, 9 + Ui.RING), 0, Ui.dp(c, 9 + Ui.RING), 0);
     }

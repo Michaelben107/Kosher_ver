@@ -75,7 +75,7 @@ public class LuachActivity extends KeyActivity {
         tab("אתמול", v -> move(-1), 1);
         tab("היום", v -> goToday(), 0);
         tab("מחר", v -> move(1), -1);
-        root.addView(tabs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(34)));
+        root.addView(tabs, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.tall(this, 34)));
 
         ScrollView scroll = new ScrollView(this);
         Ui.scrollBar(scroll);
@@ -182,7 +182,7 @@ public class LuachActivity extends KeyActivity {
                 line.setPadding(0, 0, 0, dp(5));
                 content.addView(line);
             }
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(23));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.tall(this, 23));
             if (i % 2 == 1) lp.setMarginStart(dp(5));
             line.addView(chips.get(i), lp);
         }
@@ -341,7 +341,7 @@ public class LuachActivity extends KeyActivity {
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         bl.setMarginStart(dp(4));
         row.addView(b, bl);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(46), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.tall(this, 46), 1f);
         lp.bottomMargin = dp(4);
         content.addView(row, lp);
     }
@@ -414,7 +414,7 @@ public class LuachActivity extends KeyActivity {
         t.setTypeface(Ui.medium());
         t.setIncludeFontPadding(false);
         v.addView(t);
-        zmanCard.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(23)));
+        zmanCard.addView(v, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.tall(this, 23)));
     }
 
     @Override

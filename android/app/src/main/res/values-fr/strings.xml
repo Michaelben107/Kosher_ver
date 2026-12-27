@@ -181,7 +181,7 @@
     <string name="photo_none">Aucune photo sur le téléphone</string>
     <string name="set_version">Version %1$d</string>
     <string name="set_look">Apparence et menu</string>
-    <string name="set_look_sub">Fond, icônes, ordre du menu</string>
+    <string name="set_look_sub">Taille du texte, fond, icônes</string>
     <string name="set_apps">Applications</string>
     <string name="set_apps_sub">Dans le menu, dans מתקדם, installer</string>
     <string name="set_net">Internet et filtre</string>
@@ -289,7 +289,6 @@
     <string name="speed_none">Aucune</string>
     <string name="speed_hint">Appeler avec une seule touche</string>
     <string name="speed_hold">Appui long sur %1$s</string>
-    <string name="home_touch_locked">Écran tactile bloqué</string>
     <string name="soft_quick">Réglages rapides</string>
     <string name="menu_count">%1$d applis</string>
     <string name="menu_hold_hint">Appui long : déplacer une appli</string>
@@ -308,6 +307,7 @@
     <string name="pin_type">Tapez le code</string>
     <string name="key_green">Touche verte</string>
     <string name="key_red">Touche rouge</string>
+    <string name="set_text_size">Taille du texte</string>
     <string name="set_theme">Thème</string>
     <string name="theme_night">Nuit</string>
     <string name="theme_day">Jour</string>

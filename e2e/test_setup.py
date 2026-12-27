@@ -434,11 +434,144 @@ def _add_contact(name, phone):
        "--bind", "data2:i:2")
 
 
-def _add_call(number, kind, minutes_ago, duration):
+def _add_call(number, kind, minutes_ago, duration, new=0):
     when = int(time.time() * 1000) - minutes_ago * 60_000
     sh("content", "insert", "--uri", "content://call_log/calls", "--bind", "number:s:" + number,
        "--bind", "type:i:%d" % kind, "--bind", "date:l:%d" % when, "--bind", "duration:l:%d" % duration,
-       "--bind", "new:i:0")
+       "--bind", "new:i:%d" % new)
+
+
+def _set_prefs(**ints):
+    """Réglages écrits directement (l'appli est arrêtée, puis relit le fichier)."""
+    path = "shared_prefs/gardien.xml"
+    sh("am", "force-stop", PKG)
+    xml = sh("run-as", PKG, "cat", path)
+    assert "</map>" in xml, xml[:200]
+    for key, value in ints.items():
+        xml = re.sub(r'\s*<int name="%s"[^>]*/>' % key, "", xml)
+        xml = xml.replace("</map>", '    <int name="%s" value="%d" />\n</map>' % (key, value))
+    data = base64.b64encode(xml.encode()).decode()
+    sh(f"echo {data} | base64 -d | run-as {PKG} sh -c 'cat > {path}'")
+
+
+def _shots_text_sizes():
+    """Accueil (appel manqué, tactile bloqué) et pages principales, en moyen puis en grand."""
+    _add_call("0501234567", 3, 5, 0, new=1)
+    for size, tag in ((1, "moyen"), (2, "grand")):
+        _set_prefs(text_size=size)
+        time.sleep(2)
+        sh("input", "keyevent", "HOME")
+        time.sleep(3)
+        _shot(f"20_{tag}_home_missed")
+        sh("am", "start", "-n", f"{PKG}/.TouchLockActivity")
+        time.sleep(4)
+        _shot(f"21_{tag}_home_locked")
+        sh("am", "start", "-n", f"{PKG}/.TouchLockActivity")
+        time.sleep(3.5)
+        sh("input", "keyevent", "HOME")
+        sh("input", "keyevent", "ENTER")
+        _shot(f"22_{tag}_menu")
+        for n, page in (("23", "DialerActivity"), ("24", "ContactsActivity"), ("25", "HebrewCalendarActivity"),
+                        ("26", "LuachActivity"), ("27", "CallLogActivity")):
+            sh("am", "start", "-W", "-n", f"{PKG}/.{page}")
+            _shot(f"{n}_{tag}_{page}")
+        sh("input", "keyevent", "ENTER")
+        _shot(f"28_{tag}_call_details")
+        sh("am", "start", "-W", "-n", f"{PKG}/.DialerActivity")
+        for d in "0771234567":
+            sh("input", "keyevent", "KEYCODE_" + d)
+        _shot(f"29_{tag}_dialer_number")
+        for mode in ("siddur", "tehillim"):
+            sh("am", "start", "-S", "-W", "-n", f"{PKG}/.SeferActivity", "--es", "mode", mode)
+            _shot(f"30_{tag}_{mode}")
+        sh("input", "keyevent", "ENTER")
+        _shot(f"31_{tag}_reader")
+        _open_look_settings("הגדרות כשר", "מראה ותפריט")
+        _shot(f"32_{tag}_settings")
+        tap_text("גודל הטקסט")
+        _shot(f"33_{tag}_choose")
+        adb("emu", "gsm", "call", "0501234567")
+        time.sleep(4)
+        sh("am", "start", "-n", f"{PKG}/.InCallActivity")
+        sh("input", "keyevent", "CALL")
+        time.sleep(2)
+        _shot(f"34_{tag}_in_call")
+        adb("emu", "gsm", "cancel", "0501234567")
+        time.sleep(3)
+    _set_prefs(text_size=1)
+
+
+def _open_look_settings(settings, look):
+    """Le vrai chemin : composer *#code#, puis « הגדרות כשר », puis « מראה ותפריט »."""
+    sh("am", "start", "-W", "-n", f"{PKG}/.DialerActivity")
+    time.sleep(1)
+    for k in ("STAR", "POUND", "KEYCODE_1", "KEYCODE_2", "KEYCODE_3", "KEYCODE_4", "POUND"):
+        sh("input", "keyevent", k)
+    wait_for(lambda: tap_text(settings), timeout=15, what="הגדרות כשר")
+    wait_for(lambda: tap_text(look), timeout=15, what="page Apparence")
+    time.sleep(1.5)
+
+
+def test_98_text_size_setting():
+    """Réglages → Apparence → taille du texte : le texte grandit tout de suite, et partout."""
+    def height(text):
+        for n in ui_nodes():
+            if n.get("text", "") == text:
+                y = list(map(int, re.findall(r"\d+", n.get("bounds"))))
+                return y[3] - y[1]
+        return 0
+
+    def choose(size):
+        assert wait_for(lambda: tap_text("Text size"), timeout=15, what="ligne « Text size »")
+        time.sleep(1)
+        assert wait_for(lambda: tap_text(size), timeout=15, what=size)
+        time.sleep(2)
+
+    def contact_height():
+        sh("am", "start", "-W", "-n", f"{PKG}/.ContactsActivity")
+        return wait_for(lambda: height("KosherTest"), timeout=15, what="contact affiché")
+
+    _open_look_settings("Kosher settings", "Look and menu")
+    choose("Small")
+    small = height("Text size")
+    choose("Large")
+    large = height("Text size")
+    assert small > 0 and large > small * 1.2, f"le texte n'a pas grandi : {small} -> {large}"
+    big = contact_height()
+    _open_look_settings("Kosher settings", "Look and menu")
+    choose("Medium")
+    assert contact_height() < big, "les autres pages ne suivent pas la taille choisie"
+    sh("input", "keyevent", "HOME")
+
+
+def test_98b_missed_call_in_the_middle_and_no_lock_label():
+    """Accueil : l'appel manqué au milieu ; tactile bloqué, rien n'est écrit."""
+    sh("pm", "grant", PKG, "android.permission.WRITE_CALL_LOG")
+    _add_call("0501234567", 3, 5, 0, new=1)
+    sh("input", "keyevent", "HOME")
+
+    def missed():
+        nodes = ui_nodes()
+        bottom = max(int(re.findall(r"\d+", n.get("bounds"))[3]) for n in nodes)
+        for n in nodes:
+            if "issed call" in n.get("text", ""):
+                y = list(map(int, re.findall(r"\d+", n.get("bounds"))))
+                return (y[1] + y[3]) / 2 / bottom
+        return None
+    where = wait_for(missed, timeout=20, what="appel manqué sur l'accueil")
+    assert 0.2 < where < 0.65, f"appel manqué trop bas : {where:.2f}"
+    sh("am", "start", "-n", f"{PKG}/.TouchLockActivity")
+    try:
+        time.sleep(5)
+        sh("input", "keyevent", "HOME")
+        time.sleep(2)
+        texts = " ".join(n.get("text", "") for n in ui_nodes())
+        assert "locked" not in texts.lower() and "issed call" not in texts, texts
+    finally:
+        sh("am", "start", "-n", f"{PKG}/.TouchLockActivity")
+        time.sleep(3.5)
+        sh("content", "delete", "--uri", "content://call_log/calls", "--where", "new=1")
+    sh("input", "keyevent", "HOME")
 
 
 def test_99_screenshots_qin_size():
@@ -536,6 +669,7 @@ def test_99_screenshots_qin_size():
         _shot("15_in_call_keypad")
         adb("emu", "gsm", "cancel", "0501234567")
         time.sleep(3)
+        _shots_text_sizes()
     except Exception as e:                              # jamais bloquant
         print("captures :", e)
     finally:

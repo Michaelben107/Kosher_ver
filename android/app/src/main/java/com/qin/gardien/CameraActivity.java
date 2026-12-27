@@ -75,6 +75,12 @@ public class CameraActivity extends KeyActivity implements TextureView.SurfaceTe
         return MediaStore.ACTION_IMAGE_CAPTURE.equals(getIntent().getAction());
     }
 
+    /** Page pleine, déjà écrite en grand : au-delà, les boutons du bas sortiraient de l'écran. */
+    @Override
+    protected float maxTextScale() {
+        return Ui.TEXT_SCALES[1];
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);

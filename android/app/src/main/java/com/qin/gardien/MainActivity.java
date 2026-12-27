@@ -81,7 +81,7 @@ public class MainActivity extends KeyActivity {
             return true;
         });
         Ui.linkLabel(pinLabel, pin);
-        col.addView(pin, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(40)));
+        col.addView(pin, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.tall(this, 40)));
 
         Ui.push(col);
         unlock = Ui.addButton(col, getString(R.string.unlock_minutes, (int) (Policy.maintenanceMillis(this) / 60_000L)),

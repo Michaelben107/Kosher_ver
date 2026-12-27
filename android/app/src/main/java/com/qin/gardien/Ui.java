@@ -446,7 +446,7 @@ final class Ui {
     /** Rond avec l'initiale du nom (contacts, appels). */
     static TextView avatar(Context c, String name, int sizeDp) {
         TextView t = new TextView(c);
-        t.setTextSize(sizeDp * 0.42f);
+        t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, sizeDp * 0.48f);   // suit le rond, pas le texte
         t.setIncludeFontPadding(false);
         setAvatar(t, name);
         t.setLayoutParams(new LinearLayout.LayoutParams(dp(c, sizeDp), dp(c, sizeDp)));
@@ -503,7 +503,7 @@ final class Ui {
         if (!TextUtils.isEmpty(title)) {
             LinearLayout h = header(a, title, end);
             h.setPadding(dp(a, 4), 0, dp(a, 4), 0);
-            col.addView(h, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(a, 36)));
+            col.addView(h, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, tall(a, 36)));
         }
         if (subtitle != null) note(col, subtitle);
         a.setContentView(scroll);
@@ -515,7 +515,7 @@ final class Ui {
         LinearLayout h = new LinearLayout(c);
         h.setGravity(Gravity.CENTER_VERTICAL);
         h.setPadding(dp(c, 12), 0, dp(c, 12), 0);
-        h.setMinimumHeight(dp(c, 36));
+        h.setMinimumHeight(tall(c, 36));
         h.addView(title(c, title), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView e = text(c, end == null ? "" : end, 12, SUB);
         e.setSingleLine(true);
@@ -882,7 +882,7 @@ final class Ui {
         Button b = button(c, text, color);
         boolean plain = color == SURFACE || color == SURFACE_HI;
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(c, plain ? 40 : 40 + 2 * RING));
+                tall(c, plain ? 40 : 40 + 2 * RING));
         lp.topMargin = dp(c, plain ? 6 : 2);
         parent.addView(b, lp);
         return b;
@@ -948,7 +948,7 @@ final class Ui {
         row.addView(e, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView chip = pill(c, "", container(ACCENT), ACCENT);
         chip.setPadding(dp(c, 8), 0, dp(c, 8), 0);
-        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(c, 22));
+        LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, tall(c, 22));
         cp.setMarginStart(dp(c, 4));
         row.addView(chip, cp);
         ImageView kb = new ImageView(c);
@@ -975,7 +975,7 @@ final class Ui {
         in.view.setMinimumHeight(dp(c, 50));
         in.edit.setTextSize(20);
         in.chip.setTextSize(16);
-        in.chip.getLayoutParams().height = dp(c, 28);
+        in.chip.getLayoutParams().height = tall(c, 28);
         for (int i = 0; i < in.view.getChildCount(); i++) {
             View v = in.view.getChildAt(i);
             if (!(v instanceof ImageView)) continue;
@@ -1271,6 +1271,29 @@ final class Ui {
     static boolean isOk(int keyCode) {
         return keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER
                 || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER;
+    }
+
+    /** Agrandissement du texte : petit, moyen, grand. */
+    static final float[] TEXT_SCALES = {1f, 1.15f, 1.35f};
+    /** Taille de texte du téléphone pour laquelle les hauteurs en dp ont été dessinées. */
+    private static final float DESIGN_FONT_SCALE = 1.15f;
+
+    static float textScale(int size) {
+        return TEXT_SCALES[Math.max(0, Math.min(TEXT_SCALES.length - 1, size))];
+    }
+
+    /** Hauteur en dp d'une ligne de texte : elle grandit avec le texte, pour ne jamais le couper. */
+    static int tall(Context c, float v) {
+        return dp(c, v * Math.max(1f, c.getResources().getConfiguration().fontScale / DESIGN_FONT_SCALE));
+    }
+
+    /** Écrit en « sp », ou plus petit si le texte ne tient pas dans la largeur. */
+    static void fit(TextView t, float sp, int widthPx) {
+        t.setTextSize(sp);
+        float w = t.getPaint().measureText(t.getText().toString());
+        if (widthPx > 0 && w > widthPx) {
+            t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, t.getTextSize() * widthPx / w * 0.98f);
+        }
     }
 
     static int dp(Context c, float v) {

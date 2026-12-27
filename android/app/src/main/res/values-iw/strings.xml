@@ -181,7 +181,7 @@
     <string name="photo_none">אין תמונות בטלפון</string>
     <string name="set_version">גרסה %1$d</string>
     <string name="set_look">מראה ותפריט</string>
-    <string name="set_look_sub">רקע, אייקונים, סידור התפריט</string>
+    <string name="set_look_sub">גודל הטקסט, רקע, אייקונים</string>
     <string name="set_apps">אפליקציות</string>
     <string name="set_apps_sub">מה בתפריט, מה במתקדם, התקנה</string>
     <string name="set_net">אינטרנט וסינון</string>
@@ -289,7 +289,6 @@
     <string name="speed_none">ללא</string>
     <string name="speed_hint">התקשרות במקש אחד</string>
     <string name="speed_hold">לחיצה ארוכה על %1$s</string>
-    <string name="home_touch_locked">מסך המגע נעול</string>
     <string name="soft_quick">הגדרות מהירות</string>
     <string name="menu_count">%1$d יישומים</string>
     <string name="menu_hold_hint">לחיצה ארוכה: הזזת יישום</string>
@@ -308,6 +307,7 @@
     <string name="pin_type">הקישו את הקוד</string>
     <string name="key_green">מקש ירוק</string>
     <string name="key_red">מקש אדום</string>
+    <string name="set_text_size">גודל הטקסט</string>
     <string name="set_theme">ערכת נושא</string>
     <string name="theme_night">לילה</string>
     <string name="theme_day">יום</string>

@@ -44,6 +44,12 @@ public class DialerActivity extends KeyActivity {
         }
     };
 
+    /** Page pleine, déjà écrite en grand : au-delà, les boutons du bas sortiraient de l'écran. */
+    @Override
+    protected float maxTextScale() {
+        return Ui.TEXT_SCALES[1];
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
@@ -226,7 +232,8 @@ public class DialerActivity extends KeyActivity {
         boolean none = number.length() == 0;
         display.setText(none ? getString(R.string.dial_hint) : Ui.phone(number.toString()));
         int len = display.length();                 // aussi grand que la ligne le permet
-        display.setTextSize(none ? 22 : len <= 12 ? 34 : len <= 16 ? 26 : 20);
+        if (none || len > 16) display.setTextSize(none ? 22 : 20);
+        else Ui.fit(display, len <= 12 ? 34 : 26, getResources().getDisplayMetrics().widthPixels - dp(2 * 8 + 2 * 4 + 46));
         display.setTextColor(none ? Ui.SUB : Ui.TEXT);
         display.setTextDirection(none ? View.TEXT_DIRECTION_LOCALE : View.TEXT_DIRECTION_LTR);
         String name = number.length() >= 7 ? Calls.contactName(this, number.toString()) : null;

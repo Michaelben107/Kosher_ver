@@ -99,6 +99,13 @@ public class AdvancedSettingsActivity extends KeyActivity {
         Ui.section(col, getString(R.string.set_theme));
         Ui.Row first = Ui.row(col, R.drawable.ic_palette, Ui.ACCENT, getString(R.string.set_theme),
                 getString(Ui.day ? R.string.theme_day : R.string.theme_night)).chevron().onClick(v -> chooseTheme());
+        String[] sizes = {getString(R.string.adv_small), getString(R.string.adv_medium), getString(R.string.adv_large)};
+        Ui.row(col, R.drawable.ic_title, Ui.BLUE, getString(R.string.set_text_size), sizes[Policy.textSize(this)]).chevron()
+                .onClick(v -> Ui.choose(this, getString(R.string.set_text_size), sizes, Policy.textSize(this), w -> {
+                    if (w == Policy.textSize(this)) return;
+                    Policy.setTextSize(this, w);
+                    recreate();                // on voit tout de suite la nouvelle taille
+                }));
 
         Ui.section(col, getString(R.string.set_backgrounds));
         Ui.row(col, R.drawable.ic_image, Ui.PURPLE, getString(R.string.set_menu_bg),
@@ -107,7 +114,6 @@ public class AdvancedSettingsActivity extends KeyActivity {
                 getString(R.string.set_home_bg_sub)).chevron().onClick(v -> chooseHomeBg());
 
         Ui.section(col, getString(R.string.set_menu));
-        String[] sizes = {getString(R.string.adv_small), getString(R.string.adv_medium), getString(R.string.adv_large)};
         Ui.row(col, R.drawable.ic_apps, Ui.TEAL, getString(R.string.adv_icon_size), sizes[Policy.iconSize(this)]).chevron()
                 .onClick(v -> Ui.choose(this, getString(R.string.adv_icon_size), sizes, Policy.iconSize(this), w -> {
                     Policy.setIconSize(this, w);

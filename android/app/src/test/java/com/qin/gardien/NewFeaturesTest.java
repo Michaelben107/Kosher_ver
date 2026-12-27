@@ -483,4 +483,13 @@ public class NewFeaturesTest {
             }
         }
     }
+
+    @Test
+    public void textSizesGrowAndStayInBounds() {
+        assertEquals(1f, Ui.textScale(0), 0f);
+        assertTrue(Ui.textScale(1) > Ui.textScale(0));
+        assertTrue(Ui.textScale(2) > Ui.textScale(1));
+        assertEquals(Ui.textScale(0), Ui.textScale(-1), 0f);     // réglage abîmé : pas de plantage
+        assertEquals(Ui.textScale(2), Ui.textScale(9), 0f);
+    }
 }

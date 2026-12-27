@@ -27,6 +27,12 @@ public class PinActivity extends KeyActivity {
     private LinearLayout dots;
     private TextView message;
 
+    /** Page pleine, déjà écrite en grand : au-delà, les boutons du bas sortiraient de l'écran. */
+    @Override
+    protected float maxTextScale() {
+        return Ui.TEXT_SCALES[1];
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);

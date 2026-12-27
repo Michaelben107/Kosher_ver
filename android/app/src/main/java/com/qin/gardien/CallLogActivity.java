@@ -77,7 +77,7 @@ public class CallLogActivity extends KeyActivity {
 
         CallBanner back = new CallBanner(this);
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                dp(38 + 2 * Ui.RING));
+                Ui.tall(this, 38 + 2 * Ui.RING));
         bl.setMargins(dp(4), 0, dp(4), 0);
         root.addView(back, bl);
 
@@ -103,7 +103,7 @@ public class CallLogActivity extends KeyActivity {
         Ui.iconText(dial, R.drawable.ic_dialpad, Ui.ACCENT, 23);
         dial.setFocusable(false);
         dial.setOnClickListener(v -> startActivity(new Intent(this, DialerActivity.class)));
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(44));
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.tall(this, 44));
         dl.setMargins(dp(8), dp(5), dp(8), dp(8));
         root.addView(dial, dl);
         setContentView(root);

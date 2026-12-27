@@ -165,7 +165,7 @@ final class AppGrid {
         h.setGravity(Gravity.CENTER);
         h.setPadding(dp(c, 8), dp(c, 4), dp(c, 8), dp(c, 9));
         if (key != null) {
-            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, dp(c, 19));
+            LinearLayout.LayoutParams kl = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Ui.tall(c, 19));
             kl.setMarginEnd(dp(c, 6));
             h.addView(Ui.keyCap(c, key, p), kl);
         }

@@ -16,8 +16,25 @@ public abstract class KeyActivity extends Activity {
     /** L'appui a coupé un appel : on avale aussi ses répétitions et son relâchement. */
     private boolean redConsumed;
 
-    /** Thème avec lequel la page a été construite. */
+    /** Thème et taille du texte avec lesquels la page a été construite. */
     private boolean builtDay;
+    private int builtText;
+
+    /** Taille du texte choisie dans les réglages, en plus de celle du téléphone. */
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(base);
+        builtText = Policy.textSize(base);
+        android.content.res.Configuration bigger = new android.content.res.Configuration();
+        bigger.fontScale = base.getResources().getConfiguration().fontScale
+                * Math.min(Ui.textScale(builtText), maxTextScale());
+        applyOverrideConfiguration(bigger);
+    }
+
+    /** Plus grand agrandissement que la page supporte sans que ses boutons sortent de l'écran. */
+    protected float maxTextScale() {
+        return Ui.TEXT_SCALES[2];
+    }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -38,7 +55,8 @@ public abstract class KeyActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (builtDay != Ui.isDay(this)) recreate();      // le thème a changé pendant que la page attendait
+        // Le thème ou la taille du texte a changé pendant que la page attendait.
+        if (builtDay != Ui.isDay(this) || builtText != Policy.textSize(this)) recreate();
     }
 
     @Override
