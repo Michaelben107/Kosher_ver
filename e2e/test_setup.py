@@ -441,25 +441,18 @@ def _add_call(number, kind, minutes_ago, duration, new=0):
        "--bind", "new:i:%d" % new)
 
 
-def _set_prefs(**ints):
-    """Réglages écrits directement (l'appli est arrêtée, puis relit le fichier)."""
-    path = "shared_prefs/gardien.xml"
-    sh("am", "force-stop", PKG)
-    xml = sh("run-as", PKG, "cat", path)
-    assert "</map>" in xml, xml[:200]
-    for key, value in ints.items():
-        xml = re.sub(r'\s*<int name="%s"[^>]*/>' % key, "", xml)
-        xml = xml.replace("</map>", '    <int name="%s" value="%d" />\n</map>' % (key, value))
-    data = base64.b64encode(xml.encode()).decode()
-    sh(f"echo {data} | base64 -d | run-as {PKG} sh -c 'cat > {path}'")
-
-
 def _shots_text_sizes():
     """Accueil (appel manqué, tactile bloqué) et pages principales, en moyen puis en grand."""
-    _add_call("0501234567", 3, 5, 0, new=1)
-    for size, tag in ((1, "moyen"), (2, "grand")):
-        _set_prefs(text_size=size)
+    for size, tag in (("בינוני", "moyen"), ("גדול", "grand")):
+        # Par les réglages : l'appli propriétaire du téléphone ne peut pas être arrêtée pour relire un fichier.
+        _open_look_settings("הגדרות כשר", "מראה ותפריט")
+        _shot(f"33_{tag}_settings")
+        assert tap_text("גודל הטקסט")
+        _shot(f"34_{tag}_choose")
+        assert tap_text(size)
         time.sleep(2)
+        _shot(f"35_{tag}_settings_after")
+        _add_call("0501234567", 3, 5, 0, new=1)
         sh("input", "keyevent", "HOME")
         time.sleep(3)
         _shot(f"20_{tag}_home_missed")
@@ -496,21 +489,13 @@ def _shots_text_sizes():
         _shot(f"32_{tag}_in_call")
         adb("emu", "gsm", "cancel", "0501234567")
         time.sleep(3)
-        try:
-            _open_look_settings("הגדרות כשר", "מראה ותפריט")
-            _shot(f"33_{tag}_settings")
-            tap_text("גודל הטקסט")
-        except Exception as e:                          # noqa: BLE001 - jamais bloquant, mais visible
-            import warnings
-            warnings.warn(f"captures des réglages ({tag}) : {e}")
-        _shot(f"34_{tag}_choose")
-    _set_prefs(text_size=1)
 
 
 def _open_look_settings(settings, look):
     """Le vrai chemin : composer *#code#, puis « הגדרות כשר », puis « מראה ותפריט »."""
     sh("am", "start", "-W", "-n", f"{PKG}/.DialerActivity")
     time.sleep(1)
+    sh("input", "keyevent", *["DEL"] * 20)           # un numéro déjà tapé
     for k in ("STAR", "POUND", "KEYCODE_1", "KEYCODE_2", "KEYCODE_3", "KEYCODE_4", "POUND"):
         sh("input", "keyevent", k)
     wait_for(lambda: tap_text(settings), timeout=15, what="הגדרות כשר")
