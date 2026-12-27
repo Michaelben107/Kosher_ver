@@ -447,7 +447,7 @@ def test_10c_claude_page_is_guarded():
     wait_for(lambda: "ClaudeActivity" not in current_focus(), timeout=15, what="retour à l'accueil depuis Claude")
 
 
-def test_10d_claude_login_link_opens_our_page():
+def test_10d_claude_login_link_opens_our_page(capfd):
     sh("am", "start", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE",
        "-d", "https://claude.ai/login")
     wait_for(lambda: "ClaudeActivity" in current_focus(), timeout=15, what="lien Claude dans notre page")
@@ -455,6 +455,8 @@ def test_10d_claude_login_link_opens_our_page():
         time.sleep(20)
         os.makedirs(SHOTS, exist_ok=True)
         _shot("00_claude_login")
+        with capfd.disabled():                       # ce que claude.ai affiche vraiment (pour le journal)
+            print("\nPAGE CLAUDE :", _screen_text()[:1500])
     sh("input", "keyevent", "3")
 
 
