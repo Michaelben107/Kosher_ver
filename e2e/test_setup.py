@@ -484,20 +484,26 @@ def _shots_text_sizes():
         for mode in ("siddur", "tehillim"):
             sh("am", "start", "-S", "-W", "-n", f"{PKG}/.SeferActivity", "--es", "mode", mode)
             _shot(f"30_{tag}_{mode}")
+        sh("input", "keyevent", "ENTER")             # la 1re touche quitte seulement le mode tactile
+        time.sleep(1)
         sh("input", "keyevent", "ENTER")
         _shot(f"31_{tag}_reader")
-        _open_look_settings("הגדרות כשר", "מראה ותפריט")
-        _shot(f"32_{tag}_settings")
-        tap_text("גודל הטקסט")
-        _shot(f"33_{tag}_choose")
         adb("emu", "gsm", "call", "0501234567")
         time.sleep(4)
         sh("am", "start", "-n", f"{PKG}/.InCallActivity")
         sh("input", "keyevent", "CALL")
         time.sleep(2)
-        _shot(f"34_{tag}_in_call")
+        _shot(f"32_{tag}_in_call")
         adb("emu", "gsm", "cancel", "0501234567")
         time.sleep(3)
+        try:
+            _open_look_settings("הגדרות כשר", "מראה ותפריט")
+            _shot(f"33_{tag}_settings")
+            tap_text("גודל הטקסט")
+        except Exception as e:                          # noqa: BLE001 - jamais bloquant, mais visible
+            import warnings
+            warnings.warn(f"captures des réglages ({tag}) : {e}")
+        _shot(f"34_{tag}_choose")
     _set_prefs(text_size=1)
 
 
@@ -671,7 +677,8 @@ def test_99_screenshots_qin_size():
         time.sleep(3)
         _shots_text_sizes()
     except Exception as e:                              # jamais bloquant
-        print("captures :", e)
+        import warnings
+        warnings.warn(f"captures : {e}")
     finally:
         sh("wm", "size", "reset")
         sh("wm", "density", "reset")

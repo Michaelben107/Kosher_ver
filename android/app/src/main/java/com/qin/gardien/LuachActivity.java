@@ -341,7 +341,7 @@ public class LuachActivity extends KeyActivity {
         LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f);
         bl.setMarginStart(dp(4));
         row.addView(b, bl);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.tall(this, 46), 1f);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Ui.tall(this, 52), 1f);
         lp.bottomMargin = dp(4);
         content.addView(row, lp);
     }

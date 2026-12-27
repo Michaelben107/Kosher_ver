@@ -974,6 +974,11 @@ final class Ui {
         Context c = in.view.getContext();
         in.view.setMinimumHeight(dp(c, 50));
         in.edit.setTextSize(20);
+        // L'indication reste entière dans le champ, même quand le texte tapé est très grand.
+        float scale = Math.min(1f, 1.1f / c.getResources().getConfiguration().fontScale);
+        android.text.SpannableString hint = new android.text.SpannableString(in.edit.getHint());
+        hint.setSpan(new android.text.style.RelativeSizeSpan(scale), 0, hint.length(), 0);
+        in.edit.setHint(hint);
         in.chip.setTextSize(16);
         in.chip.getLayoutParams().height = tall(c, 28);
         for (int i = 0; i < in.view.getChildCount(); i++) {
