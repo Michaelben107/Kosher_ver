@@ -3,7 +3,6 @@ package com.qin.gardien;
 import android.app.Activity;
 import android.content.Context;
 import android.os.Bundle;
-import android.widget.Toast;
 
 /**
  * « נעילת מגע » : bloque / débloque l'écran tactile et le volet du haut, puis disparaît.
@@ -18,9 +17,9 @@ public class TouchLockActivity extends Activity {
         finish();
     }
 
-    /** Bloque ou débloque le tactile ; un petit message dit ce qui s'est passé. */
     private static long last;
 
+    /** Bloque ou débloque le tactile sans rien écrire à l'écran : personne ne doit le savoir. */
     static void toggle(Context c) {
         if (Policy.isOwner(c) && !Policy.setupDone(c)) return;
         long now = android.os.SystemClock.elapsedRealtime();
@@ -28,8 +27,6 @@ public class TouchLockActivity extends Activity {
         last = now;
         boolean lock = !Policy.lockedMode(c);
         Policy.setPref(c, "locked_mode", lock);
-        Toast.makeText(c.getApplicationContext(), lock ? R.string.secret_locked_on : R.string.secret_locked_off,
-                Toast.LENGTH_SHORT).show();
         Calls.diag(lock ? "tactile bloqué" : "tactile débloqué");
     }
 }

@@ -29,10 +29,18 @@ final class MissedBanner extends LinearLayout {
         setVisibility(GONE);
     }
 
-    /** Sur l'accueil il y a la place : le nom passe à la ligne au lieu d'être coupé. */
-    void twoLines() {
+    /** Accueil : en grand, pour le voir tout de suite ; un nom long passe à la ligne au lieu d'être coupé. */
+    void big() {
+        Context c = getContext();
+        who.setTextSize(19);
         who.setSingleLine(false);
         who.setMaxLines(2);
+        time.setTextSize(16);
+        int icon = Ui.dp(c, 28);
+        getChildAt(0).getLayoutParams().width = icon;
+        getChildAt(0).getLayoutParams().height = icon;
+        setMinimumHeight(Ui.dp(c, 60 + 2 * Ui.RING));
+        setPadding(getPaddingLeft(), Ui.dp(c, 4 + Ui.RING), getPaddingRight(), Ui.dp(c, 4 + Ui.RING));
     }
 
     void show(Calls.Missed m) {

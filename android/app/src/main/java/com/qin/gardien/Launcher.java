@@ -195,7 +195,7 @@ public class Launcher extends KeyActivity {
         homeView.addView(callBanner, bannerParams());
         // Appel manqué : au milieu de l'accueil, sous la date (touche verte ou toucher = journal d'appels)
         missedView = new MissedBanner(this);
-        missedView.twoLines();
+        missedView.big();
         missedView.setFocusable(false);
         homeView.addView(missedView, bannerParams());
 

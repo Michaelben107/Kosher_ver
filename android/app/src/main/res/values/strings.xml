@@ -242,8 +242,6 @@
     <string name="secret_touch_off">Touch screen unblocked</string>
     <string name="secret_locked_title">Locked mode</string>
     <string name="secret_locked_sub">Touch screen and top shade are blocked. To switch: hold the side key, or dial the code</string>
-    <string name="secret_locked_on">Touch blocked 🔒</string>
-    <string name="secret_locked_off">Touch is back</string>
     <string name="secret_adv_menu_title">Show מתקדם in the menu</string>
     <string name="secret_adv_menu_sub">Off: מתקדם is hidden. To open it: dial your code between *# and #</string>
     <string name="secret_touch_code">Touch screen code</string>

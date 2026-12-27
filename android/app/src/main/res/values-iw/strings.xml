@@ -242,8 +242,6 @@
     <string name="secret_touch_off">מסך המגע פתוח</string>
     <string name="secret_locked_title">מצב נעול</string>
     <string name="secret_locked_sub">מסך המגע והווילון חסומים. להחלפה: לחיצה ארוכה על המקש בצד, או חיוג הקוד</string>
-    <string name="secret_locked_on">המגע נחסם 🔒</string>
-    <string name="secret_locked_off">המגע חזר</string>
     <string name="secret_adv_menu_title">להציג את מתקדם בתפריט</string>
     <string name="secret_adv_menu_sub">כבוי: מתקדם מוסתר. לפתיחה: לחייג את הקוד שלך</string>
     <string name="secret_touch_code">קוד למסך המגע</string>
