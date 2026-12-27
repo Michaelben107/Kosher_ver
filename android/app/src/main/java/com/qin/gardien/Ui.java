@@ -1170,8 +1170,12 @@ final class Ui {
 
     /** Taper un texte (ex. le texte du badge). */
     static Dialog prompt(Activity a, String title, String initial, OnText onText) {
+        return prompt(a, title, initial, MultiTap.HEBREW, onText);
+    }
+
+    static Dialog prompt(Activity a, String title, String initial, int mode, OnText onText) {
         LinearLayout col = dialogColumn(a, title);
-        TextInput in = textInput(a, "", InputType.TYPE_CLASS_TEXT, MultiTap.HEBREW);
+        TextInput in = textInput(a, "", InputType.TYPE_CLASS_TEXT, mode);
         EditText e = in.edit;
         e.setText(initial);
         col.addView(in.view, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,

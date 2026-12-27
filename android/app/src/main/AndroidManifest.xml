@@ -390,6 +390,24 @@
             android:theme="@android:style/Theme.Material.NoActionBar"
             android:label="@string/luach_app" />
 
+        <!-- « Claude » : une page limitée à claude.ai. Le filtre de lien sert au lien de connexion reçu
+             par e-mail (provision.py l'autorise ; ce n'est pas un navigateur : un seul site). -->
+        <activity
+            android:screenOrientation="portrait"
+            android:name=".ClaudeActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:configChanges="keyboard|keyboardHidden|navigation"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:label="@string/claude_app">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="claude.ai" />
+            </intent-filter>
+        </activity>
+
         <!-- סידור עדות המזרח et תהילים (textes Sefaria, gardés sur le téléphone) -->
         <activity
             android:screenOrientation="portrait"

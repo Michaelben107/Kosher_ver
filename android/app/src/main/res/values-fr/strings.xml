@@ -327,4 +327,10 @@
     <string name="speed_pick">Choisissez un contact pour la touche %1$s</string>
     <string name="recordings">Enregistrements</string>
     <string name="events_none">Aucun rendez-vous</string>
+    <string name="claude_app">Claude</string>
+    <string name="adv_claude_menu">Claude dans le menu</string>
+    <string name="claude_loading">Claude s’ouvre…</string>
+    <string name="claude_offline">Pas de connexion. Appuyez sur OK pour réessayer.</string>
+    <string name="claude_only">Ici, seul Claude s’ouvre</string>
+    <string name="claude_write">Écrire à Claude</string>
 </resources>

@@ -20,8 +20,8 @@ final class MultiTap {
     static final int HEBREW = 0, LATIN = 1, DIGITS = 2;
     static final long DELAY = 1000;
 
-    private static final String[] HEB = {" ", ".,?!-'", "דהו", "אבג", "מנםן", "יכלך", "זחט", "רשת", "צקץ", "סעפף"};
-    private static final String[] LAT = {" ", ".,?!-'", "abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"};
+    private static final String[] HEB = {" ", ".,?!-'@", "דהו", "אבג", "מנםן", "יכלך", "זחט", "רשת", "צקץ", "סעפף"};
+    private static final String[] LAT = {" ", ".,?!-'@", "abc", "def", "ghi", "jkl", "mno", "pqrs", "tuv", "wxyz"};
 
     interface Listener {
         void onModeChanged(int mode);

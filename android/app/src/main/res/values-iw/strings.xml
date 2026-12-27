@@ -327,4 +327,10 @@
     <string name="speed_pick">בחרו איש קשר למקש %1$s</string>
     <string name="recordings">הקלטות</string>
     <string name="events_none">אין אירועים</string>
+    <string name="claude_app">Claude</string>
+    <string name="adv_claude_menu">Claude בתפריט</string>
+    <string name="claude_loading">Claude נפתח…</string>
+    <string name="claude_offline">אין חיבור. לחצו OK כדי לנסות שוב.</string>
+    <string name="claude_only">כאן נפתח רק Claude</string>
+    <string name="claude_write">כתיבה ל-Claude</string>
 </resources>

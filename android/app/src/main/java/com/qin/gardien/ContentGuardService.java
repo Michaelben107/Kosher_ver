@@ -134,7 +134,9 @@ public class ContentGuardService extends AccessibilityService {
                 }
             }
         }
-        if (pkg.isEmpty() || exempt.contains(pkg) || trusted(pkg)) return;
+        // Nos écrans ne sont pas surveillés, sauf la page Claude : son texte vient d'Internet.
+        boolean claude = ClaudeActivity.front && getPackageName().equals(pkg);
+        if (pkg.isEmpty() || (exempt.contains(pkg) && !claude) || trusted(pkg)) return;
 
         long now = System.currentTimeMillis();
         if (now - lastScan < MIN_INTERVAL_MS) return;
@@ -149,7 +151,10 @@ public class ContentGuardService extends AccessibilityService {
             AccessibilityNodeInfo root = getRootInActiveWindow();
             if (root != null) hit = scanTree(root, words, new int[]{MAX_NODES});
         }
-        if (hit != null) block();
+        if (hit != null) {
+            if (claude) ClaudeActivity.startOver = true;
+            block();
+        }
     }
 
     @Override

@@ -59,6 +59,7 @@ public class Launcher extends KeyActivity {
     static final String ITEM_CONTACTS = "@contacts";
     static final String ITEM_CAMERA = "@camera";
     static final String ITEM_GALLERY = "@gallery";
+    static final String ITEM_CLAUDE = "@claude";
     /** Extra : ouvrir le menu en mode « bouger ». */
     static final String EXTRA_ARRANGE = "arrange";
     /** Répertoire sans Google, ouvert par la touche « chat ». */
@@ -1075,6 +1076,9 @@ public class Launcher extends KeyActivity {
         // Caméra et galerie simples (celles d'origine sont cachées : elles permettaient de partager)
         list.add(new AppGrid.Item(ITEM_CAMERA, getString(R.string.camera_app), getDrawable(R.drawable.ic_camera_app), Ui.PINK));
         list.add(new AppGrid.Item(ITEM_GALLERY, getString(R.string.gallery_app), getDrawable(R.drawable.ic_gallery_app), Ui.SKY));
+        if (Policy.claudeInMenu(this)) {
+            list.add(new AppGrid.Item(ITEM_CLAUDE, getString(R.string.claude_app), getDrawable(R.drawable.ic_spark), Ui.ORANGE));
+        }
         if (Policy.notifInMenu(this)) {
             list.add(new AppGrid.Item(ITEM_NOTIFS, getString(R.string.notifications),
                     getDrawable(R.drawable.ic_bell), Ui.RED));
@@ -1117,6 +1121,10 @@ public class Launcher extends KeyActivity {
         }
         if (ITEM_GALLERY.equals(a.pkg)) {
             startSafely(new Intent(this, GalleryActivity.class));
+            return;
+        }
+        if (ITEM_CLAUDE.equals(a.pkg)) {
+            startSafely(new Intent(this, ClaudeActivity.class));
             return;
         }
         if (ITEM_SIDDUR.equals(a.pkg) || ITEM_TEHILLIM.equals(a.pkg)) {

@@ -1122,6 +1122,7 @@ final class Policy {
             "moovitapp.com", "moovit.com", "moovit.co.il",                       // Moovit (horaires de bus)
             "kavim-t.co.il", "kavim-t.com", "kavim.co.il",                        // Kavim (bus) : kavim-t.co.il renvoie vers kavim-t.com
             "chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com",   // ChatGPT (appli)
+            "claude.ai", "claude.com", "anthropic.com",                            // « Claude » (ClaudeActivity)
             "challenges.cloudflare.com", "cdn.auth0.com",
             "duokanbox.com", "mi.com", "xiaomi.com", "xiaomi.net", "miui.com",     // Mi télécommande (codes des appareils)
             "mi-img.com",
@@ -1200,6 +1201,9 @@ final class Policy {
 
     /** « סידור » (עדות המזרח) et « תהילים » dans le menu. */
     static boolean seferInMenu(Context c) { return pref(c, "sefer_menu", true); }
+
+    /** « Claude » (une page limitée à claude.ai) dans le menu. */
+    static boolean claudeInMenu(Context c) { return pref(c, "claude_menu", true); }
 
     static final String[] PHONE_PERMISSIONS = {
             "android.permission.CALL_PHONE", "android.permission.READ_CALL_LOG",

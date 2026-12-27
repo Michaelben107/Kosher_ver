@@ -174,6 +174,8 @@ def provision(apk: str, pin: str, launch_setup: bool = True) -> None:
     sh("settings", "put", "secure", "incall_power_button_behavior", "2")
     # touche du côté, appui long : bloque / débloque le tactile (raccourci du Qin : [nom, appli, page])
     sh("settings", "put", "system", "duoqin_qs_app", f"'{SIDE_KEY}'")
+    # lien de connexion de Claude (reçu par e-mail) : il s'ouvre dans notre page « Claude »
+    sh("pm", "set-app-links-user-selection", "--user", "0", "--package", PKG, "true", "claude.ai")
     # barre du haut : cacher les icônes réseau / Wi-Fi
     sh("pm", "grant", PKG, "android.permission.WRITE_SECURE_SETTINGS")
     sh("settings", "put", "secure", "icon_blacklist", "rotate,headset,wifi,vpn,airplane,ethernet,data_saver,hotspot,zen")

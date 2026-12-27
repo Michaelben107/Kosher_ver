@@ -327,4 +327,10 @@
     <string name="speed_pick">Choose a contact for key %1$s</string>
     <string name="recordings">Recordings</string>
     <string name="events_none">No events</string>
+    <string name="claude_app">Claude</string>
+    <string name="adv_claude_menu">Claude in the menu</string>
+    <string name="claude_loading">Loading Claude…</string>
+    <string name="claude_offline">No connection. Press OK to try again.</string>
+    <string name="claude_only">Only Claude opens here</string>
+    <string name="claude_write">Write to Claude</string>
 </resources>

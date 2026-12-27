@@ -230,6 +230,19 @@ public class NewFeaturesTest {
         assertFalse(by.get("org.fossify.contacts").byDefault);
     }
 
+    // ---------------------------------------------------------- Claude
+
+    @Test
+    public void claudePageOpensOnlyClaude() {
+        for (String d : ClaudeActivity.SITES) assertTrue(d, FilterVpnService.matches(d, Policy.KOSHER_DOMAINS));
+        assertTrue(ClaudeActivity.allowedPage(ClaudeActivity.HOME));
+        assertTrue(ClaudeActivity.allowedPage("https://claude.ai/magic-link#abc:def"));
+        String[] no = {null, "", "http://claude.ai/", "https://claude.ai.evil.com/", "https://evil.com/claude.ai",
+                "https://claude.ai@evil.com/", "https://notclaude.ai/", "javascript:alert(1)", "file:///sdcard/x",
+                "intent://claude.ai/#Intent;end", "https://www.google.com/"};
+        for (String u : no) assertFalse(String.valueOf(u), ClaudeActivity.allowedPage(u));
+    }
+
     // ---------------------------------------------------------- Clalit, Leumi, max
 
     @Test
@@ -237,7 +250,7 @@ public class NewFeaturesTest {
         String[] ok = {"www.clalit.co.il", "e-services.clalit.co.il",
                 "www.leumi.co.il", "hb2.bankleumi.co.il", "online.max.co.il", "www.leumi-card.co.il"};
         for (String d : ok) assertTrue(d, FilterVpnService.matches(d, Policy.KOSHER_DOMAINS));
-        assertFalse(FilterVpnService.matches("claude.ai", Policy.KOSHER_DOMAINS));
+        assertFalse(FilterVpnService.matches("example.org", Policy.KOSHER_DOMAINS));
         assertFalse(FilterVpnService.matches("clalit.co.il.evil.com", Policy.KOSHER_DOMAINS));
     }
 

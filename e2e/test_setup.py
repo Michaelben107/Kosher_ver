@@ -406,6 +406,58 @@ def test_10_content_guard_leaves_normal_text():
     sh("input", "keyevent", "3")
 
 
+CLAUDE_HTML = ("<meta name=viewport content='width=device-width'><body style='margin:0;background:white'>"
+               "<form onsubmit=\"document.getElementById('o').textContent='recu:'+t.value;return false\">"
+               "<textarea id=t style='width:98%;height:85vh'></textarea><button aria-label=Send>GO</button>"
+               "<p id=o>vide</p></form>")
+
+
+def _claude(html):
+    sh("am", "start", "-W", "-n", f"{PKG}/.ClaudeActivity", "--es", "html", "'" + html.replace("'", "'\\''") + "'")
+    time.sleep(5)
+
+
+def _screen_text():
+    return " ".join(n.get("text", "") for n in ui_nodes())
+
+
+def test_10b_claude_page_with_keys_only():
+    """Pointeur, saisie aux touches puis envoi, sans toucher l'écran."""
+    sh("input", "keyevent", "224")
+    _claude(CLAUDE_HTML)
+    assert "ClaudeActivity" in current_focus()
+    sh("input", "keyevent", "ENTER")                 # le pointeur est au milieu : le champ
+    time.sleep(3)
+    for k in ("KEYCODE_2", "KEYCODE_5"):             # hébreu par défaut
+        sh("input", "keyevent", k)
+        time.sleep(1.2)
+    sh("input", "keyevent", "ENTER")                 # enregistrer
+    time.sleep(3)
+    if "ClaudeActivity" not in current_focus() or "recu:" not in _screen_text():
+        sh("input", "keyevent", "ENTER")             # le pointeur est déjà sur le bouton d'envoi
+    wait_for(lambda: "recu:די" in _screen_text(), timeout=20, what="texte écrit et envoyé aux touches")
+    sh("input", "keyevent", "3")
+
+
+def test_10c_claude_page_is_guarded():
+    """La page Claude est dans notre appli, mais son texte est surveillé quand même."""
+    _claude("<p>texte normal</p>")
+    assert "ClaudeActivity" in current_focus()
+    _claude("<p>ce texte contient interditxyz au milieu</p>")
+    wait_for(lambda: "ClaudeActivity" not in current_focus(), timeout=15, what="retour à l'accueil depuis Claude")
+
+
+def test_10d_claude_login_link_opens_our_page():
+    sh("am", "start", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE",
+       "-d", "https://claude.ai/login")
+    wait_for(lambda: "ClaudeActivity" in current_focus(), timeout=15, what="lien Claude dans notre page")
+    if SHOTS:
+        time.sleep(20)
+        os.makedirs(SHOTS, exist_ok=True)
+        _shot("00_claude_login")
+    sh("input", "keyevent", "3")
+
+
 # ---------------------------------------------------------------------------------------------
 # Captures d'écran à la taille du Qin J36 (480 x 640, hébreu, texte 115 %) pour vérifier le
 # design. Ne fait jamais échouer les tests ; seulement sur Android 13 (langue par appli).
