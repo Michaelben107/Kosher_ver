@@ -101,13 +101,27 @@ def current_focus():
     return ""
 
 
+def open_tasks():
+    """Écrans ouverts sur le téléphone, sans l'accueil."""
+    return [x.strip() for x in sh("dumpsys", "activity", "recents").splitlines()
+            if "Recent #" in x and "type=home" not in x]
+
+
 # ================================================================== scénario
 
 def test_01_provision_with_pc_installer():
     assert adb("get-state").strip() == "device"
     sh("svc", "power", "stayon", "true")
     import provision
+    # des écrans restés ouverts, comme sur le vrai téléphone (Paramètres, contacts…)
+    sh("am", "start", "-W", "-a", "android.settings.SETTINGS")
+    sh("am", "start", "-W", "-a", "android.intent.action.VIEW", "-t", "vnd.android.cursor.dir/contact")
+    assert len(open_tasks()) >= 2, open_tasks()
     provision.provision(APP_APK, "1234", launch_setup=False)
+    # à la fin, l'installeur a tout fermé : il ne reste que l'écran d'accueil
+    wait_for(lambda: not open_tasks(), timeout=15, what="tout est fermé")
+    # sans « arrêt forcé » : une appli arrêtée de force ne recevrait plus ses messages
+    assert "stopped=true" not in sh("dumpsys", "package", "com.android.settings")
     st = status()
     assert st["owner"] is True and st["pin"] is True and st["setup_done"] is False
     # l'installeur a activé les services

@@ -11,6 +11,8 @@ Sur le PC :
   - Lancer « provision.bat » (double-clic). Choisir un code PIN.
   - L'installeur fait tout : installation, verrouillage, filtres, puis il ouvre
     l'écran de configuration sur le téléphone.
+  - A la fin (8/8), il ferme tout ce qui est resté ouvert sur le téléphone, et la fenêtre
+    du PC se ferme toute seule. Si une étape a échoué, elle reste ouverte pour lire l'erreur.
 
 Sur le téléphone, pour finir :
   - Choisir les applis et le Wi-Fi / 4G, puis « Terminer ».
