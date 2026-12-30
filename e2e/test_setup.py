@@ -555,6 +555,8 @@ def test_10f_play_store_opens_then_closes(capfd):
     with capfd.disabled():
         print("\nPLAY STORE :", sh("pm", "path", "com.android.vending"), current_focus())
     assert "no_install_unknown_sources" in sh("dumpsys", "user")
+    if "package:" in sh("pm", "path", "com.android.vending"):       # sur l'émulateur, un faux Play Store
+        assert "hidden=true" not in sh("dumpsys", "package", "com.android.vending"), "Play Store encore caché"
     wait_for(lambda: _resolves(host), timeout=30, what="téléchargements du Play Store ouverts")
     sh("am", "start", "-W", "-n", f"{PKG}/.PlayStoreActivity")
     time.sleep(2)
@@ -565,7 +567,9 @@ def test_10f_play_store_opens_then_closes(capfd):
     assert "no_install_apps" in sh("dumpsys", "user"), "installation encore permise"
     if "package:" in sh("pm", "path", "com.android.vending"):
         assert "hidden=true" in sh("dumpsys", "package", "com.android.vending"), "Play Store encore visible"
-    wait_for(lambda: not _resolves(host), timeout=60, what="téléchargements refermés")
+    # un autre nom de la liste, jamais demandé jusque-là : Android garde le premier en mémoire quelques minutes
+    out = sh("ping", "-c", "1", "-W", "3", "dl-ssl.google.com").lower()
+    assert "unknown host" in out or "bad address" in out, f"téléchargements encore permis : {out}"
     sh("input", "keyevent", "3")
 
 
