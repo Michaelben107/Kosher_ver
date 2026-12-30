@@ -44,6 +44,17 @@ public class FilterVpnService extends VpnService {
 
     static volatile boolean running = false;
 
+    /** Questions DNS traitées en même temps (au-delà, la file attend ; pleine, l'appli réessaiera). */
+    private final java.util.concurrent.ThreadPoolExecutor queries = queryPool();
+
+    private static java.util.concurrent.ThreadPoolExecutor queryPool() {
+        java.util.concurrent.ThreadPoolExecutor p = new java.util.concurrent.ThreadPoolExecutor(8, 8,
+                30, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.LinkedBlockingQueue<>(256),
+                new java.util.concurrent.ThreadPoolExecutor.DiscardPolicy());
+        p.allowCoreThreadTimeOut(true);
+        return p;
+    }
+
     private ParcelFileDescriptor iface;
     private Thread worker;
 
@@ -181,6 +192,7 @@ public class FilterVpnService extends VpnService {
     @Override
     public void onDestroy() {
         running = false;
+        queries.shutdownNow();
         closeIface();
         super.onDestroy();
     }
@@ -189,10 +201,7 @@ public class FilterVpnService extends VpnService {
 
     private void loop() {
         try (FileInputStream in = new FileInputStream(iface.getFileDescriptor());
-             FileOutputStream out = new FileOutputStream(iface.getFileDescriptor());
-             DatagramSocket upstream = new DatagramSocket()) {
-            protect(upstream);
-            upstream.setSoTimeout(5000);
+             FileOutputStream out = new FileOutputStream(iface.getFileDescriptor())) {
             byte[] buf = new byte[32767];
             while (running) {
                 int n;
@@ -204,7 +213,15 @@ public class FilterVpnService extends VpnService {
                 }
                 if (n <= 0) continue;
                 try {
-                    handlePacket(buf, n, out, upstream);
+                    // Une question à la fois ferait attendre toute la page derrière un seul nom lent.
+                    byte[] pkt = java.util.Arrays.copyOf(buf, n);
+                    queries.execute(() -> {
+                        try {
+                            handlePacket(pkt, pkt.length, out);
+                        } catch (Exception e) {
+                            // un paquet raté ne doit jamais couper le filtre
+                        }
+                    });
                 } catch (Exception e) {
                     // un paquet raté ne doit jamais couper le filtre
                 }
@@ -214,7 +231,7 @@ public class FilterVpnService extends VpnService {
         }
     }
 
-    private void handlePacket(byte[] pkt, int len, FileOutputStream out, DatagramSocket upstream)
+    private void handlePacket(byte[] pkt, int len, FileOutputStream out)
             throws Exception {
         if (len < 28) return;
         int version = (pkt[0] & 0xF0) >> 4;
@@ -238,7 +255,7 @@ public class FilterVpnService extends VpnService {
         if (allowed) {
             boolean known = domain == null
                     || matches(domain.toLowerCase(Locale.ROOT), Policy.KOSHER_DOMAINS);
-            response = forward(dns, upstream, known ? UPSTREAM : UPSTREAM_FAMILY);
+            response = forward(dns, known ? UPSTREAM : UPSTREAM_FAMILY);
             if (response == null) return;              // pas de réponse : on laisse tomber (l'appli réessaiera)
         } else {
             noteBlocked(domain == null ? null : domain.toLowerCase(Locale.ROOT));
@@ -275,9 +292,13 @@ public class FilterVpnService extends VpnService {
         }
     }
 
-    private byte[] forward(byte[] dns, DatagramSocket upstream, String server) {
-        try {
+    /** Une prise par question : une réponse en retard ne peut plus être prise pour la suivante. */
+    private byte[] forward(byte[] dns, String server) {
+        try (DatagramSocket upstream = new DatagramSocket()) {
+            protect(upstream);
+            upstream.setSoTimeout(5000);
             InetAddress up = InetAddress.getByName(server);
+            upstream.connect(up, 53);
             upstream.send(new DatagramPacket(dns, dns.length, up, 53));
             byte[] in = new byte[32767];
             DatagramPacket resp = new DatagramPacket(in, in.length);
@@ -347,7 +368,9 @@ public class FilterVpnService extends VpnService {
         pkt[ihl + 4] = (byte) (ulen >> 8); pkt[ihl + 5] = (byte) ulen;
         pkt[ihl + 6] = 0; pkt[ihl + 7] = 0;     // checksum UDP optionnel en IPv4 → 0
         System.arraycopy(dns, 0, pkt, ihl + 8, dns.length);
-        out.write(pkt, 0, total);
+        synchronized (out) {
+            out.write(pkt, 0, total);
+        }
     }
 
     static int checksum(byte[] data, int offset, int length) {

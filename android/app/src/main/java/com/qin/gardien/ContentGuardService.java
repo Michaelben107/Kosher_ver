@@ -30,7 +30,7 @@ public class ContentGuardService extends AccessibilityService {
     private static final int MAX_NODES = 400;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private Set<String> words = new HashSet<>();
+    private Words words = new Words(new HashSet<>());
     private Set<String> exempt;
     private Set<String> settingsApps = new HashSet<>();
     private long lastScan = 0;
@@ -94,7 +94,7 @@ public class ContentGuardService extends AccessibilityService {
     }
 
     void reload() {
-        words = Policy.contentWords(this);
+        words = new Words(Policy.contentWords(this));
         exempt = new HashSet<>(Policy.alwaysVisible(this));
         exempt.add(getPackageName());
         exempt.add("com.android.systemui");
@@ -142,10 +142,10 @@ public class ContentGuardService extends AccessibilityService {
         if (now - lastScan < MIN_INTERVAL_MS) return;
         lastScan = now;
 
-        if (words.isEmpty()) return;
+        if (words.none()) return;
 
         // 1) le texte porté par l'événement lui-même
-        String hit = scan(event.getText() == null ? "" : event.getText().toString(), words);
+        String hit = words.find(event.getText() == null ? "" : event.getText().toString());
         // 2) sinon, l'arborescence visible de la fenêtre active
         if (hit == null) {
             AccessibilityNodeInfo root = getRootInActiveWindow();
@@ -183,18 +183,48 @@ public class ContentGuardService extends AccessibilityService {
 
     // ---------------------------------------------------------------- analyse
 
-    static String scan(String text, Set<String> words) {
-        if (text == null || text.isEmpty()) return null;
-        String t = text.toLowerCase(Locale.ROOT);
-        for (String w : words) {
-            if (w.isEmpty()) continue;
-            if (w.indexOf(' ') >= 0) {           // expression : sous-chaîne
-                if (t.contains(w)) return w;
-            } else if (containsWord(t, w)) {      // mot seul : mot entier (évite les faux positifs)
-                return w;
+    /**
+     * La liste, rangée pour aller vite : un mot simple se cherche d'un coup dans un ensemble, au lieu
+     * de parcourir tout le texte pour chacun des 2000 mots (l'écran de Claude en était ralenti).
+     */
+    static final class Words {
+        private final Set<String> simple = new HashSet<>();
+        private final java.util.List<String> others = new java.util.ArrayList<>();   // expressions, « a-b »
+
+        Words(Set<String> all) {
+            for (String w : all) {
+                if (w.isEmpty()) continue;
+                if (w.chars().allMatch(Character::isLetterOrDigit)) simple.add(w);
+                else others.add(w);
             }
         }
-        return null;
+
+        boolean none() {
+            return simple.isEmpty() && others.isEmpty();
+        }
+
+        String find(String text) {
+            if (text == null || text.isEmpty()) return null;
+            String t = text.toLowerCase(Locale.ROOT);
+            int start = -1;
+            for (int i = 0; i <= t.length(); i++) {
+                boolean in = i < t.length() && Character.isLetterOrDigit(t.charAt(i));
+                if (in && start < 0) start = i;
+                if (!in && start >= 0) {                 // un mot entier vient de finir
+                    String word = t.substring(start, i);
+                    if (simple.contains(word)) return word;
+                    start = -1;
+                }
+            }
+            for (String w : others) {
+                if (w.indexOf(' ') >= 0 ? t.contains(w) : containsWord(t, w)) return w;
+            }
+            return null;
+        }
+    }
+
+    static String scan(String text, Set<String> words) {
+        return new Words(words).find(text);
     }
 
     /** Vrai si w apparaît comme mot entier dans t (bornes = caractères non alphanumériques). */
@@ -211,16 +241,16 @@ public class ContentGuardService extends AccessibilityService {
         }
     }
 
-    private static String scanTree(AccessibilityNodeInfo node, Set<String> words, int[] budget) {
+    private static String scanTree(AccessibilityNodeInfo node, Words words, int[] budget) {
         if (node == null || budget[0]-- <= 0) return null;
         CharSequence text = node.getText();
         if (text != null) {
-            String hit = scan(text.toString(), words);
+            String hit = words.find(text.toString());
             if (hit != null) return hit;
         }
         CharSequence desc = node.getContentDescription();
         if (desc != null) {
-            String hit = scan(desc.toString(), words);
+            String hit = words.find(desc.toString());
             if (hit != null) return hit;
         }
         for (int i = 0; i < node.getChildCount(); i++) {
