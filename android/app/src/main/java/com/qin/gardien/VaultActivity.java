@@ -67,6 +67,10 @@ public class VaultActivity extends KeyActivity {
             }
         }
         Collections.sort(list, Comparator.comparing(a -> a.label.toString().toLowerCase(Locale.ROOT)));
+        if (!Policy.claudeInMenu(this)) {
+            list.add(new AppGrid.Item(Launcher.ITEM_CLAUDE, getString(R.string.claude_app),
+                    getDrawable(R.drawable.ic_spark), Ui.ORANGE));
+        }
         // Les Paramètres du téléphone, directement ici (comme une appli)
         AppGrid.Item phoneSettings = androidSettings(pm);
         if (phoneSettings != null) list.add(phoneSettings);
@@ -103,6 +107,9 @@ public class VaultActivity extends KeyActivity {
                 break;
             case ITEM_ARRANGE:
                 i = new Intent(this, Launcher.class).putExtra(Launcher.EXTRA_ARRANGE, true);
+                break;
+            case Launcher.ITEM_CLAUDE:
+                i = new Intent(this, ClaudeActivity.class);
                 break;
             case ITEM_SETTINGS:
                 i = new Intent(this, AdvancedSettingsActivity.class);

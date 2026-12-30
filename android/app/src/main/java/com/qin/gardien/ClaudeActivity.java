@@ -102,7 +102,7 @@ public class ClaudeActivity extends KeyActivity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        if (!Policy.claudeInMenu(this)) {              // éteint dans les réglages : aucun lien ne l'ouvre
+        if (linkRefused(getIntent())) {
             finish();
             return;
         }
@@ -155,6 +155,14 @@ public class ClaudeActivity extends KeyActivity {
         return new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
+    /** Claude rangé dans מתקדם : un lien ne doit pas l'ouvrir sans le code (sauf connexion en cours). */
+    private boolean linkRefused(Intent i) {
+        if (i.getData() == null || Policy.claudeLinkAllowed(this)) return false;
+        startActivity(new Intent(this, PinActivity.class)
+                .putExtra(PinActivity.EXTRA_TARGET, PinActivity.TARGET_VAULT));
+        return true;
+    }
+
     /** Ouvre le lien reçu (lien de connexion dans un e-mail), sinon l'accueil de Claude. */
     private void load(Intent i) {
         String html = BuildConfig.DEBUG ? i.getStringExtra("html") : null;      // tests sur émulateur
@@ -169,6 +177,10 @@ public class ClaudeActivity extends KeyActivity {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        if (linkRefused(i)) {
+            finish();
+            return;
+        }
         setIntent(i);
         if (web != null && (i.getData() != null || i.hasExtra("html"))) load(i);
     }
@@ -176,8 +188,9 @@ public class ClaudeActivity extends KeyActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (web == null) return;
+        if (web == null || isFinishing()) return;
         front = true;
+        Policy.claudeSeen(this);
         web.onResume();
         if (startOver) {
             startOver = false;
@@ -187,6 +200,7 @@ public class ClaudeActivity extends KeyActivity {
 
     @Override
     protected void onPause() {
+        if (front) Policy.claudeSeen(this);
         front = false;
         if (web != null) {
             stopMic();

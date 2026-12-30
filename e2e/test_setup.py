@@ -421,6 +421,27 @@ def _screen_text():
     return " ".join(n.get("text", "") for n in ui_nodes())
 
 
+def test_10a_claude_is_behind_the_code():
+    """Jamais ouvert : un lien claude.ai demande le code, puis Claude est dans מתקדם."""
+    sh("input", "keyevent", "224")
+    sh("am", "start", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE",
+       "-d", "https://claude.ai/login")
+    wait_for(lambda: "PinActivity" in current_focus(), timeout=15, what="code demandé pour le lien Claude")
+    for d in "1234":
+        sh("input", "keyevent", "KEYCODE_" + d)
+    time.sleep(1)
+    if "PinActivity" in current_focus():
+        sh("input", "keyevent", "ENTER")
+    wait_for(lambda: "VaultActivity" in current_focus(), timeout=15, what="מתקדם ouvert")
+    time.sleep(2)
+    if SHOTS:
+        os.makedirs(SHOTS, exist_ok=True)
+        _shot("00_vault_claude")
+    assert tap_text("Claude"), _screen_text()
+    wait_for(lambda: "ClaudeActivity" in current_focus(), timeout=15, what="Claude ouvert depuis מתקדם")
+    sh("input", "keyevent", "3")
+
+
 def test_10b_claude_page_with_keys_only():
     """Pointeur, saisie aux touches puis envoi, sans toucher l'écran."""
     sh("input", "keyevent", "224")

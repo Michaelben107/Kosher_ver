@@ -1203,8 +1203,25 @@ final class Policy {
     /** « סידור » (עדות המזרח) et « תהילים » dans le menu. */
     static boolean seferInMenu(Context c) { return pref(c, "sefer_menu", true); }
 
-    /** « Claude » (une page limitée à claude.ai) dans le menu. */
-    static boolean claudeInMenu(Context c) { return pref(c, "claude_menu", true); }
+    /** « Claude » (une page limitée à claude.ai) dans le menu ; sinon, dans מתקדם, derrière le code. */
+    static boolean claudeInMenu(Context c) { return pref(c, "claude_menu", false); }
+
+    /** Temps laissé, après avoir ouvert Claude, pour revenir par le lien de connexion reçu par e-mail. */
+    static final long CLAUDE_LINK_MS = 30 * 60 * 1000L;
+
+    static void claudeSeen(Context c) {
+        prefs(c).edit().putLong("claude_seen", System.currentTimeMillis()).apply();
+    }
+
+    /** Un lien claude.ai s'ouvre sans le code : Claude est dans le menu, ou vient d'être ouvert avec le code. */
+    static boolean claudeLinkAllowed(Context c) {
+        return claudeInMenu(c)
+                || recent(prefs(c).getLong("claude_seen", 0), System.currentTimeMillis(), CLAUDE_LINK_MS);
+    }
+
+    static boolean recent(long then, long now, long within) {
+        return then > 0 && now >= then && now - then < within;
+    }
 
     static final String[] PHONE_PERMISSIONS = {
             "android.permission.CALL_PHONE", "android.permission.READ_CALL_LOG",

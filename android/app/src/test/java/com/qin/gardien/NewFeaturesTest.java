@@ -249,6 +249,15 @@ public class NewFeaturesTest {
     }
 
     @Test
+    public void claudeLinkNeedsARecentOpening() {
+        long now = 1_000_000_000L, w = Policy.CLAUDE_LINK_MS;
+        assertTrue(Policy.recent(now - 60_000, now, w));
+        assertFalse("jamais ouvert", Policy.recent(0, now, w));
+        assertFalse("trop vieux", Policy.recent(now - w, now, w));
+        assertFalse("horloge reculée", Policy.recent(now + 60_000, now, w));
+    }
+
+    @Test
     public void onlyClaudeGetsTheMicrophone() {
         assertTrue(ClaudeActivity.micSite("https://claude.ai/"));
         String[] no = {null, "https://hcaptcha.com/", "https://evil.claude.ai/", "http://claude.ai/",
