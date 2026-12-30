@@ -412,8 +412,8 @@ CLAUDE_HTML = ("<meta name=viewport content='width=device-width'><body style='ma
                "<p id=o>vide</p></form>")
 
 
-def _claude(html):
-    sh("am", "start", "-W", "-n", f"{PKG}/.ClaudeActivity", "--es", "html", "'" + html.replace("'", "'\\''") + "'")
+def _claude(html, page="ClaudeActivity"):
+    sh("am", "start", "-W", "-n", f"{PKG}/.{page}", "--es", "html", "'" + html.replace("'", "'\\''") + "'")
     time.sleep(5)
 
 
@@ -437,6 +437,7 @@ def test_10a_claude_is_behind_the_code():
     if SHOTS:
         os.makedirs(SHOTS, exist_ok=True)
         _shot("00_vault_claude")
+    assert "ChatGPT" in _screen_text(), _screen_text()
     assert tap_text("Claude"), _screen_text()
     wait_for(lambda: "ClaudeActivity" in current_focus(), timeout=15, what="Claude ouvert depuis מתקדם")
     sh("input", "keyevent", "3")
@@ -484,6 +485,73 @@ def test_10d_claude_login_link_opens_our_page(capfd):
         _shot("00_claude_login")
         with capfd.disabled():                       # ce que claude.ai affiche vraiment (pour le journal)
             print("\nPAGE CLAUDE :", _screen_text()[:1500])
+    sh("input", "keyevent", "3")
+
+
+def test_10e_chatgpt_page(capfd):
+    """ChatGPT est dans מתקדם ; saisie aux touches (chiffres pour le code), texte surveillé, site affiché."""
+    sh("input", "keyevent", "224")
+    _claude("<body style='margin:0'><input inputmode=numeric style='width:98%;height:95vh' "
+            "oninput=\"o.textContent='recu:'+this.value\"><p id=o>vide</p>", "ChatGptActivity")
+    assert "ChatGptActivity" in current_focus()
+    sh("input", "keyevent", "ENTER")
+    time.sleep(3)
+    for k in ("KEYCODE_2", "KEYCODE_5"):             # code reçu par e-mail : des chiffres, pas des lettres
+        sh("input", "keyevent", k)
+        time.sleep(1.2)
+    sh("input", "keyevent", "ENTER")
+    wait_for(lambda: "recu:25" in _screen_text(), timeout=20, what="code écrit aux touches")
+    _claude("<p>ce texte contient interditxyz au milieu</p>", "ChatGptActivity")
+    wait_for(lambda: "ChatGptActivity" not in current_focus(), timeout=15, what="retour à l'accueil depuis ChatGPT")
+    # l'accueil remplace la page bloquée : c'est le vrai site
+    sh("am", "start", "-W", "-n", f"{PKG}/.ChatGptActivity")
+    wait_for(lambda: "ChatGptActivity" in current_focus(), timeout=15, what="ChatGPT rouvert")
+    time.sleep(25)
+    with capfd.disabled():
+        print("\nPAGE CHATGPT :", _screen_text()[:1500])
+    if SHOTS:
+        os.makedirs(SHOTS, exist_ok=True)
+        _shot("00_chatgpt")
+    sh("am", "start", "-W", "-n", f"{PKG}/.ChatGptActivity", "-d", "https://auth.openai.com/log-in")
+    time.sleep(20)
+    with capfd.disabled():
+        print("\nCONNEXION CHATGPT :", _screen_text()[:1500])
+    if SHOTS:
+        _shot("00_chatgpt_login")
+    sh("input", "keyevent", "3")
+
+
+def _resolves(host):
+    out = sh("ping", "-c", "1", "-W", "3", host).lower()
+    return "unknown host" not in out and "bad address" not in out
+
+
+def test_10f_play_store_opens_then_closes(capfd):
+    """Ouvert après le code : installation et téléchargement permis, puis tout se referme."""
+    host = "redirector.gvt1.com"
+    sh("input", "keyevent", "224")
+    assert "no_install_apps" in sh("dumpsys", "user") and not _resolves(host)
+    sh("am", "start", "-W", "-n", f"{PKG}/.PlayStoreActivity")
+    time.sleep(2)
+    if SHOTS:
+        os.makedirs(SHOTS, exist_ok=True)
+        _shot("00_play")
+    assert tap_text("ChatGPT"), _screen_text()
+    time.sleep(6)
+    with capfd.disabled():
+        print("\nPLAY STORE :", sh("pm", "path", "com.android.vending"), current_focus())
+    assert "no_install_unknown_sources" in sh("dumpsys", "user")
+    wait_for(lambda: _resolves(host), timeout=30, what="téléchargements du Play Store ouverts")
+    sh("am", "start", "-W", "-n", f"{PKG}/.PlayStoreActivity")
+    time.sleep(2)
+    if SHOTS:
+        _shot("00_play_open")
+    assert tap_text("Close the Play Store") or tap_text("סגירת Play Store"), _screen_text()
+    time.sleep(3)
+    assert "no_install_apps" in sh("dumpsys", "user"), "installation encore permise"
+    if "package:" in sh("pm", "path", "com.android.vending"):
+        assert "hidden=true" in sh("dumpsys", "package", "com.android.vending"), "Play Store encore visible"
+    wait_for(lambda: not _resolves(host), timeout=60, what="téléchargements refermés")
     sh("input", "keyevent", "3")
 
 

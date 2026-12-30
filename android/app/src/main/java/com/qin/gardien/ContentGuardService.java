@@ -125,6 +125,16 @@ public class ContentGuardService extends AccessibilityService {
                 });
                 return;
             }
+            // Play Store ouvert quelques minutes : on referme à l'heure, et rien d'autre ne s'installe en douce.
+            if (Policy.playUntil(this) != 0) {
+                if (!Policy.playOpen(this)) {
+                    Policy.healIfExpired(this);
+                } else if (Policy.strayApp(this, pkg)) {
+                    performGlobalAction(GLOBAL_ACTION_HOME);
+                    Policy.applyVisibility(this);
+                    return;
+                }
+            }
             // Volet du haut : on remet lampe + Bluetooth + מתקדם (le Wi-Fi ne revient pas).
             if ("com.android.systemui".equals(pkg)) {
                 Policy.enforceQsTiles(this);
@@ -134,9 +144,9 @@ public class ContentGuardService extends AccessibilityService {
                 }
             }
         }
-        // Nos écrans ne sont pas surveillés, sauf la page Claude : son texte vient d'Internet.
-        boolean claude = ClaudeActivity.front && getPackageName().equals(pkg);
-        if (pkg.isEmpty() || (exempt.contains(pkg) && !claude) || trusted(pkg)) return;
+        // Nos écrans ne sont pas surveillés, sauf les pages Claude et ChatGPT : leur texte vient d'Internet.
+        ClaudeActivity page = getPackageName().equals(pkg) ? ClaudeActivity.front : null;
+        if (pkg.isEmpty() || (exempt.contains(pkg) && page == null) || trusted(pkg)) return;
 
         long now = System.currentTimeMillis();
         if (now - lastScan < MIN_INTERVAL_MS) return;
@@ -152,7 +162,7 @@ public class ContentGuardService extends AccessibilityService {
             if (root != null) hit = scanTree(root, words, new int[]{MAX_NODES});
         }
         if (hit != null) {
-            if (claude) ClaudeActivity.startOver = true;
+            if (page != null) page.startOver = true;
             block();
         }
     }

@@ -71,6 +71,10 @@ public class AdvancedSettingsActivity extends KeyActivity {
                 getString(R.string.set_system_sub)).chevron().onClick(v -> open(PAGE_SYSTEM));
         Ui.row(col, R.drawable.ic_settings, Ui.GREY, getString(R.string.adv_phone_settings), null)
                 .chevron().onClick(v -> androidSettings(android.provider.Settings.ACTION_SETTINGS));
+        if (Policy.isOwner(this) && Policy.isLocked(this)) {
+            Ui.row(col, R.drawable.ic_download, Ui.SKY, getString(R.string.play_title), getString(R.string.play_sub))
+                    .chevron().onClick(v -> startActivity(new Intent(this, PlayStoreActivity.class)));
+        }
         // Le code a déjà été tapé pour entrer ici : on ouvre les 10 minutes sans le redemander.
         Ui.row(col, R.drawable.ic_build, Ui.RED, getString(R.string.adv_open_maintenance),
                 getString(R.string.set_maint_sub)).onClick(v -> {

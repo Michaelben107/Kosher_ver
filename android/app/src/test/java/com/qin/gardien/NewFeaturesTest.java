@@ -259,10 +259,35 @@ public class NewFeaturesTest {
 
     @Test
     public void onlyClaudeGetsTheMicrophone() {
-        assertTrue(ClaudeActivity.micSite("https://claude.ai/"));
+        assertTrue(ClaudeActivity.micSite("https://claude.ai/", "claude.ai"));
         String[] no = {null, "https://hcaptcha.com/", "https://evil.claude.ai/", "http://claude.ai/",
                 "https://claude.ai.evil.com/", "https://claude.com/"};
-        for (String u : no) assertFalse(String.valueOf(u), ClaudeActivity.micSite(u));
+        for (String u : no) assertFalse(String.valueOf(u), ClaudeActivity.micSite(u, "claude.ai"));
+    }
+
+    @Test
+    public void playStoreOpensOnlyForAFewMinutes() {
+        long now = 1_000_000_000L;
+        assertTrue(Policy.playOpen(now + 60_000, now));
+        assertFalse("jamais ouvert", Policy.playOpen(0, now));
+        assertFalse("fini", Policy.playOpen(now, now));
+        assertFalse("horloge reculée", Policy.playOpen(now + Policy.PLAY_MS + 1, now));
+        assertTrue(Policy.isForbidden(Policy.PLAY));
+        for (String d : Policy.PLAY_DOMAINS) assertFalse(d, FilterVpnService.matches(d, Policy.KOSHER_DOMAINS));
+    }
+
+    @Test
+    public void chatGptPageOpensOnlyChatGpt() {
+        for (String d : ChatGptActivity.SITES) assertTrue(d, FilterVpnService.matches(d, Policy.KOSHER_DOMAINS));
+        assertTrue(ClaudeActivity.allowedPage(ChatGptActivity.HOME, ChatGptActivity.SITES));
+        assertTrue(ClaudeActivity.allowedPage("https://auth.openai.com/log-in", ChatGptActivity.SITES));
+        String[] no = {"https://openai.com/", "https://claude.ai/", "https://accounts.google.com/",
+                "https://chatgpt.com.evil.com/", "http://chatgpt.com/", "https://sora.com/"};
+        for (String u : no) assertFalse(u, ClaudeActivity.allowedPage(u, ChatGptActivity.SITES));
+        assertFalse(ClaudeActivity.allowedPage(ChatGptActivity.HOME));
+        assertTrue(ClaudeActivity.micSite("https://chatgpt.com/", "chatgpt.com"));
+        assertFalse(ClaudeActivity.micSite("https://chatgpt.com/", "claude.ai"));
+        assertFalse(ClaudeActivity.micSite("https://auth.openai.com/", "chatgpt.com"));
     }
 
     // ---------------------------------------------------------- Clalit, Leumi, max

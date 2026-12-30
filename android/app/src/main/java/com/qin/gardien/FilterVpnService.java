@@ -268,6 +268,7 @@ public class FilterVpnService extends VpnService {
         if (domain == null) return true;
         domain = domain.toLowerCase(Locale.ROOT);
         if (matches(domain, Policy.AD_DOMAINS)) return false;   // pubs : jamais
+        if (Policy.playOpen(this) && matches(domain, Policy.PLAY_DOMAINS)) return true;
         if (whitelistMode) {
             return whitelisted(domain, userDomains, blocklist, words);
         }

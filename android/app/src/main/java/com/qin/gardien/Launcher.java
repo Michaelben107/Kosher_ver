@@ -60,6 +60,7 @@ public class Launcher extends KeyActivity {
     static final String ITEM_CAMERA = "@camera";
     static final String ITEM_GALLERY = "@gallery";
     static final String ITEM_CLAUDE = "@claude";
+    static final String ITEM_CHATGPT = "@chatgpt";
     /** Extra : ouvrir le menu en mode « bouger ». */
     static final String EXTRA_ARRANGE = "arrange";
     /** Répertoire sans Google, ouvert par la touche « chat ». */

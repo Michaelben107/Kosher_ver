@@ -162,6 +162,7 @@ final class Policy {
 
     /** Réapplique les interdictions (Chrome, Play…) au plus une fois toutes les 5 minutes. */
     static void enforceNow(Context c) {
+        healIfExpired(c);
         long now = System.currentTimeMillis();
         if (now - lastEnforce < 5 * 60_000L) return;
         lastEnforce = now;
@@ -417,7 +418,7 @@ final class Policy {
         if (!isOwner(c)) return;
         DevicePolicyManager d = dpm(c);
         ComponentName a = admin(c);
-        prefs(c).edit().putBoolean("locked", true).putLong("maint_until", 0).commit();
+        prefs(c).edit().putBoolean("locked", true).putLong("maint_until", 0).putLong("play_until", 0).commit();
         cancelRelock(c);
         applyVisibility(c);
         d.setUninstallBlocked(a, c.getPackageName(), true);
@@ -435,9 +436,10 @@ final class Policy {
         }
     }
 
-    /** Si la maintenance a expiré sans que l'alarme ait reverrouillé : on reverrouille. */
+    /** Si la maintenance (ou l'ouverture du Play Store) a expiré sans que l'alarme ait reverrouillé : on reverrouille. */
     static void healIfExpired(Context c) {
-        if (isLocked(c) && !inMaintenance(c) && maintenanceUntil(c) != 0) lock(c);
+        if (isLocked(c) && !inMaintenance(c) && !playOpen(c)
+                && (maintenanceUntil(c) != 0 || playUntil(c) != 0)) lock(c);
     }
 
     static long maintenanceMillis(Context c) {
@@ -451,6 +453,7 @@ final class Policy {
 
     static void startMaintenance(Context c) {
         if (!isOwner(c)) return;
+        if (playOpen(c)) lock(c);                 // une seule ouverture à la fois (une seule alarme)
         long until = System.currentTimeMillis() + maintenanceMillis(c);
         prefs(c).edit().putLong("maint_until", until).commit();
         DevicePolicyManager d = dpm(c);
@@ -467,6 +470,49 @@ final class Policy {
             // Selon la version d'Android, il faut réactiver le débogage USB à la main.
         }
         scheduleRelock(c, until);
+    }
+
+    // ---- Play Store ouvert quelques minutes, après le code : les vraies applis ChatGPT et Claude ----
+    static final String PLAY = "com.android.vending", WEBVIEW = "com.google.android.webview";
+    static final long PLAY_MS = 15 * 60_000L;
+
+    /** Ce dont le Play Store a besoin pour télécharger : ouvert seulement pendant ces minutes. */
+    static final Set<String> PLAY_DOMAINS = new HashSet<>(Arrays.asList(
+            "play.google.com", "gvt1.com", "dl.google.com", "dl-ssl.google.com", "android.apis.google.com"));
+
+    static long playUntil(Context c) {
+        return prefs(c).getLong("play_until", 0);
+    }
+
+    /** Ouvert maintenant (pur, testable) ; une horloge reculée ne prolonge pas l'ouverture. */
+    static boolean playOpen(long until, long now) {
+        return now < until && until - now <= PLAY_MS;
+    }
+
+    static boolean playOpen(Context c) {
+        return playOpen(playUntil(c), System.currentTimeMillis());
+    }
+
+    /**
+     * Montre le Play Store et permet d'installer. Le reste demeure fermé : débogage, sources
+     * inconnues, navigateurs. Une appli installée sans être autorisée est cachée aussitôt.
+     */
+    static void openPlay(Context c) {
+        if (!isOwner(c) || !isLocked(c) || playOpen(c)) return;
+        if (inMaintenance(c)) lock(c);
+        long until = System.currentTimeMillis() + PLAY_MS;
+        prefs(c).edit().putLong("play_until", until).commit();
+        try {
+            dpm(c).clearUserRestriction(admin(c), UserManager.DISALLOW_INSTALL_APPS);
+        } catch (RuntimeException ignored) {
+        }
+        applyVisibility(c);
+        scheduleRelock(c, until);
+    }
+
+    /** Une appli installée pendant l'ouverture, mais que personne n'a autorisée. */
+    static boolean strayApp(Context c, String pkg) {
+        return !PLAY.equals(pkg) && !appVisible(c, pkg) && launchable(c).contains(pkg);
     }
 
     private static PendingIntent relockIntent(Context c) {
@@ -646,6 +692,7 @@ final class Policy {
         Set<String> blocked = new HashSet<>(browsers(c));
         blocked.addAll(FORBIDDEN);
         blocked.addAll(replaced(c));
+        boolean play = playOpen(c);
         // Les interdits sortent de la liste autorisée, même s'ils y avaient été mis.
         if (allow.removeAll(blocked)) putSet(c, "allow", allow);
 
@@ -654,7 +701,8 @@ final class Policy {
         all.addAll(blocked);
 
         for (String p : all) {
-            boolean show = !blocked.contains(p) && (keep.contains(p) || allow.contains(p));
+            boolean show = play && PLAY.equals(p)
+                    || !blocked.contains(p) && (keep.contains(p) || allow.contains(p));
             try {
                 d.setApplicationHidden(a, p, !show);
                 if (d.isApplicationHidden(a, p)) hidden.add(p);

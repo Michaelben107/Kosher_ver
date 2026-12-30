@@ -47,6 +47,7 @@ import java.util.Set;
  * * et # = monter / descendre, Retour = page d'avant. Un champ de texte s'écrit dans notre
  * fenêtre de saisie, avec les touches du Qin, tactile bloqué ou non.
  * ContentGuardService surveille cette page comme une appli extérieure (voir « front »).
+ * ChatGptActivity reprend tout cela pour chatgpt.com.
  */
 public class ClaudeActivity extends KeyActivity {
 
@@ -54,10 +55,20 @@ public class ClaudeActivity extends KeyActivity {
     /** Seules pages affichées, sous-domaines compris. */
     static final Set<String> SITES = new HashSet<>(Arrays.asList("claude.ai", "claude.com", "anthropic.com"));
 
-    /** La page est devant : son texte doit être surveillé, bien qu'elle soit dans notre appli. */
-    static volatile boolean front;
+    /** La page (Claude ou ChatGPT) qui est devant : son texte est surveillé, bien qu'elle soit dans notre appli. */
+    static volatile ClaudeActivity front;
     /** Contenu bloqué : ne pas rouvrir la même conversation. */
-    static volatile boolean startOver;
+    volatile boolean startOver;
+
+    // ---- ce qui change d'un site à l'autre
+    String home() { return HOME; }
+    Set<String> sites() { return SITES; }
+    String micHost() { return "claude.ai"; }
+    int loadingText() { return R.string.claude_loading; }
+    int onlyText() { return R.string.claude_only; }
+    int writeText() { return R.string.claude_write; }
+    /** La page est ouverte ou quittée (pour le lien de connexion reçu par e-mail). */
+    void seen() { Policy.claudeSeen(this); }
 
     /** Le champ actif, s'il est sous le point touché (ou n'importe où si x < 0). */
     private static final String JS_FIELD = "(function(x,y){var e=document.activeElement;"
@@ -66,7 +77,8 @@ public class ClaudeActivity extends KeyActivity {
             + "if(!ok||e.disabled||e.readOnly)return null;"
             + "if(x>=0){var r=e.getBoundingClientRect(),a=x*innerWidth,b=y*innerHeight;"
             + "if(a<r.left||a>r.right||b<r.top||b>r.bottom)return null;}"
-            + "return {text:e.isContentEditable?e.innerText.trim():e.value,latin:k=='email'||k=='url'||k=='password'};})";
+            + "return {text:e.isContentEditable?e.innerText.trim():e.value,latin:k=='email'||k=='url'||k=='password',"
+            + "digits:k=='tel'||k=='number'||e.inputMode=='numeric'||e.autocomplete=='one-time-code'};})";
 
     /** Remplace le texte du champ comme une vraie frappe, puis donne la place du bouton d'envoi. */
     private static final String JS_WRITE = "(function(s){var e=document.activeElement;if(!e)return null;"
@@ -78,7 +90,7 @@ public class ClaudeActivity extends KeyActivity {
             + "for(var i=0;i<8&&p;i++,p=p.parentElement){"
             + "var l=[].filter.call(p.querySelectorAll('button'),function(b){var r=b.getBoundingClientRect();"
             + "return !b.disabled&&r.width>0&&r.bottom>0&&r.bottom<=innerHeight+1;});"
-            + "var s=l.filter(function(b){return b.type=='submit'&&b.form||/send|envoyer|submit/i.test(b.getAttribute('aria-label')||'');});"
+            + "var s=l.filter(function(b){return b.type=='submit'&&b.form||/send|envoyer|submit/i.test((b.getAttribute('aria-label')||'')+' '+(b.getAttribute('data-testid')||''));});"
             + "if(s.length){var q=s[s.length-1].getBoundingClientRect();"
             + "return {x:(q.left+q.width/2)/innerWidth,y:(q.top+q.height/2)/innerHeight};}}return null;})()";
 
@@ -137,7 +149,7 @@ public class ClaudeActivity extends KeyActivity {
         });
         root.addView(web, match());
 
-        status = Ui.text(this, getString(R.string.claude_loading), 15, Ui.TEXT);
+        status = Ui.text(this, getString(loadingText()), 15, Ui.TEXT);
         status.setGravity(Gravity.CENTER);
         status.setBackgroundColor(Ui.BG);
         status.setPadding(dp(24), 0, dp(24), 0);
@@ -156,7 +168,7 @@ public class ClaudeActivity extends KeyActivity {
     }
 
     /** Claude rangé dans מתקדם : un lien ne doit pas l'ouvrir sans le code (sauf connexion en cours). */
-    private boolean linkRefused(Intent i) {
+    boolean linkRefused(Intent i) {
         if (i.getData() == null || Policy.claudeLinkAllowed(this)) return false;
         startActivity(new Intent(this, PinActivity.class)
                 .putExtra(PinActivity.EXTRA_TARGET, PinActivity.TARGET_VAULT));
@@ -168,11 +180,11 @@ public class ClaudeActivity extends KeyActivity {
         startOver = false;      // une nouvelle page remplace déjà celle qui a été bloquée
         String html = BuildConfig.DEBUG ? i.getStringExtra("html") : null;      // tests sur émulateur
         if (html != null) {
-            web.loadDataWithBaseURL("https://claude.ai/", html, "text/html", "utf-8", null);
+            web.loadDataWithBaseURL("https://" + micHost() + "/", html, "text/html", "utf-8", null);
             return;
         }
         String url = i.getDataString();
-        web.loadUrl(allowedPage(url) ? url : HOME);
+        web.loadUrl(allowedPage(url, sites()) ? url : home());
     }
 
     @Override
@@ -190,19 +202,21 @@ public class ClaudeActivity extends KeyActivity {
     protected void onResume() {
         super.onResume();
         if (web == null || isFinishing()) return;
-        front = true;
-        Policy.claudeSeen(this);
+        front = this;
+        seen();
         web.onResume();
         if (startOver) {
             startOver = false;
-            web.loadUrl(HOME);
+            web.loadUrl(home());
         }
     }
 
     @Override
     protected void onPause() {
-        if (front) Policy.claudeSeen(this);
-        front = false;
+        if (front == this) {
+            seen();
+            front = null;
+        }
         if (web != null) {
             stopMic();
             web.onPause();
@@ -223,12 +237,16 @@ public class ClaudeActivity extends KeyActivity {
 
     /** Une page de Claude, et rien d'autre (pur, testable). */
     static boolean allowedPage(String url) {
+        return allowedPage(url, SITES);
+    }
+
+    static boolean allowedPage(String url, Set<String> sites) {
         if (url == null) return false;
         try {
             URI u = new URI(url);
             return "https".equalsIgnoreCase(u.getScheme()) && u.getHost() != null
                     && u.getUserInfo() == null
-                    && FilterVpnService.matches(u.getHost().toLowerCase(Locale.ROOT), SITES);
+                    && FilterVpnService.matches(u.getHost().toLowerCase(Locale.ROOT), sites);
         } catch (java.net.URISyntaxException e) {
             return false;
         }
@@ -257,8 +275,8 @@ public class ClaudeActivity extends KeyActivity {
     private final class Client extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-            if (!r.isForMainFrame() || allowedPage(r.getUrl().toString())) return false;
-            Toast.makeText(ClaudeActivity.this, R.string.claude_only, Toast.LENGTH_SHORT).show();
+            if (!r.isForMainFrame() || allowedPage(r.getUrl().toString(), sites())) return false;
+            Toast.makeText(ClaudeActivity.this, onlyText(), Toast.LENGTH_SHORT).show();
             return true;
         }
 
@@ -288,12 +306,12 @@ public class ClaudeActivity extends KeyActivity {
         }
     }
 
-    /** Le micro, et rien d'autre (pas de caméra), pour claude.ai seulement. */
+    /** Le micro, et rien d'autre (pas de caméra), pour claude.ai (ou chatgpt.com, dans sa page) seulement. */
     private final class Mic extends WebChromeClient {
         @Override
         public void onPermissionRequest(PermissionRequest r) {
             boolean wanted = Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE);
-            if (!wanted || !front || !micSite(r.getOrigin().toString())) {
+            if (!wanted || front != ClaudeActivity.this || !micSite(r.getOrigin().toString(), micHost())) {
                 r.deny();
                 return;
             }
@@ -306,8 +324,8 @@ public class ClaudeActivity extends KeyActivity {
     }
 
     /** Site qui a droit au micro (pur, testable). */
-    static boolean micSite(String origin) {
-        return allowedPage(origin) && "claude.ai".equalsIgnoreCase(URI.create(origin).getHost());
+    static boolean micSite(String origin, String host) {
+        return allowedPage(origin, java.util.Collections.singleton(host)) && host.equalsIgnoreCase(URI.create(origin).getHost());
     }
 
     /** On quitte la page : elle ne doit plus écouter. */
@@ -322,7 +340,7 @@ public class ClaudeActivity extends KeyActivity {
     private void retry() {
         if (!failed) return;
         failed = false;
-        status.setText(R.string.claude_loading);
+        status.setText(loadingText());
         web.reload();
     }
 
@@ -413,8 +431,8 @@ public class ClaudeActivity extends KeyActivity {
             JSONObject field = json(r);
             if (field == null || web == null || writing || isFinishing()) return;
             writing = true;
-            Ui.prompt(this, getString(R.string.claude_write), field.optString("text"),
-                    field.optBoolean("latin") ? MultiTap.LATIN : MultiTap.HEBREW, this::written)
+            Ui.prompt(this, getString(writeText()), field.optString("text"),
+                    field.optBoolean("digits") ? MultiTap.DIGITS : field.optBoolean("latin") ? MultiTap.LATIN : MultiTap.HEBREW, this::written)
                     .setOnDismissListener(d -> {
                         writing = false;
                         MultiTap.hideKeyboardMode(this);

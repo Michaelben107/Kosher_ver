@@ -333,4 +333,18 @@
     <string name="claude_offline">No connection. Press OK to try again.</string>
     <string name="claude_only">Only Claude opens here</string>
     <string name="claude_write">Write to Claude</string>
+    <string name="chatgpt_app">ChatGPT</string>
+    <string name="chatgpt_loading">Loading ChatGPT…</string>
+    <string name="chatgpt_only">Only ChatGPT opens here</string>
+    <string name="chatgpt_write">Write to ChatGPT</string>
+    <string name="play_title">Play Store for a few minutes</string>
+    <string name="play_sub">Install ChatGPT and Claude</string>
+    <string name="play_note">Opens the Play Store for %1$d minutes, then it closes by itself. Sign in to the app before it closes.</string>
+    <string name="play_open_note">Open: about %1$d min left. Sign in to the app before it closes.</string>
+    <string name="play_webview">Web pages component (WebView)</string>
+    <string name="play_close">Close the Play Store now</string>
+    <string name="play_missing">Not installed</string>
+    <string name="play_installed">Installed · %1$s</string>
+    <string name="play_absent">The Play Store did not open</string>
+    <string name="site_of">%1$s (site)</string>
 </resources>

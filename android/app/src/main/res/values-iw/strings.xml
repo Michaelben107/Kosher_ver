@@ -333,4 +333,18 @@
     <string name="claude_offline">אין חיבור. לחצו OK כדי לנסות שוב.</string>
     <string name="claude_only">כאן נפתח רק Claude</string>
     <string name="claude_write">כתיבה ל-Claude</string>
+    <string name="chatgpt_app">ChatGPT</string>
+    <string name="chatgpt_loading">ChatGPT נפתח…</string>
+    <string name="chatgpt_only">כאן נפתח רק ChatGPT</string>
+    <string name="chatgpt_write">כתיבה ל-ChatGPT</string>
+    <string name="play_title">Play Store לכמה דקות</string>
+    <string name="play_sub">התקנת ChatGPT ו-Claude</string>
+    <string name="play_note">פותח את Play Store ל-%1$d דקות, ואז הוא נסגר לבד. התחברו באפליקציה לפני הסגירה.</string>
+    <string name="play_open_note">פתוח: נשארו בערך %1$d דקות. התחברו באפליקציה לפני הסגירה.</string>
+    <string name="play_webview">רכיב תצוגת אתרים (WebView)</string>
+    <string name="play_close">סגירת Play Store</string>
+    <string name="play_missing">לא מותקן</string>
+    <string name="play_installed">מותקן · %1$s</string>
+    <string name="play_absent">Play Store לא נפתח</string>
+    <string name="site_of">%1$s (אתר)</string>
 </resources>
