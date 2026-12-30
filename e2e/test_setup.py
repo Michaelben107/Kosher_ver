@@ -535,42 +535,11 @@ def test_10e_chatgpt_page(capfd):
     sh("input", "keyevent", "3")
 
 
-def _resolves(host):
-    out = sh("ping", "-c", "1", "-W", "3", host).lower()
-    return "unknown host" not in out and "bad address" not in out
-
-
-def test_10f_play_store_opens_then_closes(capfd):
-    """Ouvert après le code : installation et téléchargement permis, puis tout se referme."""
-    host = "redirector.gvt1.com"
-    sh("input", "keyevent", "224")
-    assert "no_install_apps" in sh("dumpsys", "user") and not _resolves(host)
-    sh("am", "start", "-W", "-n", f"{PKG}/.PlayStoreActivity")
-    time.sleep(2)
-    if SHOTS:
-        os.makedirs(SHOTS, exist_ok=True)
-        _shot("00_play")
-    assert tap_text("ChatGPT"), _screen_text()
-    time.sleep(6)
-    with capfd.disabled():
-        print("\nPLAY STORE :", sh("pm", "path", "com.android.vending"), current_focus())
-    assert "no_install_unknown_sources" in sh("dumpsys", "user")
+def test_10f_play_store_stays_closed():
+    """Aucun écran ne l'ouvre plus : caché, installations interdites."""
+    assert "no_install_apps" in sh("dumpsys", "user")
     if "package:" in sh("pm", "path", "com.android.vending"):       # sur l'émulateur, un faux Play Store
-        assert "hidden=true" not in sh("dumpsys", "package", "com.android.vending"), "Play Store encore caché"
-    wait_for(lambda: _resolves(host), timeout=30, what="téléchargements du Play Store ouverts")
-    sh("am", "start", "-W", "-n", f"{PKG}/.PlayStoreActivity")
-    time.sleep(2)
-    if SHOTS:
-        _shot("00_play_open")
-    assert tap_text("Close the Play Store") or tap_text("סגירת Play Store"), _screen_text()
-    time.sleep(3)
-    assert "no_install_apps" in sh("dumpsys", "user"), "installation encore permise"
-    if "package:" in sh("pm", "path", "com.android.vending"):
-        assert "hidden=true" in sh("dumpsys", "package", "com.android.vending"), "Play Store encore visible"
-    # un autre nom de la liste, jamais demandé jusque-là : Android garde le premier en mémoire quelques minutes
-    out = sh("ping", "-c", "1", "-W", "3", "dl-ssl.google.com").lower()
-    assert "unknown host" in out or "bad address" in out, f"téléchargements encore permis : {out}"
-    sh("input", "keyevent", "3")
+        assert "hidden=true" in sh("dumpsys", "package", "com.android.vending"), "Play Store visible"
 
 
 # ---------------------------------------------------------------------------------------------

@@ -266,17 +266,6 @@ public class NewFeaturesTest {
     }
 
     @Test
-    public void playStoreOpensOnlyForAFewMinutes() {
-        long now = 1_000_000_000L;
-        assertTrue(Policy.playOpen(now + 60_000, now));
-        assertFalse("jamais ouvert", Policy.playOpen(0, now));
-        assertFalse("fini", Policy.playOpen(now, now));
-        assertFalse("horloge reculée", Policy.playOpen(now + Policy.PLAY_MS + 1, now));
-        assertTrue(Policy.isForbidden(Policy.PLAY));
-        for (String d : Policy.PLAY_DOMAINS) assertFalse(d, FilterVpnService.matches(d, Policy.KOSHER_DOMAINS));
-    }
-
-    @Test
     public void chatGptPageOpensOnlyChatGpt() {
         for (String d : ChatGptActivity.SITES) assertTrue(d, FilterVpnService.matches(d, Policy.KOSHER_DOMAINS));
         assertTrue(ClaudeActivity.allowedPage(ChatGptActivity.HOME, ChatGptActivity.SITES));

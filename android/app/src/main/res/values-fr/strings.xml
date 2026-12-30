@@ -337,13 +337,4 @@
     <string name="chatgpt_loading">ChatGPT s’ouvre…</string>
     <string name="chatgpt_only">Ici, seul ChatGPT s’ouvre</string>
     <string name="chatgpt_write">Écrire à ChatGPT</string>
-    <string name="play_title">Play Store quelques minutes</string>
-    <string name="play_sub">Installer ChatGPT et Claude</string>
-    <string name="play_note">Ouvre le Play Store %1$d minutes, puis il se referme seul. Connectez-vous dans l’appli avant la fermeture.</string>
-    <string name="play_open_note">Ouvert : encore environ %1$d min. Connectez-vous dans l’appli avant la fermeture.</string>
-    <string name="play_webview">Affichage des sites (WebView)</string>
-    <string name="play_close">Refermer le Play Store</string>
-    <string name="play_missing">Pas installé</string>
-    <string name="play_installed">Installé · %1$s</string>
-    <string name="play_absent">Le Play Store ne s’est pas ouvert</string>
 </resources>

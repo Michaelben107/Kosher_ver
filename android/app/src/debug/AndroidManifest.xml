@@ -7,6 +7,5 @@
     <application android:usesCleartextTraffic="true">
         <!-- ouverte par les tests, avec leur propre page (fermée dans la version publiée) -->
         <activity android:name=".ChatGptActivity" android:exported="true" tools:replace="android:exported" />
-        <activity android:name=".PlayStoreActivity" android:exported="true" tools:replace="android:exported" />
     </application>
 </manifest>

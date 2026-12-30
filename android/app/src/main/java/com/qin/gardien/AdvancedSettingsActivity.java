@@ -71,10 +71,6 @@ public class AdvancedSettingsActivity extends KeyActivity {
                 getString(R.string.set_system_sub)).chevron().onClick(v -> open(PAGE_SYSTEM));
         Ui.row(col, R.drawable.ic_settings, Ui.GREY, getString(R.string.adv_phone_settings), null)
                 .chevron().onClick(v -> androidSettings(android.provider.Settings.ACTION_SETTINGS));
-        if (Policy.isOwner(this) && Policy.isLocked(this)) {
-            Ui.row(col, R.drawable.ic_download, Ui.SKY, getString(R.string.play_title), getString(R.string.play_sub))
-                    .chevron().onClick(v -> startActivity(new Intent(this, PlayStoreActivity.class)));
-        }
         // Le code a déjà été tapé pour entrer ici : on ouvre les 10 minutes sans le redemander.
         Ui.row(col, R.drawable.ic_build, Ui.RED, getString(R.string.adv_open_maintenance),
                 getString(R.string.set_maint_sub)).onClick(v -> {
@@ -134,7 +130,7 @@ public class AdvancedSettingsActivity extends KeyActivity {
                 }));
         prefSwitch(col, R.drawable.ic_event, Ui.ORANGE, R.string.adv_luach_menu, "luach_menu", Policy.luachInMenu(this));
         prefSwitch(col, R.drawable.ic_book, Ui.BLUE, R.string.adv_sefer_menu, "sefer_menu", Policy.seferInMenu(this));
-        if (!Policy.usable(this, PlayStoreActivity.CLAUDE)) {
+        if (!Policy.usable(this, Policy.CLAUDE)) {
             prefSwitch(col, R.drawable.ic_spark, Ui.ORANGE, R.string.adv_claude_menu, "claude_menu", Policy.claudeInMenu(this));
         }
         prefSwitch(col, R.drawable.ic_bell, Ui.TEAL, R.string.adv_notif_menu, "notif_menu", Policy.notifInMenu(this));

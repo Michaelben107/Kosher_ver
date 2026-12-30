@@ -10,7 +10,10 @@ public class BootReceiver extends BroadcastReceiver {
     public void onReceive(Context c, Intent intent) {
         if (!Policy.isOwner(c)) return;
         if (Policy.isLocked(c)) {
-            if (Policy.inMaintenance(c)) Policy.scheduleRelock(c, Policy.maintenanceUntil(c));
+            if (Policy.inMaintenance(c)) {
+                Policy.scheduleRelock(c, Policy.maintenanceUntil(c));
+                Policy.applyVisibility(c);       // mise à jour par le PC : Play Store et navigateurs recachés tout de suite
+            }
             else Policy.lock(c);
         } else {
             Policy.applyVisibility(c);

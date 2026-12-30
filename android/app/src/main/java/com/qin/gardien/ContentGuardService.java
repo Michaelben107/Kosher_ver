@@ -125,16 +125,6 @@ public class ContentGuardService extends AccessibilityService {
                 });
                 return;
             }
-            // Play Store ouvert quelques minutes : on referme à l'heure, et rien d'autre ne s'installe en douce.
-            if (Policy.playUntil(this) != 0) {
-                if (!Policy.playOpen(this)) {
-                    Policy.healIfExpired(this);
-                } else if (Policy.strayApp(this, pkg)) {
-                    performGlobalAction(GLOBAL_ACTION_HOME);
-                    Policy.applyVisibility(this);
-                    return;
-                }
-            }
             // Volet du haut : on remet lampe + Bluetooth + מתקדם (le Wi-Fi ne revient pas).
             if ("com.android.systemui".equals(pkg)) {
                 Policy.enforceQsTiles(this);

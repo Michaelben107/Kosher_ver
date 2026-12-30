@@ -68,11 +68,11 @@ public class VaultActivity extends KeyActivity {
         }
         Collections.sort(list, Comparator.comparing(a -> a.label.toString().toLowerCase(Locale.ROOT)));
         // Nos pages Claude et ChatGPT : seulement tant que la vraie appli n'est pas installée.
-        if (!Policy.claudeInMenu(this) && !Policy.usable(this, PlayStoreActivity.CLAUDE)) {
+        if (!Policy.claudeInMenu(this) && !Policy.usable(this, Policy.CLAUDE)) {
             list.add(new AppGrid.Item(Launcher.ITEM_CLAUDE, getString(R.string.claude_app),
                     getDrawable(R.drawable.ic_spark), Ui.ORANGE));
         }
-        if (!Policy.usable(this, PlayStoreActivity.CHATGPT)) {
+        if (!Policy.usable(this, Policy.CHATGPT)) {
             list.add(new AppGrid.Item(Launcher.ITEM_CHATGPT, getString(R.string.chatgpt_app),
                     getDrawable(R.drawable.ic_message), Ui.TEAL));
         }
