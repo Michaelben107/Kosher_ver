@@ -1123,6 +1123,7 @@ final class Policy {
             "kavim-t.co.il", "kavim-t.com", "kavim.co.il",                        // Kavim (bus) : kavim-t.co.il renvoie vers kavim-t.com
             "chatgpt.com", "openai.com", "oaistatic.com", "oaiusercontent.com",   // ChatGPT (appli)
             "claude.ai", "claude.com", "anthropic.com",                            // « Claude » (ClaudeActivity)
+            "hcaptcha.com",                                                        // vérification « humain » à la connexion de Claude
             "challenges.cloudflare.com", "cdn.auth0.com",
             "duokanbox.com", "mi.com", "xiaomi.com", "xiaomi.net", "miui.com",     // Mi télécommande (codes des appareils)
             "mi-img.com",

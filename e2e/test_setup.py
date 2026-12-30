@@ -448,6 +448,9 @@ def test_10c_claude_page_is_guarded():
 
 
 def test_10d_claude_login_link_opens_our_page(capfd):
+    for host in ("js.hcaptcha.com", "newassets.hcaptcha.com"):      # vérification à la connexion
+        out = sh("ping", "-c", "1", "-W", "3", host).lower()
+        assert "unknown host" not in out and "bad address" not in out, f"{host} bloqué : {out}"
     sh("am", "start", "-a", "android.intent.action.VIEW", "-c", "android.intent.category.BROWSABLE",
        "-d", "https://claude.ai/login")
     wait_for(lambda: "ClaudeActivity" in current_focus(), timeout=15, what="lien Claude dans notre page")

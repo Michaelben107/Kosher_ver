@@ -235,6 +235,11 @@ public class NewFeaturesTest {
     @Test
     public void claudePageOpensOnlyClaude() {
         for (String d : ClaudeActivity.SITES) assertTrue(d, FilterVpnService.matches(d, Policy.KOSHER_DOMAINS));
+        // Sans eux, la connexion répond « couldn't verify your browser ».
+        for (String d : new String[]{"hcaptcha.com", "newassets.hcaptcha.com", "challenges.cloudflare.com"}) {
+            assertTrue(d, FilterVpnService.matches(d, Policy.KOSHER_DOMAINS));
+            assertFalse(d, ClaudeActivity.allowedPage("https://" + d + "/"));
+        }
         assertTrue(ClaudeActivity.allowedPage(ClaudeActivity.HOME));
         assertTrue(ClaudeActivity.allowedPage("https://claude.ai/magic-link#abc:def"));
         String[] no = {null, "", "http://claude.ai/", "https://claude.ai.evil.com/", "https://evil.com/claude.ai",
