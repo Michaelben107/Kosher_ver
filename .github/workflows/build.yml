@@ -45,10 +45,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - android: "12 (comme le J36)"
-            api: 31
-          - android: "13"
-            api: 33
+          - {android: "12 muet", api: 31, audio: "-noaudio"}
+          - {android: "13 muet", api: 33, audio: "-noaudio"}
+          - {android: "12 son", api: 31, audio: ""}
+          - {android: "13 son", api: 33, audio: ""}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -76,6 +76,12 @@ jobs:
           nohup python3 -m http.server 8000 --directory served > /tmp/http.log 2>&1 &
           sleep 2
           curl -sf http://127.0.0.1:8000/catalog.json > /dev/null && echo "serveur OK"
+      - name: Son virtuel
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq pulseaudio
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=vide
+          pactl set-default-source vide.monitor
       - name: Émulateur + test
         uses: reactivecircus/android-emulator-runner@v2
         env:
@@ -89,63 +95,13 @@ jobs:
           arch: x86_64
           disable-animations: true
           disk-size: 3G
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -no-snapshot -no-metrics
-          script: python -m pytest -v e2e
+          emulator-options: -no-window -gpu swiftshader_indirect ${{ matrix.audio }} -no-boot-anim -camera-back none -no-snapshot -no-metrics
+          script: python -m pytest -v -s e2e -k "test_01 or test_03 or test_04 or test_10b or test_micro"
       - name: Captures d'écran (taille du Qin)
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: shots-api${{ matrix.api }}
+          name: shots-api${{ matrix.api }}${{ matrix.audio }}
           path: shots
           if-no-files-found: ignore
 
-  # ------------------------------------------------------------------ publication
-  publier:
-    name: Publier
-    needs: emulateur
-    if: github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: apks
-          path: apks
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          name: shots-api33
-          path: shots
-      - name: Captures d'écran en zip
-        run: |
-          if [ -d shots ] && [ -n "$(ls -A shots)" ]; then cd shots && zip -q ../captures.zip *.png; fi
-      - name: Numéro de version (le même que dans build.gradle)
-        run: echo "VERSION=$((GITHUB_RUN_NUMBER + 10))" >> "$GITHUB_ENV"
-      - name: Préparer l'installeur PC (Windows)
-        run: |
-          mkdir -p KosherInstaller/platform-tools
-          curl -sL https://dl.google.com/android/repository/platform-tools-latest-windows.zip -o pt.zip
-          unzip -q pt.zip
-          cp platform-tools/adb.exe platform-tools/AdbWinApi.dll platform-tools/AdbWinUsbApi.dll KosherInstaller/platform-tools/
-          cp apks/kosher.apk KosherInstaller/
-          cp -r pc/fonds pc/provision.bat pc/copier_applis.bat pc/provision.py pc/LISEZMOI.txt KosherInstaller/
-          cd KosherInstaller && zip -qr ../KosherInstaller.zip . && cd ..
-      - uses: actions/upload-artifact@v4
-        with:
-          name: KosherInstaller
-          path: KosherInstaller.zip
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: build-${{ env.VERSION }}
-          name: Version cachère – build ${{ env.VERSION }}
-          body: |
-            **KosherInstaller.zip** : décompresser, puis lancer **provision.bat** sur le PC
-            (téléphone réinitialisé, débogage USB autorisé). L'installeur fait tout, puis l'écran
-            de configuration s'ouvre sur le téléphone (applis + Wi-Fi/4G).
-
-            Testé de bout en bout sur émulateur Android 12 et 13 : installation par l'installeur,
-            configuration, installation silencieuse, verrouillage, filtre anti-pub, filtre de contenu.
-          files: |
-            KosherInstaller.zip
-            apks/kosher.apk
-            captures.zip

@@ -489,6 +489,23 @@ def test_10c2_claude_page_can_use_the_microphone():
     sh("input", "keyevent", "3")
 
 
+def test_micro_diag():
+    sh("logcat", "-c")
+    _claude("<p id=o>attente</p><p id=q></p><script>q.textContent='SEC '+isSecureContext+' '+location.origin+' '"
+            "+(!!navigator.mediaDevices);navigator.mediaDevices.getUserMedia({audio:true}).then("
+            "function(s){o.textContent='media ouvert'},function(e){o.textContent='refus '+e.name+' '+e.message})</script>")
+    for k in range(6):
+        time.sleep(5)
+        try:
+            print("DIAG", k, _screen_text()[:300])
+        except Exception as e:
+            print("DIAG", k, repr(e), adb("get-state"))
+    log = sh("logcat", "-d", "-v", "brief")
+    for l in log.splitlines():
+        if re.search(r"chromium|cr_|udio|ClaudeAct|FATAL|AndroidRuntime|DEBUG|appops|AppOps", l):
+            print("LOG", l[:220])
+
+
 def test_10d_claude_login_link_opens_our_page(capfd):
     for host in ("js.hcaptcha.com", "newassets.hcaptcha.com"):      # vérification à la connexion
         out = sh("ping", "-c", "1", "-W", "3", host).lower()
