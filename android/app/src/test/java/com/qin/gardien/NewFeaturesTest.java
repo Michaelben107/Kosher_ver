@@ -248,6 +248,14 @@ public class NewFeaturesTest {
         for (String u : no) assertFalse(String.valueOf(u), ClaudeActivity.allowedPage(u));
     }
 
+    @Test
+    public void onlyClaudeGetsTheMicrophone() {
+        assertTrue(ClaudeActivity.micSite("https://claude.ai/"));
+        String[] no = {null, "https://hcaptcha.com/", "https://evil.claude.ai/", "http://claude.ai/",
+                "https://claude.ai.evil.com/", "https://claude.com/"};
+        for (String u : no) assertFalse(String.valueOf(u), ClaudeActivity.micSite(u));
+    }
+
     // ---------------------------------------------------------- Clalit, Leumi, max
 
     @Test

@@ -1,8 +1,10 @@
 package com.qin.gardien;
 
+import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -16,7 +18,9 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.CookieManager;
+import android.webkit.PermissionRequest;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -78,6 +82,16 @@ public class ClaudeActivity extends KeyActivity {
             + "if(s.length){var q=s[s.length-1].getBoundingClientRect();"
             + "return {x:(q.left+q.width/2)/innerWidth,y:(q.top+q.height/2)/innerHeight};}}return null;})()";
 
+    /** Retient les micros ouverts par la page, pour pouvoir les fermer quand on la quitte. */
+    private static final String JS_MIC = "(function(){var m=navigator.mediaDevices;if(!m||window.__qinMic)return;"
+            + "var l=window.__qinMic=[],g=m.getUserMedia.bind(m);"
+            + "m.getUserMedia=function(c){return g(c).then(function(s){l.push(s);return s;});};})()";
+    private static final String JS_MIC_STOP = "(function(){var l=window.__qinMic;if(!l)return false;"
+            + "l.splice(0).forEach(function(s){s.getTracks().forEach(function(t){t.stop();});});return true;})()";
+
+    /** La page a reçu le micro depuis son ouverture. */
+    private boolean micGiven;
+
     private WebView web;
     private Pointer pointer;
     private TextView status;
@@ -107,7 +121,9 @@ public class ClaudeActivity extends KeyActivity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setSupportMultipleWindows(false);
+        s.setMediaPlaybackRequiresUserGesture(false);  // réponses vocales
         web.setWebViewClient(new Client());
+        web.setWebChromeClient(new Mic());
         GestureDetector taps = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
             @Override
             public boolean onSingleTapUp(MotionEvent e) {
@@ -173,6 +189,7 @@ public class ClaudeActivity extends KeyActivity {
     protected void onPause() {
         front = false;
         if (web != null) {
+            stopMic();
             web.onPause();
             CookieManager.getInstance().flush();       // rester connecté après un redémarrage
         }
@@ -233,6 +250,7 @@ public class ClaudeActivity extends KeyActivity {
         @Override
         public void onPageStarted(WebView v, String url, android.graphics.Bitmap icon) {
             failed = false;
+            v.evaluateJavascript(JS_MIC, null);
         }
 
         @Override
@@ -253,6 +271,37 @@ public class ClaudeActivity extends KeyActivity {
             finish();                                  // mémoire pleine : on ferme la page, pas l'appli
             return true;
         }
+    }
+
+    /** Le micro, et rien d'autre (pas de caméra), pour claude.ai seulement. */
+    private final class Mic extends WebChromeClient {
+        @Override
+        public void onPermissionRequest(PermissionRequest r) {
+            boolean wanted = Arrays.asList(r.getResources()).contains(PermissionRequest.RESOURCE_AUDIO_CAPTURE);
+            if (!wanted || !front || !micSite(r.getOrigin().toString())) {
+                r.deny();
+                return;
+            }
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                Policy.grantPhonePermissions(ClaudeActivity.this);
+            }
+            micGiven = true;
+            r.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+        }
+    }
+
+    /** Site qui a droit au micro (pur, testable). */
+    static boolean micSite(String origin) {
+        return allowedPage(origin) && "claude.ai".equalsIgnoreCase(URI.create(origin).getHost());
+    }
+
+    /** On quitte la page : elle ne doit plus écouter. */
+    private void stopMic() {
+        if (!micGiven) return;
+        micGiven = false;
+        web.evaluateJavascript(JS_MIC_STOP, r -> {
+            if (web != null && !"true".equals(r)) web.reload();      // au doute, on ferme tout
+        });
     }
 
     private void retry() {

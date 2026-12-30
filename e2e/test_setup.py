@@ -447,6 +447,27 @@ def test_10c_claude_page_is_guarded():
     wait_for(lambda: "ClaudeActivity" not in current_focus(), timeout=15, what="retour à l'accueil depuis Claude")
 
 
+def test_10c2_claude_page_can_use_the_microphone():
+    """Le micro est donné à la page, la caméra est refusée, et le micro se ferme quand on quitte."""
+    def page(media):
+        return ("<p id=o>attente</p><script>navigator.mediaDevices.getUserMedia({" + media + ":true}).then("
+                "function(s){window.s=s;o.textContent='media ouvert';setInterval(function(){"
+                "if(s.getTracks()[0].readyState=='ended')o.textContent='media ferme';},300);},"
+                "function(e){o.textContent='refus '+e.name;})</script>")
+    _claude(page("audio"))
+    wait_for(lambda: "media ouvert" in _screen_text() or "refus" in _screen_text(), timeout=20, what="réponse du micro")
+    assert "media ouvert" in _screen_text(), _screen_text()
+    sh("input", "keyevent", "3")
+    time.sleep(3)
+    sh("am", "start", "-W", "-n", f"{PKG}/.ClaudeActivity")
+    time.sleep(3)
+    wait_for(lambda: "ClaudeActivity" in current_focus() and "media ouvert" not in _screen_text(),
+             timeout=15, what="micro fermé en quittant la page")
+    _claude(page("video"))
+    wait_for(lambda: "refus NotAllowedError" in _screen_text(), timeout=20, what="caméra refusée")
+    sh("input", "keyevent", "3")
+
+
 def test_10d_claude_login_link_opens_our_page(capfd):
     for host in ("js.hcaptcha.com", "newassets.hcaptcha.com"):      # vérification à la connexion
         out = sh("ping", "-c", "1", "-W", "3", host).lower()

@@ -48,6 +48,8 @@
     <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- Enregistrement des appels (bouton « הקלטה ») -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- Micro de la page « Claude » : la WebView en a besoin en plus de RECORD_AUDIO -->
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <!-- « מצלמה » et « גלריה » simples -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
