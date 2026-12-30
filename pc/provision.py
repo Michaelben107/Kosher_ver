@@ -27,6 +27,11 @@ CONTENT = f"{PKG}/{PKG}.ContentGuardService"
 CALLKEYS = f"{PKG}/{PKG}.CallKeysService"
 NOTIF = f"{PKG}/{PKG}.NotifHider"
 SIDE_KEY = f'["Verrou","{PKG}","{PKG}.TouchLockActivity"]'
+# Tâches ouvertes (sauf l'accueil) retirées une par une, comme en les balayant : les applis ne sont pas
+# « arrêtées de force » (WhatsApp, Gmail… reçoivent toujours leurs messages). Même commande que provision.bat.
+CLOSE_ALL = ("cmd statusbar collapse; input keyevent HOME; sleep 1; "
+             "for t in $(dumpsys activity recents | grep 'Recent #' | grep -v type=home "
+             "| sed -n 's/.*Task{[^#]*#\\([0-9]*\\) .*/\\1/p'); do am stack remove $t; done; input keyevent HOME")
 NO_WINDOW = 0x08000000 if os.name == "nt" else 0
 
 
@@ -183,6 +188,9 @@ def provision(apk: str, pin: str, launch_setup: bool = True) -> None:
     sh("settings", "put", "system", "user_rotation", "0")
 
     install_extra_apps(os.path.join(base_dir(), "apps"))
+
+    step("Fermeture de tout ce qui est resté ouvert sur le téléphone…")
+    sh(CLOSE_ALL)
 
     if launch_setup:
         step("Ouverture de l'écran de configuration sur le téléphone…")

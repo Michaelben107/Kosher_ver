@@ -99,10 +99,21 @@ jobs:
           path: shots
           if-no-files-found: ignore
 
+  # ------------------------------------------------------------------ installeur Windows
+  windows:
+    name: provision.bat sur Windows (faux téléphone)
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fermeture automatique, et fenêtre gardée en cas d'erreur
+        shell: powershell
+        run: ./tools/faux_adb/test.ps1
+
   # ------------------------------------------------------------------ publication
   publier:
     name: Publier
-    needs: emulateur
+    needs: [emulateur, windows]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
