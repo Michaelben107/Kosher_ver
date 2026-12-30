@@ -165,6 +165,7 @@ public class ClaudeActivity extends KeyActivity {
 
     /** Ouvre le lien reçu (lien de connexion dans un e-mail), sinon l'accueil de Claude. */
     private void load(Intent i) {
+        startOver = false;      // une nouvelle page remplace déjà celle qui a été bloquée
         String html = BuildConfig.DEBUG ? i.getStringExtra("html") : null;      // tests sur émulateur
         if (html != null) {
             web.loadDataWithBaseURL("https://claude.ai/", html, "text/html", "utf-8", null);

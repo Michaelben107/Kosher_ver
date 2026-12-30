@@ -472,8 +472,8 @@ def test_10c2_claude_page_can_use_the_microphone():
     """Le micro est donné à la page, la caméra est refusée, et le micro se ferme quand on quitte."""
     def page(media):
         return ("<p id=o>attente</p><script>navigator.mediaDevices.getUserMedia({" + media + ":true}).then("
-                "function(s){window.s=s;o.textContent='media ouvert';setInterval(function(){"
-                "if(s.getTracks()[0].readyState=='ended')o.textContent='media ferme';},300);},"
+                "function(s){window.s=s;o.textContent='media ouvert';var t=setInterval(function(){"
+                "if(s.getTracks()[0].readyState=='ended'){clearInterval(t);o.textContent='media ferme';}},300);},"
                 "function(e){o.textContent='refus '+e.name;})</script>")
     _claude(page("audio"))
     wait_for(lambda: "media ouvert" in _screen_text() or "refus" in _screen_text(), timeout=20, what="réponse du micro")
