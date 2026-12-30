@@ -67,12 +67,15 @@ public class VaultActivity extends KeyActivity {
             }
         }
         Collections.sort(list, Comparator.comparing(a -> a.label.toString().toLowerCase(Locale.ROOT)));
-        if (!Policy.claudeInMenu(this)) {
-            list.add(new AppGrid.Item(Launcher.ITEM_CLAUDE, siteLabel(R.string.claude_app, PlayStoreActivity.CLAUDE),
+        // Nos pages Claude et ChatGPT : seulement tant que la vraie appli n'est pas installée.
+        if (!Policy.claudeInMenu(this) && !Policy.usable(this, PlayStoreActivity.CLAUDE)) {
+            list.add(new AppGrid.Item(Launcher.ITEM_CLAUDE, getString(R.string.claude_app),
                     getDrawable(R.drawable.ic_spark), Ui.ORANGE));
         }
-        list.add(new AppGrid.Item(Launcher.ITEM_CHATGPT, siteLabel(R.string.chatgpt_app, PlayStoreActivity.CHATGPT),
-                getDrawable(R.drawable.ic_message), Ui.TEAL));
+        if (!Policy.usable(this, PlayStoreActivity.CHATGPT)) {
+            list.add(new AppGrid.Item(Launcher.ITEM_CHATGPT, getString(R.string.chatgpt_app),
+                    getDrawable(R.drawable.ic_message), Ui.TEAL));
+        }
         // Les Paramètres du téléphone, directement ici (comme une appli)
         AppGrid.Item phoneSettings = androidSettings(pm);
         if (phoneSettings != null) list.add(phoneSettings);
@@ -81,12 +84,6 @@ public class VaultActivity extends KeyActivity {
         list.add(new AppGrid.Item(ITEM_SETTINGS, getString(R.string.vault_settings), getDrawable(R.drawable.ic_shield), Ui.ACCENT));
         adapter.items = list;
         AppGrid.apply(grid, adapter, Policy.iconSize(this));
-    }
-
-    /** « ChatGPT (אתר) » pour notre page, quand la vraie appli est aussi sur le téléphone. */
-    private String siteLabel(int name, String app) {
-        return getPackageManager().getLaunchIntentForPackage(app) == null ? getString(name)
-                : getString(R.string.site_of, getString(name));
     }
 
     private AppGrid.Item androidSettings(PackageManager pm) {

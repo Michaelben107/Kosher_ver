@@ -134,7 +134,9 @@ public class AdvancedSettingsActivity extends KeyActivity {
                 }));
         prefSwitch(col, R.drawable.ic_event, Ui.ORANGE, R.string.adv_luach_menu, "luach_menu", Policy.luachInMenu(this));
         prefSwitch(col, R.drawable.ic_book, Ui.BLUE, R.string.adv_sefer_menu, "sefer_menu", Policy.seferInMenu(this));
-        prefSwitch(col, R.drawable.ic_spark, Ui.ORANGE, R.string.adv_claude_menu, "claude_menu", Policy.claudeInMenu(this));
+        if (!Policy.usable(this, PlayStoreActivity.CLAUDE)) {
+            prefSwitch(col, R.drawable.ic_spark, Ui.ORANGE, R.string.adv_claude_menu, "claude_menu", Policy.claudeInMenu(this));
+        }
         prefSwitch(col, R.drawable.ic_bell, Ui.TEAL, R.string.adv_notif_menu, "notif_menu", Policy.notifInMenu(this));
 
         Ui.section(col, getString(R.string.set_home));

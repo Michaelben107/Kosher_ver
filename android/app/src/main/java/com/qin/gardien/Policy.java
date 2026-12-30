@@ -1252,7 +1252,14 @@ final class Policy {
     static boolean seferInMenu(Context c) { return pref(c, "sefer_menu", true); }
 
     /** « Claude » (une page limitée à claude.ai) dans le menu ; sinon, dans מתקדם, derrière le code. */
-    static boolean claudeInMenu(Context c) { return pref(c, "claude_menu", false); }
+    static boolean claudeInMenu(Context c) {
+        return pref(c, "claude_menu", false) && !usable(c, PlayStoreActivity.CLAUDE);
+    }
+
+    /** Appli installée, autorisée et qu'on peut ouvrir. */
+    static boolean usable(Context c, String pkg) {
+        return c.getPackageManager().getLaunchIntentForPackage(pkg) != null;
+    }
 
     /** Temps laissé, après avoir ouvert Claude, pour revenir par le lien de connexion reçu par e-mail. */
     static final long CLAUDE_LINK_MS = 30 * 60 * 1000L;

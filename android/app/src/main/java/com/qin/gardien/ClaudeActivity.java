@@ -169,7 +169,15 @@ public class ClaudeActivity extends KeyActivity {
 
     /** Claude rangé dans מתקדם : un lien ne doit pas l'ouvrir sans le code (sauf connexion en cours). */
     boolean linkRefused(Intent i) {
-        if (i.getData() == null || Policy.claudeLinkAllowed(this)) return false;
+        if (i.getData() == null) return false;
+        if (Policy.usable(this, PlayStoreActivity.CLAUDE)) {      // la vraie appli est là : le lien est pour elle
+            try {
+                startActivity(new Intent(Intent.ACTION_VIEW, i.getData()).setPackage(PlayStoreActivity.CLAUDE));
+                return true;
+            } catch (RuntimeException ignored) {
+            }
+        }
+        if (Policy.claudeLinkAllowed(this)) return false;
         startActivity(new Intent(this, PinActivity.class)
                 .putExtra(PinActivity.EXTRA_TARGET, PinActivity.TARGET_VAULT));
         return true;

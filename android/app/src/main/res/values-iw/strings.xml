@@ -346,5 +346,4 @@
     <string name="play_missing">לא מותקן</string>
     <string name="play_installed">מותקן · %1$s</string>
     <string name="play_absent">Play Store לא נפתח</string>
-    <string name="site_of">%1$s (אתר)</string>
 </resources>

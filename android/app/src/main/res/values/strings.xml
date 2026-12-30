@@ -346,5 +346,4 @@
     <string name="play_missing">Not installed</string>
     <string name="play_installed">Installed · %1$s</string>
     <string name="play_absent">The Play Store did not open</string>
-    <string name="site_of">%1$s (site)</string>
 </resources>
